@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getApiBaseUrl } from '../../../lib/api-url';
 
 export const dynamic = 'force-dynamic';
+// Render's free API service can take over a minute to wake from inactivity.
+export const maxDuration = 120;
 
 export async function GET(request: NextRequest) {
   let upstreamUrl: URL | null = null;
@@ -10,7 +12,7 @@ export async function GET(request: NextRequest) {
     upstreamUrl = new URL(`${getApiBaseUrl()}/api/v1/products${query ? `?${query}` : ''}`);
     const upstream = await fetch(upstreamUrl, {
       cache: 'no-store',
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(110000),
       headers: { Accept: 'application/json' },
     });
 
@@ -25,8 +27,8 @@ export async function GET(request: NextRequest) {
         contentType: upstream.headers.get('content-type'),
       });
       return NextResponse.json(
-        { message: 'The product service returned an invalid response. Please try again.' },
-        { status: 502 },
+        { message: 'The catalogue service is starting or temporarily unavailable. Please retry shortly.' },
+        { status: 503, headers: { 'Retry-After': '10' } },
       );
     }
 
@@ -38,8 +40,8 @@ export async function GET(request: NextRequest) {
       message: error instanceof Error ? error.message : 'Unknown error',
     });
     return NextResponse.json(
-      { message: 'Unable to load products right now. Please try again shortly.' },
-      { status: 502 },
+      { message: 'Unable to reach the catalogue service. Please try again shortly.' },
+      { status: 503, headers: { 'Retry-After': '10' } },
     );
   }
 }
