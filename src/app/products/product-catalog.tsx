@@ -104,17 +104,19 @@ export default function ProductCatalog() {
     ) : (
       <div className="product-grid">
         {products.map(product => <article className="product-card" key={product.id}>
-          <div className="product-image">
-            {product.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" /> : <span>Product image</span>}
-          </div>
-          <div className="product-card-body">
-            <WishlistToggle productId={product.id} />
-            {product.category && <span className="product-category">{product.category.name}</span>}
-            <h2>{product.name}</h2>
-            <p className="product-store">{product.vendor?.name}</p>
-            <strong className="product-price">{money(product.price)}</strong>
-            <span className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? 'In stock' : 'Out of stock'}</span>
-          </div>
+          <Link className="product-card-main" href={`/products/${product.id}`}>
+            <div className="product-image">
+              {product.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" /> : <span>Product image</span>}
+            </div>
+            <div className="product-card-body">
+              {product.category && <span className="product-category">{product.category.name}</span>}
+              <h2>{product.name}</h2>
+              <p className="product-store">{product.vendor?.name}</p>
+              <strong className="product-price">{money(product.price)}</strong>
+              <span className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? 'In stock' : 'Out of stock'}</span>
+            </div>
+          </Link>
+          <div className="product-card-wishlist"><WishlistToggle productId={product.id} /></div>
         </article>)}
       </div>
     )}
