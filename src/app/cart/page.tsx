@@ -1,0 +1,1 @@
+export default function Cart(){return <main className="shell"><a href="/">← Marketplace</a><h1>Your cart</h1><p className="muted">Cart and multi-vendor checkout workspace.</p></main>}
