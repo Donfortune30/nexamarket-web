@@ -50,7 +50,7 @@ export default function CartPage() {
         <div><span>Delivery</span><span>Calculated at checkout</span></div>
         <div className="cart-summary-total"><span>Estimated total</span><strong>{money(subtotal)}</strong></div>
         <button type="button" disabled className="cart-checkout-disabled">Checkout not yet available</button>
-        <p>Secure checkout will be enabled after order validation, delivery calculation and payment processing are integrated. Your cart is saved on this device.</p>
+        <p>Secure checkout will be enabled after order validation, delivery calculation and payment processing are integrated. Your cart syncs to your account when you sign in; otherwise it stays on this device.</p>
         <Link href="/products" className="cart-continue-link">Continue shopping</Link>
       </aside>
     </div>}
