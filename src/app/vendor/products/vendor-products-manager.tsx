@@ -1,0 +1,161 @@
+'use client';
+
+import { FormEvent, useEffect, useState } from 'react';
+
+type Category = { id: string; name: string; slug: string };
+type Product = {
+  id: string; name: string; price: string | number; stock: number;
+  status: 'DRAFT' | 'ACTIVE' | 'ARCHIVED'; images: string[];
+  category?: { name: string } | null;
+};
+const money = (value: string | number) => new Intl.NumberFormat('en-NG', {
+  style: 'currency', currency: 'NGN', maximumFractionDigits: 2,
+}).format(Number(value));
+
+export default function VendorProductsManager() {
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+
+  async function loadProducts() {
+    const response = await fetch('/api/vendor/products?limit=50', { cache: 'no-store' });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || 'Unable to load your products.');
+    setProducts(data.items ?? []);
+    setStockDrafts(Object.fromEntries((data.items ?? []).map((item: Product) => [item.id, String(item.stock)])));
+  }
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      fetch('/api/categories').then(r => r.json()),
+      loadProducts(),
+    ]).then(([items]) => {
+      if (active && Array.isArray(items)) setCategories(items);
+    }).catch(err => {
+      if (active) setError(err instanceof Error ? err.message : 'Unable to load your seller workspace.');
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  async function createProduct(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(''); setMessage(''); setSaving(true);
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const image = String(data.get('imageUrl') || '').trim();
+    const payload = {
+      name: String(data.get('name') || ''),
+      description: String(data.get('description') || ''),
+      categoryId: String(data.get('categoryId') || '') || undefined,
+      price: Number(data.get('price')),
+      stock: Number(data.get('stock')),
+      images: image ? [image] : [],
+      status: 'DRAFT',
+    };
+    try {
+      const response = await fetch('/api/vendor/products', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(Array.isArray(result.message) ? result.message.join(' ') : result.message || 'Unable to create product.');
+      form.reset();
+      setMessage('Product saved as a draft. Activate it when it is ready for customers.');
+      await loadProducts();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to create product.');
+    } finally { setSaving(false); }
+  }
+
+  async function updateStock(product: Product) {
+    setError(''); setMessage('');
+    const stock = Number(stockDrafts[product.id]);
+    if (!Number.isInteger(stock) || stock < 0) { setError('Enter a valid stock quantity.'); return; }
+    try {
+      const response = await fetch(`/api/vendor/products/${product.id}/stock`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stock }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Unable to update stock.');
+      setMessage('Stock updated.');
+      await loadProducts();
+    } catch (err) { setError(err instanceof Error ? err.message : 'Unable to update stock.'); }
+  }
+
+  async function setStatus(product: Product, status: 'DRAFT' | 'ACTIVE') {
+    setError(''); setMessage('');
+    try {
+      const response = await fetch(`/api/vendor/products/${product.id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Unable to update product status.');
+      setMessage(status === 'ACTIVE' ? 'Product is now visible in the marketplace.' : 'Product moved to draft.');
+      await loadProducts();
+    } catch (err) { setError(err instanceof Error ? err.message : 'Unable to update product status.'); }
+  }
+
+  async function archive(product: Product) {
+    setError(''); setMessage('');
+    try {
+      const response = await fetch(`/api/vendor/products/${product.id}`, { method: 'DELETE' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Unable to archive product.');
+      setMessage('Product archived.');
+      await loadProducts();
+    } catch (err) { setError(err instanceof Error ? err.message : 'Unable to archive product.'); }
+  }
+
+  return <div className="vendor-products-layout">
+    <section className="vendor-form-panel">
+      <div className="vendor-form-heading"><h2>Add a product</h2><p>New products start as drafts and are not visible until activated.</p></div>
+      <form className="vendor-form" onSubmit={createProduct}>
+        <label htmlFor="product-name">Product name *</label>
+        <input id="product-name" name="name" required minLength={2} maxLength={140} placeholder="Product name" />
+        <label htmlFor="product-category">Category</label>
+        <select id="product-category" name="categoryId" defaultValue="">
+          <option value="">Choose a category</option>
+          {categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+        <label htmlFor="product-description">Description</label>
+        <textarea id="product-description" name="description" rows={3} maxLength={4000} placeholder="Describe your product" />
+        <div className="vendor-product-fields">
+          <div><label htmlFor="product-price">Price (NGN) *</label><input id="product-price" name="price" type="number" required min="0.01" step="0.01" /></div>
+          <div><label htmlFor="product-stock">Available stock *</label><input id="product-stock" name="stock" type="number" required min="0" step="1" /></div>
+        </div>
+        <label htmlFor="product-image">Product image URL</label>
+        <input id="product-image" name="imageUrl" type="url" placeholder="https://…" />
+        <button type="submit" disabled={saving}>{saving ? 'Saving product…' : 'Save product as draft'}</button>
+      </form>
+    </section>
+
+    <section className="vendor-inventory">
+      <div className="vendor-inventory-heading"><h2>Your inventory</h2><span>{products.length} products</span></div>
+      {error && <p className="vendor-message vendor-error" role="alert">{error}</p>}
+      {message && <p className="vendor-message vendor-success" role="status">{message}</p>}
+      {loading ? <div className="vendor-empty">Loading your inventory…</div> : products.length === 0 ? (
+        <div className="vendor-empty"><h3>No products yet</h3><p>Add your first product using the form.</p></div>
+      ) : <div className="vendor-product-list">
+        {products.map(product => <article className="vendor-product-row" key={product.id}>
+          <div className="vendor-product-summary">
+            <div className="vendor-product-thumb">{product.images?.[0] ? <img src={product.images[0]} alt="" /> : <span>Item</span>}</div>
+            <div><h3>{product.name}</h3><p>{product.category?.name || 'Uncategorised'} · {money(product.price)}</p><span className={`vendor-status vendor-status-${product.status.toLowerCase()}`}>{product.status}</span></div>
+          </div>
+          <div className="vendor-stock-controls">
+            <label htmlFor={`stock-${product.id}`}>Stock</label>
+            <input id={`stock-${product.id}`} type="number" min="0" step="1" value={stockDrafts[product.id] ?? String(product.stock)} onChange={e => setStockDrafts(current => ({ ...current, [product.id]: e.target.value }))} />
+            <button type="button" onClick={() => updateStock(product)}>Update</button>
+          </div>
+          <div className="vendor-product-actions">
+            {product.status === 'ACTIVE' ? <button type="button" className="button-secondary" onClick={() => setStatus(product, 'DRAFT')}>Move to draft</button> : product.status === 'DRAFT' ? <button type="button" onClick={() => setStatus(product, 'ACTIVE')}>Publish product</button> : null}
+            {product.status !== 'ARCHIVED' && <button type="button" className="button-danger" onClick={() => archive(product)}>Archive</button>}
+          </div>
+        </article>)}
+      </div>}
+    </section>
+  </div>;
+}
