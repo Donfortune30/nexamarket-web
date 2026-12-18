@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { FormEvent, useEffect, useState } from 'react';
+import WishlistToggle from '../components/wishlist-toggle';
 
 type Category = { id: string; name: string; slug: string };
 type Product = {
@@ -102,18 +103,21 @@ export default function ProductCatalog() {
       <div className="catalog-state"><h2>No products found</h2><p>Try another search or category. New stores and products are being added.</p></div>
     ) : (
       <div className="product-grid">
-        {products.map(product => <Link className="product-card" href={`/products/${product.id}`} key={product.id}>
-          <div className="product-image">
-            {product.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" /> : <span>Product image</span>}
-          </div>
-          <div className="product-card-body">
-            {product.category && <span className="product-category">{product.category.name}</span>}
-            <h2>{product.name}</h2>
-            <p className="product-store">{product.vendor?.name}</p>
-            <strong className="product-price">{money(product.price)}</strong>
-            <span className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? 'In stock' : 'Out of stock'}</span>
-          </div>
-        </Link>)}
+        {products.map(product => <article className="product-card" key={product.id}>
+          <Link className="product-card-main" href={`/products/${product.id}`}>
+            <div className="product-image">
+              {product.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" /> : <span>Product image</span>}
+            </div>
+            <div className="product-card-body">
+              {product.category && <span className="product-category">{product.category.name}</span>}
+              <h2>{product.name}</h2>
+              <p className="product-store">{product.vendor?.name}</p>
+              <strong className="product-price">{money(product.price)}</strong>
+              <span className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? 'In stock' : 'Out of stock'}</span>
+            </div>
+          </Link>
+          <div className="product-card-wishlist"><WishlistToggle productId={product.id} /></div>
+        </article>)}
       </div>
     )}
 
