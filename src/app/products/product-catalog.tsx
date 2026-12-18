@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { FormEvent, useEffect, useState } from 'react';
 import WishlistToggle from '../components/wishlist-toggle';
 import AddToCartButton from '../components/add-to-cart-button';
+import MoneyDisplay from '../components/money-display';
 
 type Category = { id: string; name: string; slug: string };
 type Product = {
@@ -18,9 +19,6 @@ type Product = {
 };
 type Result = { items: Product[]; page: number; pages: number; total: number };
 
-const money = (value: string | number) => new Intl.NumberFormat('en-NG', {
-  style: 'currency', currency: 'NGN', maximumFractionDigits: 2,
-}).format(Number(value));
 
 export default function ProductCatalog() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -113,7 +111,7 @@ export default function ProductCatalog() {
               {product.category && <span className="product-category">{product.category.name}</span>}
               <h2>{product.name}</h2>
               <p className="product-store">{product.vendor?.name}</p>
-              <strong className="product-price">{money(product.price)}</strong>
+              <strong className="product-price"><MoneyDisplay amount={product.price} /></strong>
               <span className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? 'In stock' : 'Out of stock'}</span>
             </div>
           </Link>
