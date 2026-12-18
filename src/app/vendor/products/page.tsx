@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import VendorProductsManager from './vendor-products-manager';
-import { getApiBaseUrl } from '../../../../lib/api-url';
+import { getApiBaseUrl } from '../../../lib/api-url';
 
 export const dynamic = 'force-dynamic';
 
