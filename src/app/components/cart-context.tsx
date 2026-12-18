@@ -38,10 +38,7 @@ function fromServer(payload: unknown): CartLine[] {
       !Number.isInteger(stock) || stock < 0) return [];
     return [{
       product: {
-        id: product.id,
-        name: product.name,
-        price,
-        stock,
+        id: product.id, name: product.name, price, stock,
         image: Array.isArray(images) && typeof images[0] === 'string' ? images[0] : null,
         vendorName: typeof vendor?.name === 'string' ? vendor.name : 'Marketplace seller',
         vendorSlug: typeof vendor?.slug === 'string' ? vendor.slug : '',
@@ -82,8 +79,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
         const response = await fetch('/api/cart', { cache: 'no-store' });
         if (response.status === 401 || !response.ok) return;
         let remote = await response.json();
-        // Merge this device's guest cart into the signed-in account without trusting local prices.
+        // Merge only products not already saved remotely; repeated visits must not double quantities.
+        const existingIds = new Set(fromServer(remote).map(line => line.product.id));
         for (const line of localItems) {
+          if (existingIds.has(line.product.id)) continue;
           await fetch('/api/cart', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
