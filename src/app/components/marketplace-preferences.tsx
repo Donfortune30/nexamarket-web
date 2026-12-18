@@ -50,6 +50,8 @@ export function MarketplacePreferencesProvider({ children }: { children: React.R
   const [ratesReady, setRatesReady] = useState(false);
   const [rateError, setRateError] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const [accountPreferencesLoaded, setAccountPreferencesLoaded] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
 
   useEffect(() => {
     try {
@@ -59,6 +61,18 @@ export function MarketplacePreferencesProvider({ children }: { children: React.R
     } catch { /* Keep safe defaults when local storage is unavailable. */ }
     setHydrated(true);
     let active = true;
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then(response => response.ok ? response.json() : null)
+      .then(profile => {
+        if (!active) return;
+        if (profile && languages.some(item => item.code === profile.preferredLanguage) && currencies.some(item => item.code === profile.preferredCurrency)) {
+          setLanguageState(profile.preferredLanguage);
+          setCurrencyState(profile.preferredCurrency);
+          setSignedIn(true);
+        }
+        setAccountPreferencesLoaded(true);
+      })
+      .catch(() => { if (active) setAccountPreferencesLoaded(true); });
     fetch('https://open.er-api.com/v6/latest/NGN', { cache: 'no-store' })
       .then(response => { if (!response.ok) throw new Error('Exchange rates unavailable'); return response.json(); })
       .then(data => {
@@ -83,6 +97,19 @@ export function MarketplacePreferencesProvider({ children }: { children: React.R
     document.documentElement.dataset.marketLanguage = language;
     void locale;
   }, [language, currency, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated || !accountPreferencesLoaded || !signedIn) return;
+    const controller = new AbortController();
+    fetch('/api/auth/preferences', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ language, currency }),
+      cache: 'no-store',
+      signal: controller.signal,
+    }).catch(() => { /* Local preferences remain available if the account service is temporarily offline. */ });
+    return () => controller.abort();
+  }, [language, currency, hydrated, accountPreferencesLoaded, signedIn]);
 
   const value = useMemo<PreferencesContextValue>(() => ({
     language, currency, ratesReady, rateError,
