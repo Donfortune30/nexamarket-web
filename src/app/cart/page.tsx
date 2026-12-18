@@ -2,10 +2,8 @@
 
 import Link from 'next/link';
 import { useCart } from '../components/cart-context';
+import MoneyDisplay from '../components/money-display';
 
-const money = (value: number) => new Intl.NumberFormat('en-NG', {
-  style: 'currency', currency: 'NGN', maximumFractionDigits: 2,
-}).format(value);
 
 export default function CartPage() {
   const { items, ready, count, setQuantity, remove, clear } = useCart();
@@ -32,7 +30,7 @@ export default function CartPage() {
           <div className="cart-line-info">
             <Link href={`/products/${encodeURIComponent(product.id)}`} className="cart-line-name">{product.name}</Link>
             <span className="cart-line-vendor">Sold by {product.vendorName}</span>
-            <strong>{money(product.price)}</strong>
+            <strong><MoneyDisplay amount={product.price} /></strong>
             <div className="cart-line-controls">
               <label htmlFor={`quantity-${product.id}`}>Qty</label>
               <input id={`quantity-${product.id}`} aria-label={`Quantity for ${product.name}`} type="number" min="1" max={Math.max(1, product.stock)} step="1" value={quantity} disabled={product.stock < 1} onChange={event => setQuantity(product.id, Number(event.target.value))} />
@@ -40,13 +38,13 @@ export default function CartPage() {
             </div>
             {product.stock < 1 ? <p className="cart-stock-warning">This product is currently out of stock. Remove it before checkout.</p> : quantity > product.stock ? <p className="cart-stock-warning">Only {product.stock} currently available. Update quantity before checkout.</p> : null}
           </div>
-          <strong className="cart-line-total">{money(product.price * quantity)}</strong>
+          <strong className="cart-line-total"><MoneyDisplay amount={product.price * quantity} /></strong>
         </article>)}
       </section>
 
       <aside className="cart-summary">
         <h2>Order summary</h2>
-        <div><span>Subtotal</span><strong>{money(subtotal)}</strong></div>
+        <div><span>Subtotal</span><strong><MoneyDisplay amount={subtotal} /></strong></div>
         <div><span>Delivery</span><span>Calculated at checkout</span></div>
         <div className="cart-summary-total"><span>Estimated total</span><strong>{money(subtotal)}</strong></div>
         <Link href="/checkout" className="cart-checkout-link" aria-disabled={items.some(line => line.product.stock < line.quantity || line.product.stock < 1)}>Continue to delivery details</Link>
