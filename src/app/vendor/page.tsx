@@ -60,6 +60,7 @@ export default async function VendorPage() {
         <div><span>Store name</span><strong>{vendor.name}</strong></div>
         <div><span>Application submitted</span><strong>{new Date(vendor.createdAt).toLocaleDateString('en-NG')}</strong></div>
       </div>
+      {vendor.status === 'APPROVED' && <Link className="button" href="/vendor/products">Manage products & inventory</Link>}
       <Link className="button" href="/">Return to marketplace</Link>
     </section>
   </main>;
