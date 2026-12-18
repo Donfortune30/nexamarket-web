@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { FormEvent, useEffect, useState } from 'react';
 import WishlistToggle from '../components/wishlist-toggle';
+import AddToCartButton from '../components/add-to-cart-button';
 
 type Category = { id: string; name: string; slug: string };
 type Product = {
@@ -116,7 +117,7 @@ export default function ProductCatalog() {
               <span className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? 'In stock' : 'Out of stock'}</span>
             </div>
           </Link>
-          <div className="product-card-wishlist"><WishlistToggle productId={product.id} /></div>
+          <div className="product-card-actions"><AddToCartButton product={{ id: product.id, name: product.name, price: Number(product.price), stock: product.stock, image: product.images?.[0] ?? null, vendorName: product.vendor?.name ?? "Marketplace seller", vendorSlug: product.vendor?.slug ?? "" }} /><WishlistToggle productId={product.id} /></div>
         </article>)}
       </div>
     )}

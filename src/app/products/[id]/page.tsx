@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getApiBaseUrl } from '../../../lib/api-url';
 import WishlistToggle from '../../components/wishlist-toggle';
+import AddToCartButton from '../../components/add-to-cart-button';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,7 +30,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         <strong className="product-detail-price">{money(product.price)}</strong>
         <p className="product-detail-description">{product.description || 'Product details have not been added yet.'}</p>
         <p className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? `${product.stock} available` : 'Currently out of stock'}</p>
-        <div className="product-detail-actions"><WishlistToggle productId={product.id} /><Link className="button" href="/products">Continue shopping</Link></div>
+        <div className="product-detail-actions"><AddToCartButton product={{ id: product.id, name: product.name, price: Number(product.price), stock: product.stock, image: product.images?.[0] ?? null, vendorName: product.vendor?.name ?? "Marketplace seller", vendorSlug: product.vendor?.slug ?? "" }} /><WishlistToggle productId={product.id} /><Link className="button" href="/products">Continue shopping</Link></div>
       </section>
     </div>
   </main>;
