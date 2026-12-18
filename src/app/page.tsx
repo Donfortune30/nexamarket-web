@@ -33,13 +33,24 @@ export default function Home() {
         <nav className="nav site-nav" aria-label="Main navigation">
           <Link href="/products" aria-label="Shop products" title="Shop"><NavIcon name="shop" /><span className="nav-label">Shop</span></Link>
           <Link href="/stores" aria-label="Browse stores" title="Stores"><NavIcon name="stores" /><span className="nav-label">Stores</span></Link>
-          <Link href="/vendor" aria-label="Sell on NexaMarket" title="Sell on NexaMarket"><NavIcon name="sell" /><span className="nav-label">Sell</span></Link>
+          <Link href="/vendor" aria-label="Become a seller" title="Become a seller"><NavIcon name="sell" /><span className="nav-label">Become a seller</span></Link>
           <Link href="/login" aria-label="Sign in" title="Sign in"><NavIcon name="signin" /><span className="nav-label">Sign in</span></Link>
-          <Link className="nav-cta" href="/register" aria-label="Create account" title="Create account"><NavIcon name="register" /><span className="nav-label">Join</span></Link>
+          <Link className="nav-cta" href="/register" aria-label="Create account" title="Create account"><NavIcon name="register" /><span className="nav-label">Create account</span></Link>
           <Link href="/wishlist" aria-label="Wishlist" title="Wishlist"><NavIcon name="wishlist" /><span className="nav-label">Wishlist</span></Link>
           <Link href="/cart" aria-label="Shopping cart" title="Cart"><NavIcon name="cart" /><span className="nav-label">Cart</span></Link>
         </nav>
+        <nav className="mobile-top-actions" aria-label="Account and cart">
+          <Link href="/cart" aria-label="Shopping cart"><NavIcon name="cart" /><span>Cart</span></Link>
+          <Link href="/register" aria-label="Create account"><NavIcon name="register" /><span>Create account</span></Link>
+        </nav>
       </header>
+
+      <nav className="mobile-bottom-nav" aria-label="Main marketplace navigation">
+        <Link href="/products"><NavIcon name="shop" /><span>Shop</span></Link>
+        <Link href="/login"><NavIcon name="signin" /><span>Sign in</span></Link>
+        <Link href="/wishlist"><NavIcon name="wishlist" /><span>Wishlist</span></Link>
+        <Link href="/vendor"><NavIcon name="sell" /><span>Become a seller</span></Link>
+      </nav>
 
       <main className="shell home-shell">
         <section className="hero home-hero">
