@@ -28,8 +28,8 @@ export default async function AdminPage() {
       <Link className="admin-brand" href="/">NEXA<span>MARKET</span></Link>
       <p className="admin-sidebar-label">WORKSPACE</p>
       <Link className="admin-nav-item active" href="/admin">Overview</Link>
-      <Link className="admin-nav-item" href="/admin/vendors">Vendor applications</Link>
-      <div className="admin-sidebar-note">More operations tools will appear as their workflows are released.</div>
+      <Link className="admin-nav-item" href="/admin/vendors">Vendor applications</Link>\n      <Link className="admin-nav-item" href="/admin/orders">Orders</Link>
+      <div className="admin-sidebar-note">Review sellers and monitor marketplace fulfilment.</div>
       <Link className="admin-sidebar-bottom" href="/">Back to marketplace</Link>
     </aside>
     <section className="admin-main">
@@ -38,7 +38,7 @@ export default async function AdminPage() {
         <article><span>Pending vendor applications</span><strong>{pendingData.total ?? 0}</strong><Link href="/admin/vendors">Review applications →</Link></article>
         <article><span>Marketplace status</span><strong className="admin-live">Operational</strong><p>Customer and seller APIs are online.</p></article>
       </div>
-      <section className="admin-welcome"><h2>Marketplace operations</h2><p>Review seller applications before stores can publish products. Approved vendors can then manage their listings and inventory.</p><Link className="admin-primary-link" href="/admin/vendors">Open vendor applications</Link></section>
+      <section className="admin-welcome"><h2>Marketplace operations</h2><p>Review seller applications before stores can publish products. Approved vendors can then manage their listings and inventory.</p><div className="admin-overview-links"><Link className="admin-primary-link" href="/admin/vendors">Open vendor applications</Link><Link className="admin-primary-link" href="/admin/orders">View marketplace orders</Link></div></section>
     </section>
   </main>;
 }
