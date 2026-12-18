@@ -559,3 +559,9 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #18a9
 
 .checkout-form-title{display:flex;align-items:center;justify-content:space-between;gap:12px}.checkout-form-title a{color:#087f68;font-size:11px;font-weight:850;white-space:nowrap}.saved-address-select{display:grid;gap:7px;color:#334155;font-size:12px;font-weight:800}.saved-address-select select{width:100%;min-height:46px;padding:0 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#172033;font:inherit;font-size:13px}.checkout-fields textarea{width:100%;min-height:76px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;font-size:14px;resize:vertical}
 @media(max-width:520px){.checkout-form-title{align-items:flex-start;flex-direction:column}.checkout-form-title a{white-space:normal}}
+
+/* Session-aware customer navigation */
+.nav-notification-icon{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.nav-unread-count{position:absolute;top:-7px;right:-10px;min-width:17px;height:17px;padding:0 4px;display:flex;align-items:center;justify-content:center;border-radius:20px;background:#d92d20;color:#fff;font-size:9px;font-weight:900;line-height:1}
+.mobile-bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:560px){.mobile-bottom-nav a{min-width:0}.mobile-bottom-nav a span:last-child{font-size:9px}}
