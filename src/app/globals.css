@@ -15,3 +15,12 @@
 .form-switch a{color:#087f68;font-weight:800}
 .auth-foot{text-align:center;font-size:12px;color:#8792a5}
 @media(max-width:650px){.auth-page{padding:18px 14px}.auth-card{margin:26px auto;padding:24px}.auth-card h1{font-size:26px}}
+
+.logout-button{border:1px solid rgba(255,255,255,.28);background:transparent;color:white;padding:10px 16px;border-radius:9px;font-weight:700;cursor:pointer}
+.account-shell{min-height:100vh;background:#f6f8fc}
+.account-topbar{padding:18px max(24px,calc((100vw - 1120px)/2))}
+.account-panel{max-width:760px;margin:54px auto;padding:36px;background:white;border:1px solid #e5eaf2;border-radius:18px;box-shadow:0 14px 45px rgba(16,28,58,.06)}
+.account-panel h1{font-size:34px;color:#101c3a;margin:10px 0}
+.account-status{display:flex;justify-content:space-between;padding:16px 0;margin:24px 0;border-top:1px solid #e5eaf2;border-bottom:1px solid #e5eaf2;color:#64748b}
+.account-status strong{color:#101c3a}
+@media(max-width:650px){.account-panel{margin:24px 14px;padding:24px}}
