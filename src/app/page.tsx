@@ -49,7 +49,7 @@ export default async function Home() {
   }
   let featuredProducts: FeaturedProduct[] = [];
   try {
-    const response = await fetch(`${getApiBaseUrl()}/api/v1/products?limit=8&sort=newest`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    const response = await fetch(`/api/products?limit=8&sort=newest`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
     if (response.ok) {
       const data = await response.json();
       featuredProducts = Array.isArray(data?.items) ? data.items.slice(0, 8) : [];
