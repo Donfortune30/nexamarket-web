@@ -1,13 +1,45 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getApiBaseUrl } from '../../../lib/api-url';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(request: NextRequest) {
+  let upstreamUrl: URL | null = null;
   try {
     const query = request.nextUrl.searchParams.toString();
-    const upstream = await fetch(`${getApiBaseUrl()}/api/v1/products${query ? `?${query}` : ''}`, { cache: 'no-store' });
-    const data = await upstream.json();
+    upstreamUrl = new URL(`${getApiBaseUrl()}/api/v1/products${query ? `?${query}` : ''}`);
+    const upstream = await fetch(upstreamUrl, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(25000),
+      headers: { Accept: 'application/json' },
+    });
+
+    const body = await upstream.text();
+    let data: unknown;
+    try {
+      data = JSON.parse(body);
+    } catch {
+      console.error('Product API returned a non-JSON response', {
+        host: upstreamUrl.host,
+        status: upstream.status,
+        contentType: upstream.headers.get('content-type'),
+      });
+      return NextResponse.json(
+        { message: 'The product service returned an invalid response. Please try again.' },
+        { status: 502 },
+      );
+    }
+
     return NextResponse.json(data, { status: upstream.status });
-  } catch {
-    return NextResponse.json({ message: 'Unable to load products right now.' }, { status: 502 });
+  } catch (error) {
+    console.error('Product API request failed', {
+      host: upstreamUrl?.host ?? 'unresolved',
+      error: error instanceof Error ? error.name : 'UnknownError',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+    return NextResponse.json(
+      { message: 'Unable to load products right now. Please try again shortly.' },
+      { status: 502 },
+    );
   }
 }
