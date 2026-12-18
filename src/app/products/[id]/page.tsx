@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getApiBaseUrl } from '../../../lib/api-url';
 import WishlistToggle from '../../components/wishlist-toggle';
 import AddToCartButton from '../../components/add-to-cart-button';
 
@@ -12,10 +11,14 @@ const money = (value: string | number) => new Intl.NumberFormat('en-NG', {
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/products/${encodeURIComponent(id)}`, { cache: 'no-store' });
-  if (response.status === 404) notFound();
-  if (!response.ok) throw new Error('Unable to load this product.');
-  const product = await response.json();
+  const catalogueUrl = new URL('https://lehjexrkqzqrexkwcgks.supabase.co/functions/v1/public-catalogue');
+  catalogueUrl.searchParams.set('id', id);
+  const response = await fetch(catalogueUrl, { cache: 'no-store', signal: AbortSignal.timeout(20000) }).catch(() => null);
+  if (response?.status === 404) notFound();
+  if (!response?.ok) throw new Error('Unable to load this product.');
+  const payload = await response.json();
+  const product = payload?.item;
+  if (!product) notFound();
 
   return <main className="catalog-page">
     <header className="catalog-header"><Link className="brand" href="/">NEXA<span>MARKET</span></Link><nav><Link href="/products">All products</Link><Link href="/account">My account</Link></nav></header>
