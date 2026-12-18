@@ -49,8 +49,8 @@ export default function CartPage() {
         <div><span>Subtotal</span><strong>{money(subtotal)}</strong></div>
         <div><span>Delivery</span><span>Calculated at checkout</span></div>
         <div className="cart-summary-total"><span>Estimated total</span><strong>{money(subtotal)}</strong></div>
-        <button type="button" disabled className="cart-checkout-disabled">Checkout not yet available</button>
-        <p>Secure checkout will be enabled after order validation, delivery calculation and payment processing are integrated. Your cart syncs to your account when you sign in; otherwise it stays on this device.</p>
+        <Link href="/checkout" className="cart-checkout-link" aria-disabled={items.some(line => line.product.stock < line.quantity || line.product.stock < 1)}>Continue to delivery details</Link>
+        <p>Your order request will validate current prices and stock. Payment and delivery charges are not collected or calculated yet. Your cart syncs to your account when you sign in; otherwise it stays on this device.</p>
         <Link href="/products" className="cart-continue-link">Continue shopping</Link>
       </aside>
     </div>}
