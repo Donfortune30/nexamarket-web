@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { getApiBaseUrl } from '../../../../../lib/api-url';
+import { getApiBaseUrl } from '../../../../lib/api-url';
 export const runtime = 'nodejs';
 export async function GET() {
   const token = (await cookies()).get('nexa_session')?.value;
