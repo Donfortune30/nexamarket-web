@@ -1,0 +1,1 @@
+export default function Products(){return <main className="shell"><a href="/">← Marketplace</a><h1>Marketplace products</h1><p className="muted">Product discovery, filters, search and live inventory will be connected to the API in the next implementation milestone.</p></main>}
