@@ -9,18 +9,33 @@ const categories = [
   { name: 'Sports & outdoors', detail: 'Fitness, recreation and outdoor gear', icon: '⚽' },
 ];
 
+
+type NavIconName = 'shop' | 'stores' | 'sell' | 'signin' | 'register' | 'cart';
+
+function NavIcon({ name }: { name: NavIconName }) {
+  const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  return <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" focusable="false" {...common}>
+    {name === 'shop' && <><path d="M3 9h18l-1.5-5h-15L3 9Z"/><path d="M5 9v11h14V9M9 20v-6h6v6M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></>}
+    {name === 'stores' && <><path d="M3 10h18l-1.5-6h-15L3 10Z"/><path d="M5 10v10h14V10M9 20v-6h6v6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></>}
+    {name === 'sell' && <><path d="M3 21V8l9-5 9 5v13"/><path d="M8 21v-7h8v7M3 10h18"/></>}
+    {name === 'signin' && <><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-6"/></>}
+    {name === 'register' && <><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M19 8v6M16 11h6"/></>}
+    {name === 'cart' && <><path d="M3 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 7H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></>}
+  </svg>;
+}
+
 export default function Home() {
   return (
     <>
       <header className="topbar site-header">
         <Link className="brand" href="/" aria-label="NexaMarket home">NEXA<span>MARKET</span></Link>
         <nav className="nav site-nav" aria-label="Main navigation">
-          <Link href="/products">Shop</Link>
-          <Link href="/stores">Stores</Link>
-          <Link href="/vendor">Sell on NexaMarket</Link>
-          <Link href="/login">Sign in</Link>
-          <Link className="nav-cta" href="/register">Create account</Link>
-          <Link href="/cart" aria-label="Shopping cart">Cart</Link>
+          <Link href="/products" aria-label="Shop products" title="Shop"><NavIcon name="shop" /><span className="nav-label">Shop</span></Link>
+          <Link href="/stores" aria-label="Browse stores" title="Stores"><NavIcon name="stores" /><span className="nav-label">Stores</span></Link>
+          <Link href="/vendor" aria-label="Sell on NexaMarket" title="Sell on NexaMarket"><NavIcon name="sell" /><span className="nav-label">Sell</span></Link>
+          <Link href="/login" aria-label="Sign in" title="Sign in"><NavIcon name="signin" /><span className="nav-label">Sign in</span></Link>
+          <Link className="nav-cta" href="/register" aria-label="Create account" title="Create account"><NavIcon name="register" /><span className="nav-label">Join</span></Link>
+          <Link href="/cart" aria-label="Shopping cart" title="Cart"><NavIcon name="cart" /><span className="nav-label">Cart</span></Link>
         </nav>
       </header>
 
