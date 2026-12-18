@@ -476,3 +476,40 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #18a9
 .order-payment-note{padding:12px;border-radius:9px;background:#f8fafc}
 @media(max-width:800px){.checkout-layout,.order-detail-layout{grid-template-columns:1fr}.checkout-summary{position:static;order:-1}}
 @media(max-width:560px){.checkout-page,.orders-page{padding:22px 13px 48px}.checkout-form,.checkout-summary,.order-detail-card,.order-card{padding:15px}.checkout-fields{grid-template-columns:1fr}.checkout-field-wide{grid-column:auto}.order-card-meta{align-items:flex-start;flex-direction:column}.order-card-top{align-items:flex-start}.order-card-top .order-status{flex-shrink:0}}
+
+/* Seller fulfilment and administrator order oversight */
+.vendor-workspace-links,.admin-overview-links{display:flex;gap:10px;flex-wrap:wrap}
+.seller-orders-workspace{max-width:960px;margin:0 auto;display:grid;gap:14px}
+.seller-orders-heading,.admin-order-head,.admin-order-groups>div,.admin-order-total{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.seller-orders-heading h2,.admin-workspace-heading h2{margin:0;color:#101c3a;font-size:20px}
+.seller-orders-heading p,.admin-workspace-heading p{margin:6px 0 0;color:#718096;font-size:12px;line-height:1.55}
+.seller-orders-heading button,.seller-order-bottom button,.admin-filters button{min-height:43px;padding:0 15px;border:0;border-radius:9px;background:#18a985;color:#062c27;font-weight:850;cursor:pointer}
+.seller-orders-heading button:disabled,.seller-order-bottom button:disabled,.admin-filters button:disabled{opacity:.6;cursor:wait}
+.seller-order-list,.admin-orders-list{display:grid;gap:13px}
+.seller-order-card,.admin-order-card{display:grid;gap:14px;background:#fff;border:1px solid #e5eaf2;border-radius:15px;padding:18px;min-width:0}
+.seller-order-card-head,.admin-order-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.seller-order-card-head h3,.admin-order-head h3{margin:5px 0;color:#101c3a;font-size:17px}
+.seller-order-card-head p,.admin-order-head p{margin:0;color:#718096;font-size:11px}
+.seller-order-products{display:grid;gap:8px;padding:13px 0;border-top:1px solid #edf0f5;border-bottom:1px solid #edf0f5}
+.seller-order-products>div{display:flex;justify-content:space-between;gap:12px;color:#42516a;font-size:13px}
+.seller-order-products strong{color:#101c3a}
+.seller-order-buyer{display:grid;gap:5px;color:#64748b;font-size:12px;line-height:1.55}
+.seller-order-buyer strong{color:#172033;font-size:13px}
+.seller-order-bottom{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.seller-order-bottom>strong,.admin-order-total strong{color:#087f68;font-size:15px}
+.seller-order-complete{color:#087f68;font-size:12px;font-weight:800}
+.admin-order-card{padding:18px 20px}
+.admin-order-groups{display:grid;gap:12px}
+.admin-order-groups>div{align-items:flex-start;flex-wrap:wrap;border-top:1px solid #edf0f5;padding-top:12px}
+.admin-order-groups>div>div{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.admin-order-groups>div>strong{color:#087f68;font-size:12px}
+.admin-order-groups p{width:100%;margin:0;color:#64748b;font-size:12px;line-height:1.55}
+.admin-order-total{border-top:1px solid #e5eaf2;padding-top:13px;color:#64748b;font-size:12px}
+.admin-filters>button{align-self:end}
+.vendor-status-processing{background:#eef2ff;color:#4338a8}
+.vendor-status-shipped{background:#eaf3ff;color:#245a9b}
+.vendor-status-delivered{background:#eaf8f1;color:#087f68}
+.vendor-status-cancelled{background:#fff0ef;color:#b42318}
+@media(max-width:560px){.seller-orders-heading,.admin-order-head{align-items:flex-start}.seller-order-card,.admin-order-card{padding:14px}.seller-order-bottom{align-items:stretch;flex-direction:column}.seller-order-bottom button{width:100%;min-height:48px}.seller-orders-heading button{min-width:78px}.admin-order-head{flex-direction:column}.admin-overview-links{flex-direction:column;align-items:flex-start}}
+
+.admin-order-badges{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.admin-payment-status{display:inline-flex;align-items:center;min-height:28px;padding:0 9px;border-radius:20px;background:#f1f4f8;color:#526078;font-size:10px;font-weight:850}
