@@ -1,0 +1,1 @@
+export default function Account(){return <main className="shell"><a href="/">← Marketplace</a><h1>Customer account</h1><p className="muted">Sign-in, profile, addresses, orders and returns.</p></main>}
