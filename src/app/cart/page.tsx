@@ -3,9 +3,11 @@
 import Link from 'next/link';
 import { useCart } from '../components/cart-context';
 import MoneyDisplay from '../components/money-display';
+import { useMarketplacePreferences } from '../components/marketplace-preferences';
 
 
 export default function CartPage() {
+  const { t } = useMarketplacePreferences();
   const { items, ready, count, setQuantity, remove, clear } = useCart();
   const subtotal = items.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
 
@@ -13,13 +15,13 @@ export default function CartPage() {
 
   return <main className="cart-page">
     <header className="cart-heading">
-      <div><Link href="/products" className="cart-back-link">← Continue shopping</Link><p className="eyebrow">YOUR SHOPPING BAG</p><h1>Your cart</h1><p>{count} {count === 1 ? 'item' : 'items'} ready for review.</p></div>
+      <div><Link href="/products" className="cart-back-link">← {t('continueShopping')}</Link><p className="eyebrow">YOUR SHOPPING BAG</p><h1>{t('yourCart')}</h1><p>{count} {count === 1 ? 'item' : 'items'} ready for review.</p></div>
       {items.length > 0 && <button className="cart-clear" type="button" onClick={clear}>Clear cart</button>}
     </header>
 
     {items.length === 0 ? <section className="cart-empty">
       <div className="cart-empty-icon" aria-hidden="true">🛍️</div>
-      <h2>Your cart is empty</h2><p>Browse the marketplace and add products you would like to buy.</p>
+      <h2>{t('emptyCart')}</h2><p>Browse the marketplace and add products you would like to buy.</p>
       <Link className="button" href="/products">Explore products</Link>
     </section> : <div className="cart-layout">
       <section className="cart-lines" aria-label="Cart items">
@@ -43,10 +45,10 @@ export default function CartPage() {
       </section>
 
       <aside className="cart-summary">
-        <h2>Order summary</h2>
-        <div><span>Subtotal</span><strong><MoneyDisplay amount={subtotal} /></strong></div>
-        <div><span>Delivery</span><span>Calculated at checkout</span></div>
-        <div className="cart-summary-total"><span>Estimated total</span><strong>{money(subtotal)}</strong></div>
+        <h2>{t('orderSummary')}</h2>
+        <div><span>{t('subtotal')}</span><strong><MoneyDisplay amount={subtotal} /></strong></div>
+        <div><span>{t('delivery')}</span><span>Calculated at checkout</span></div>
+        <div className="cart-summary-total"><span>{t('estimatedTotal')}</span><strong>{money(subtotal)}</strong></div>
         <Link href="/checkout" className="cart-checkout-link" aria-disabled={items.some(line => line.product.stock < line.quantity || line.product.stock < 1)}>Continue to delivery details</Link>
         <p>Your order request will validate current prices and stock. Payment and delivery charges are not collected or calculated yet. Your cart syncs to your account when you sign in; otherwise it stays on this device.</p>
         <Link href="/products" className="cart-continue-link">Continue shopping</Link>
