@@ -12,6 +12,9 @@ const money = (value: string | number) => new Intl.NumberFormat('en-NG', {
   style: 'currency', currency: 'NGN', maximumFractionDigits: 2,
 }).format(Number(value));
 
+const allowedImageTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
+const maxImageSize = 5 * 1024 * 1024;
+
 export default function VendorProductsManager() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -47,17 +50,50 @@ export default function VendorProductsManager() {
     setError(''); setMessage(''); setSaving(true);
     const form = event.currentTarget;
     const data = new FormData(form);
-    const image = String(data.get('imageUrl') || '').trim();
+    const imageFile = data.get('imageFile');
     const payload = {
       name: String(data.get('name') || ''),
       description: String(data.get('description') || ''),
       categoryId: String(data.get('categoryId') || '') || undefined,
       price: Number(data.get('price')),
       stock: Number(data.get('stock')),
-      images: image ? [image] : [],
+      images: [] as string[],
       status: 'DRAFT',
     };
+
     try {
+      if (imageFile instanceof File && imageFile.size > 0) {
+        if (!allowedImageTypes.includes(imageFile.type)) {
+          throw new Error('Choose a JPG, PNG, WebP or AVIF image.');
+        }
+        if (imageFile.size > maxImageSize) {
+          throw new Error('Product images must be 5 MB or smaller.');
+        }
+
+        const signingResponse = await fetch('/api/vendor/product-image-upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contentType: imageFile.type,
+            size: imageFile.size,
+          }),
+        });
+        const signing = await signingResponse.json();
+        if (!signingResponse.ok) {
+          throw new Error(signing.message || 'Unable to prepare the image upload.');
+        }
+
+        const uploadResponse = await fetch(signing.signedUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': imageFile.type, 'x-upsert': 'false' },
+          body: imageFile,
+        });
+        if (!uploadResponse.ok) {
+          throw new Error('Image upload failed. Check your connection and try again.');
+        }
+        payload.images = [signing.publicUrl];
+      }
+
       const response = await fetch('/api/vendor/products', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
       });
@@ -127,8 +163,9 @@ export default function VendorProductsManager() {
           <div><label htmlFor="product-price">Price (NGN) *</label><input id="product-price" name="price" type="number" required min="0.01" step="0.01" /></div>
           <div><label htmlFor="product-stock">Available stock *</label><input id="product-stock" name="stock" type="number" required min="0" step="1" /></div>
         </div>
-        <label htmlFor="product-image">Product image URL</label>
-        <input id="product-image" name="imageUrl" type="url" placeholder="https://…" />
+        <label htmlFor="product-image">Product image</label>
+        <input id="product-image" name="imageFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif" />
+        <p className="muted">JPG, PNG, WebP or AVIF · Maximum 5 MB. Images are uploaded securely to marketplace storage.</p>
         <button type="submit" disabled={saving}>{saving ? 'Saving product…' : 'Save product as draft'}</button>
       </form>
     </section>
