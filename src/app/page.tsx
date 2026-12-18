@@ -10,7 +10,7 @@ const categories = [
 ];
 
 
-type NavIconName = 'shop' | 'stores' | 'sell' | 'signin' | 'register' | 'cart';
+type NavIconName = 'shop' | 'stores' | 'sell' | 'signin' | 'register' | 'cart' | 'wishlist';
 
 function NavIcon({ name }: { name: NavIconName }) {
   const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -20,6 +20,7 @@ function NavIcon({ name }: { name: NavIconName }) {
     {name === 'sell' && <><path d="M3 21V8l9-5 9 5v13"/><path d="M8 21v-7h8v7M3 10h18"/></>}
     {name === 'signin' && <><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-6"/></>}
     {name === 'register' && <><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M19 8v6M16 11h6"/></>}
+    {name === 'wishlist' && <><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></>}
     {name === 'cart' && <><path d="M3 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 7H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></>}
   </svg>;
 }
@@ -35,6 +36,7 @@ export default function Home() {
           <Link href="/vendor" aria-label="Sell on NexaMarket" title="Sell on NexaMarket"><NavIcon name="sell" /><span className="nav-label">Sell</span></Link>
           <Link href="/login" aria-label="Sign in" title="Sign in"><NavIcon name="signin" /><span className="nav-label">Sign in</span></Link>
           <Link className="nav-cta" href="/register" aria-label="Create account" title="Create account"><NavIcon name="register" /><span className="nav-label">Join</span></Link>
+          <Link href="/wishlist" aria-label="Wishlist" title="Wishlist"><NavIcon name="wishlist" /><span className="nav-label">Wishlist</span></Link>
           <Link href="/cart" aria-label="Shopping cart" title="Cart"><NavIcon name="cart" /><span className="nav-label">Cart</span></Link>
         </nav>
       </header>
