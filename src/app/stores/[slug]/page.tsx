@@ -1,12 +1,10 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getApiBaseUrl } from '../../../lib/api-url';
+import MoneyDisplay from '../../components/money-display';
 
 export const dynamic = 'force-dynamic';
 
-const money = (value: string | number) => new Intl.NumberFormat('en-NG', {
-  style: 'currency', currency: 'NGN', maximumFractionDigits: 2,
-}).format(Number(value));
 
 export default async function StorePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -26,7 +24,7 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
       {store.products.length === 0 ? <div className="catalog-state"><h2>This store has no active products yet</h2><p>Check back soon for new listings.</p></div> : <div className="product-grid">
         {store.products.map((product: { id: string; name: string; price: string | number; stock: number; images: string[]; category?: { name: string } | null }) => <Link className="product-card" href={`/products/${product.id}`} key={product.id}>
           <div className="product-image">{product.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" /> : <span>Product image</span>}</div>
-          <div className="product-card-body">{product.category && <span className="product-category">{product.category.name}</span>}<h2>{product.name}</h2><strong className="product-price">{money(product.price)}</strong><span className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? 'In stock' : 'Out of stock'}</span></div>
+          <div className="product-card-body">{product.category && <span className="product-category">{product.category.name}</span>}<h2>{product.name}</h2><strong className="product-price"><MoneyDisplay amount={product.price} /></strong><span className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? 'In stock' : 'Out of stock'}</span></div>
         </Link>)}
       </div>}
     </section>

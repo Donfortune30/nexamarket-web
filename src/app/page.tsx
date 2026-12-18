@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { getApiBaseUrl } from '../lib/api-url';
 import AddToCartButton from './components/add-to-cart-button';
 import WishlistToggle from './components/wishlist-toggle';
+import MoneyDisplay from './components/money-display';
 
 const categories = [
   { name: 'Phones & electronics', detail: 'Smartphones, accessories and gadgets', icon: '📱' },
@@ -16,7 +17,6 @@ const categories = [
 
 type FeaturedProduct = { id: string; name: string; description?: string | null; price: string | number; stock: number; images: string[]; vendor: { name: string; slug: string }; category?: { name: string; slug: string } | null };
 
-const money = (value: string | number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(Number(value));
 
 type NavIconName = 'shop' | 'stores' | 'sell' | 'signin' | 'register' | 'cart' | 'wishlist' | 'account' | 'notifications';
 
@@ -113,7 +113,7 @@ export default async function Home() {
                     {isDemo && <span style={{ fontSize: 10, fontWeight: 800, color: '#805b16', background: '#fff5d9', borderRadius: 20, padding: '4px 8px' }}>DEMO LISTING</span>}
                     <h2>{product.name}</h2>
                     <p className="product-store">{product.vendor?.name}</p>
-                    <strong className="product-price">{money(product.price)}</strong>
+                    <strong className="product-price"><MoneyDisplay amount={product.price} /></strong>
                     <span className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? 'In stock' : 'Out of stock'}</span>
                   </div>
                 </Link>

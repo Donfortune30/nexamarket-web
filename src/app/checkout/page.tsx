@@ -4,11 +4,13 @@ import Link from 'next/link';
 import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart } from '../components/cart-context';
+import MoneyDisplay from '../components/money-display';
+import { useMarketplacePreferences } from '../components/marketplace-preferences';
 
 type SavedAddress = { id:string; label:string; fullName:string; phone:string; addressLine1:string; addressLine2?:string|null; city:string; state:string; postalCode?:string|null; country:string; deliveryInstructions?:string|null; isDefault:boolean };
-const money = (value: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(value);
 
 export default function CheckoutPage() {
+  const { t } = useMarketplacePreferences();
   const router = useRouter();
   const { items, ready, count, clear } = useCart();
   const [busy, setBusy] = useState(false);
@@ -40,7 +42,7 @@ export default function CheckoutPage() {
   if (!items.length) return <main className="checkout-page"><section className="checkout-empty"><h1>Your cart is empty</h1><p>Add products before continuing to checkout.</p><Link className="button" href="/products">Browse products</Link></section></main>;
   return <main className="checkout-page">
     <Link href="/cart" className="cart-back-link">← Back to cart</Link>
-    <header className="checkout-heading"><p className="eyebrow">ORDER DETAILS</p><h1>Delivery information</h1><p>Confirm where your order should be delivered.</p></header>
+    <header className="checkout-heading"><p className="eyebrow">ORDER DETAILS</p><h1>{t('deliveryInfo')}</h1><p>Confirm where your order should be delivered.</p></header>
     <div className="checkout-layout">
       <form className="checkout-form" onSubmit={submit}>
         <div className="checkout-form-title"><h2>Delivery address</h2><Link href="/account/addresses">Manage saved addresses</Link></div>
@@ -58,9 +60,9 @@ export default function CheckoutPage() {
         </div>
         <div className="checkout-notice"><strong>Payment is not collected yet.</strong><span>This step creates your order and seller fulfilment records only. Delivery fees and payment will be added after the relevant services are configured.</span></div>
         {error && <p className="checkout-error" role="alert">{error} {error.includes('sign in') && <Link href="/login">Sign in</Link>}</p>}
-        <button className="checkout-submit" type="submit" disabled={busy || !stockValid}>{busy ? 'Submitting request…' : 'Submit order request'}</button>
+        <button className="checkout-submit" type="submit" disabled={busy || !stockValid}>{busy ? 'Submitting request…' : t('submitOrder')}</button>
       </form>
-      <aside className="checkout-summary"><h2>Order summary</h2><p>{count} {count === 1 ? 'item' : 'items'} from {new Set(items.map(item=>item.product.vendorSlug)).size} seller(s)</p>{items.map(({product,quantity})=><div className="checkout-summary-item" key={product.id}><span>{product.name} × {quantity}</span><strong>{money(product.price*quantity)}</strong></div>)}<div className="checkout-summary-total"><span>Items subtotal</span><strong>{money(subtotal)}</strong></div><small>Delivery charge: not calculated yet</small></aside>
+      <aside className="checkout-summary"><h2>{t('orderSummary')}</h2><p>{count} {count === 1 ? 'item' : 'items'} from {new Set(items.map(item=>item.product.vendorSlug)).size} seller(s)</p>{items.map(({product,quantity})=><div className="checkout-summary-item" key={product.id}><span>{product.name} × {quantity}</span><strong><MoneyDisplay amount={product.price*quantity} /></strong></div>)}<div className="checkout-summary-total"><span>Items subtotal</span><strong><MoneyDisplay amount={subtotal} /></strong></div><small>Delivery charge: not calculated yet</small></aside>
     </div>
   </main>;
 }

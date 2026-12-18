@@ -2,12 +2,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import WishlistToggle from '../../components/wishlist-toggle';
 import AddToCartButton from '../../components/add-to-cart-button';
+import MoneyDisplay from '../../components/money-display';
 
 export const dynamic = 'force-dynamic';
 
-const money = (value: string | number) => new Intl.NumberFormat('en-NG', {
-  style: 'currency', currency: 'NGN', maximumFractionDigits: 2,
-}).format(Number(value));
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -30,7 +28,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         <p className="eyebrow">{product.category?.name || 'NEXAMARKET PRODUCT'}</p>
         <h1>{product.name}</h1>
         <p className="product-detail-store">Sold by {product.vendor?.name}</p>
-        <strong className="product-detail-price">{money(product.price)}</strong>
+        <strong className="product-detail-price"><MoneyDisplay amount={product.price} /></strong>
         <p className="product-detail-description">{product.description || 'Product details have not been added yet.'}</p>
         <p className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? `${product.stock} available` : 'Currently out of stock'}</p>
         <div className="product-detail-actions"><AddToCartButton product={{ id: product.id, name: product.name, price: Number(product.price), stock: product.stock, image: product.images?.[0] ?? null, vendorName: product.vendor?.name ?? "Marketplace seller", vendorSlug: product.vendor?.slug ?? "" }} /><WishlistToggle productId={product.id} /><Link className="button" href="/products">Continue shopping</Link></div>
