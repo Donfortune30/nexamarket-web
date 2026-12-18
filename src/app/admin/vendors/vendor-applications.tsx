@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 type Vendor = {
   id: string; name: string; slug: string; businessType: string; businessAddress: string;
@@ -18,7 +18,7 @@ export default function AdminVendorApplications() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true); setError('');
     try {
       const response = await fetch(`/api/admin/vendors?status=${status}`, { cache: 'no-store' });
@@ -27,9 +27,9 @@ export default function AdminVendorApplications() {
       setItems(data.items ?? []);
     } catch (err) { setError(err instanceof Error ? err.message : 'Unable to load applications.'); }
     finally { setLoading(false); }
-  }
+  }, [status]);
 
-  useEffect(() => { load(); }, [status]);
+  useEffect(() => { void load(); }, [load]);
 
   async function review(vendor: Vendor, decision: 'APPROVED' | 'REJECTED') {
     setBusy(vendor.id); setError(''); setMessage('');
