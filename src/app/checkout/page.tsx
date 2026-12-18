@@ -1,13 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart } from '../components/cart-context';
 
-const money = (value: number) => new Intl.NumberFormat('en-NG', {
-  style: 'currency', currency: 'NGN', maximumFractionDigits: 2,
-}).format(value);
+type SavedAddress = { id:string; label:string; fullName:string; phone:string; addressLine1:string; addressLine2?:string|null; city:string; state:string; postalCode?:string|null; country:string; deliveryInstructions?:string|null; isDefault:boolean };
+const money = (value: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(value);
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -15,78 +14,53 @@ export default function CheckoutPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [idempotencyKey, setIdempotencyKey] = useState('');
+  const [savedAddresses,setSavedAddresses]=useState<SavedAddress[]>([]);
+  const [selectedAddress,setSelectedAddress]=useState('');
   const [address, setAddress] = useState({
-    fullName: '', phone: '', addressLine1: '', city: '', state: '', country: 'Nigeria',
+    fullName: '', phone: '', addressLine1: '', addressLine2: '', city: '', state: '', postalCode: '', country: 'Nigeria', deliveryInstructions: '',
   });
+  useEffect(()=>{let active=true;fetch('/api/addresses',{cache:'no-store'}).then(async response=>{if(!response.ok)return[];return response.json();}).then((data:SavedAddress[])=>{if(!active||!Array.isArray(data))return;setSavedAddresses(data);const preferred=data.find(item=>item.isDefault)||data[0];if(preferred){setSelectedAddress(preferred.id);setAddress({fullName:preferred.fullName,phone:preferred.phone,addressLine1:preferred.addressLine1,addressLine2:preferred.addressLine2||'',city:preferred.city,state:preferred.state,postalCode:preferred.postalCode||'',country:preferred.country,deliveryInstructions:preferred.deliveryInstructions||''});}}).catch(()=>undefined);return()=>{active=false;};},[]);
   const subtotal = items.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
   const stockValid = items.every(line => line.product.stock >= line.quantity && line.product.stock > 0);
-
-  function update(field: keyof typeof address, value: string) {
-    setAddress(current => ({ ...current, [field]: value }));
-  }
-
+  function update(field: keyof typeof address, value: string) { setSelectedAddress('');setAddress(current => ({ ...current, [field]: value })); }
+  function chooseSaved(id:string){setSelectedAddress(id);const selected=savedAddresses.find(item=>item.id===id);if(selected)setAddress({fullName:selected.fullName,phone:selected.phone,addressLine1:selected.addressLine1,addressLine2:selected.addressLine2||'',city:selected.city,state:selected.state,postalCode:selected.postalCode||'',country:selected.country,deliveryInstructions:selected.deliveryInstructions||''});else setAddress({fullName:'',phone:'',addressLine1:'',addressLine2:'',city:'',state:'',postalCode:'',country:'Nigeria',deliveryInstructions:''});}
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError('');
-    if (!stockValid) {
-      setError('One or more products have changed stock availability. Return to your cart and update the quantities.');
-      return;
-    }
-    const requestKey = idempotencyKey || crypto.randomUUID();
-    setIdempotencyKey(requestKey);
-    setBusy(true);
+    event.preventDefault();setError('');
+    if (!stockValid) {setError('One or more products have changed stock availability. Return to your cart and update the quantities.');return;}
+    const requestKey = idempotencyKey || crypto.randomUUID();setIdempotencyKey(requestKey);setBusy(true);
     try {
-      const response = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': requestKey },
-        body: JSON.stringify({ shippingAddress: address }),
-      });
+      const response = await fetch('/api/orders', {method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':requestKey},body:JSON.stringify({shippingAddress:address})});
       const data = await response.json();
-      if (!response.ok) {
-        if (response.status === 401) {
-          setError('Please sign in before placing your order.');
-        } else {
-          setError(typeof data.message === 'string' ? data.message : 'We could not place your order. Please review your cart and try again.');
-        }
-        return;
-      }
-      clear();
-      router.push(`/orders/${encodeURIComponent(data.id)}`);
-    } catch {
-      setError('We could not reach the order service. You can retry safely without creating a duplicate order.');
-    } finally {
-      setBusy(false);
-    }
+      if (!response.ok) {if(response.status===401)setError('Please sign in before placing your order.');else setError(typeof data.message==='string'?data.message:'We could not place your order. Please review your cart and try again.');return;}
+      clear();router.push(`/orders/${encodeURIComponent(data.id)}`);
+    } catch {setError('We could not reach the order service. You can retry safely without creating a duplicate order.');}
+    finally {setBusy(false);}
   }
-
   if (!ready) return <main className="checkout-page"><p role="status">Preparing checkout…</p></main>;
   if (!items.length) return <main className="checkout-page"><section className="checkout-empty"><h1>Your cart is empty</h1><p>Add products before continuing to checkout.</p><Link className="button" href="/products">Browse products</Link></section></main>;
-
   return <main className="checkout-page">
     <Link href="/cart" className="cart-back-link">← Back to cart</Link>
     <header className="checkout-heading"><p className="eyebrow">ORDER DETAILS</p><h1>Delivery information</h1><p>Confirm where your order should be delivered.</p></header>
     <div className="checkout-layout">
       <form className="checkout-form" onSubmit={submit}>
-        <h2>Delivery address</h2>
+        <div className="checkout-form-title"><h2>Delivery address</h2><Link href="/account/addresses">Manage saved addresses</Link></div>
+        {savedAddresses.length>0&&<label className="saved-address-select">Use a saved address<select value={selectedAddress} onChange={e=>chooseSaved(e.target.value)}><option value="">Enter a new address</option>{savedAddresses.map(item=><option key={item.id} value={item.id}>{item.label} — {item.addressLine1}, {item.city}{item.isDefault?' (Default)':''}</option>)}</select></label>}
         <div className="checkout-fields">
           <label>Full name<input required maxLength={100} autoComplete="name" value={address.fullName} onChange={e=>update('fullName',e.target.value)} /></label>
           <label>Phone number<input required maxLength={30} type="tel" autoComplete="tel" value={address.phone} onChange={e=>update('phone',e.target.value)} /></label>
           <label className="checkout-field-wide">Street address<input required maxLength={200} autoComplete="street-address" value={address.addressLine1} onChange={e=>update('addressLine1',e.target.value)} /></label>
+          <label className="checkout-field-wide">Apartment, suite or landmark<input maxLength={180} value={address.addressLine2} onChange={e=>update('addressLine2',e.target.value)} /></label>
           <label>City<input required maxLength={100} autoComplete="address-level2" value={address.city} onChange={e=>update('city',e.target.value)} /></label>
           <label>State<input required maxLength={100} autoComplete="address-level1" value={address.state} onChange={e=>update('state',e.target.value)} /></label>
+          <label>Postal code<input maxLength={20} value={address.postalCode} onChange={e=>update('postalCode',e.target.value)} /></label>
           <label>Country<input required maxLength={80} autoComplete="country-name" value={address.country} onChange={e=>update('country',e.target.value)} /></label>
+          <label className="checkout-field-wide">Delivery instructions<textarea maxLength={300} value={address.deliveryInstructions} onChange={e=>update('deliveryInstructions',e.target.value)} /></label>
         </div>
         <div className="checkout-notice"><strong>Payment is not collected yet.</strong><span>This step creates your order and seller fulfilment records only. Delivery fees and payment will be added after the relevant services are configured.</span></div>
         {error && <p className="checkout-error" role="alert">{error} {error.includes('sign in') && <Link href="/login">Sign in</Link>}</p>}
         <button className="checkout-submit" type="submit" disabled={busy || !stockValid}>{busy ? 'Submitting request…' : 'Submit order request'}</button>
       </form>
-      <aside className="checkout-summary">
-        <h2>Order summary</h2>
-        <p>{count} {count === 1 ? 'item' : 'items'} from {new Set(items.map(item=>item.product.vendorSlug)).size} seller(s)</p>
-        {items.map(({product,quantity})=><div className="checkout-summary-item" key={product.id}><span>{product.name} × {quantity}</span><strong>{money(product.price*quantity)}</strong></div>)}
-        <div className="checkout-summary-total"><span>Items subtotal</span><strong>{money(subtotal)}</strong></div>
-        <small>Delivery charge: not calculated yet</small>
-      </aside>
+      <aside className="checkout-summary"><h2>Order summary</h2><p>{count} {count === 1 ? 'item' : 'items'} from {new Set(items.map(item=>item.product.vendorSlug)).size} seller(s)</p>{items.map(({product,quantity})=><div className="checkout-summary-item" key={product.id}><span>{product.name} × {quantity}</span><strong>{money(product.price*quantity)}</strong></div>)}<div className="checkout-summary-total"><span>Items subtotal</span><strong>{money(subtotal)}</strong></div><small>Delivery charge: not calculated yet</small></aside>
     </div>
   </main>;
 }
