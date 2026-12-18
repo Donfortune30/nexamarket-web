@@ -49,6 +49,7 @@ export function MarketplacePreferencesProvider({ children }: { children: React.R
   const [rates, setRates] = useState<Partial<Record<MarketCurrency, number>>>({ NGN: 1 });
   const [ratesReady, setRatesReady] = useState(false);
   const [rateError, setRateError] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     try {
@@ -56,6 +57,7 @@ export function MarketplacePreferencesProvider({ children }: { children: React.R
       if (languages.some(item => item.code === saved.language)) setLanguageState(saved.language);
       if (currencies.some(item => item.code === saved.currency)) setCurrencyState(saved.currency);
     } catch { /* Keep safe defaults when local storage is unavailable. */ }
+    setHydrated(true);
     let active = true;
     fetch('https://open.er-api.com/v6/latest/NGN', { cache: 'no-store' })
       .then(response => { if (!response.ok) throw new Error('Exchange rates unavailable'); return response.json(); })
@@ -73,13 +75,14 @@ export function MarketplacePreferencesProvider({ children }: { children: React.R
   }, []);
 
   useEffect(() => {
+    if (!hydrated) return;
     try { localStorage.setItem('nexa-market-preferences', JSON.stringify({ language, currency })); } catch { /* Preferences remain usable for this session. */ }
     const locale = languages.find(item => item.code === language)?.locale || 'en-NG';
     document.documentElement.lang = language;
     document.documentElement.dir = 'ltr';
     document.documentElement.dataset.marketLanguage = language;
     void locale;
-  }, [language, currency]);
+  }, [language, currency, hydrated]);
 
   const value = useMemo<PreferencesContextValue>(() => ({
     language, currency, ratesReady, rateError,
