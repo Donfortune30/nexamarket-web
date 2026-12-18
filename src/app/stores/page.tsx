@@ -1,0 +1,1 @@
+export default function Stores(){return <main className="shell"><a href="/">← Marketplace</a><h1>Discover stores</h1><p className="muted">Vendor storefront directory.</p></main>}
