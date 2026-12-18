@@ -2,16 +2,15 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import LogoutButton from '../components/logout-button';
+import { getApiBaseUrl } from '../../lib/api-url';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AccountPage() {
   const token = (await cookies()).get('nexa_session')?.value;
   if (!token) redirect('/login');
-  const apiUrl = process.env.API_URL;
-  if (!apiUrl) throw new Error('API_URL is not configured.');
 
-  const response = await fetch(`${apiUrl.replace(/\/$/, '')}/api/v1/auth/me`, {
+  const response = await fetch(`${getApiBaseUrl()}/api/v1/auth/me`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
   });
