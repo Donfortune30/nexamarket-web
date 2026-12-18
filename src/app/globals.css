@@ -556,3 +556,6 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #18a9
 .notification-card>button{flex-shrink:0}
 @media(max-width:760px){.address-layout{grid-template-columns:1fr}.address-form{order:-1}}
 @media(max-width:560px){.address-page,.notifications-page{padding:23px 13px 48px}.address-card,.address-form{padding:14px}.notification-card{padding:13px;flex-direction:column}.notification-card>button{width:100%}.account-links{grid-template-columns:1fr}}
+
+.checkout-form-title{display:flex;align-items:center;justify-content:space-between;gap:12px}.checkout-form-title a{color:#087f68;font-size:11px;font-weight:850;white-space:nowrap}.saved-address-select{display:grid;gap:7px;color:#334155;font-size:12px;font-weight:800}.saved-address-select select{width:100%;min-height:46px;padding:0 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#172033;font:inherit;font-size:13px}.checkout-fields textarea{width:100%;min-height:76px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;font-size:14px;resize:vertical}
+@media(max-width:520px){.checkout-form-title{align-items:flex-start;flex-direction:column}.checkout-form-title a{white-space:normal}}
