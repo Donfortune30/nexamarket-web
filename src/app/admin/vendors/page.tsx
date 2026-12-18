@@ -22,7 +22,8 @@ export default async function AdminVendorsPage() {
       <Link className="admin-brand" href="/">NEXA<span>MARKET</span></Link>
       <p className="admin-sidebar-label">WORKSPACE</p>
       <Link className="admin-nav-item" href="/admin">Overview</Link>
-      <Link className="admin-nav-item active" href="/admin/vendors">Vendor applications</Link>\n      <Link className="admin-nav-item" href="/admin/orders">Orders</Link>
+      <Link className="admin-nav-item active" href="/admin/vendors">Vendor applications</Link>
+      <Link className="admin-nav-item" href="/admin/orders">Orders</Link>
       <div className="admin-sidebar-note">Seller accounts stay restricted until approved.</div>
       <Link className="admin-sidebar-bottom" href="/">Back to marketplace</Link>
     </aside>
