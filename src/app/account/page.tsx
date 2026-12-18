@@ -28,7 +28,7 @@ export default async function AccountPage() {
       <h1>Welcome, {user.firstName}</h1>
       <p className="muted">You are signed in as {user.email}.</p>
       <div className="account-status"><span>Account role</span><strong>{user.role}</strong></div>
-      <p className="muted">Order history, saved addresses and shopping preferences will appear here as those marketplace services are delivered.</p>
+      <div className="account-links"><Link href="/orders">Order history</Link><Link href="/account/addresses">Delivery addresses</Link><Link href="/notifications">Notifications</Link><Link href="/wishlist">Saved items</Link></div><p className="muted">Manage your delivery details and keep track of marketplace order updates.</p>
       <Link className="button" href="/products">Continue shopping</Link>
     </section>
   </main>;
