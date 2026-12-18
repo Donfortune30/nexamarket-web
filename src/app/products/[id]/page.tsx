@@ -1,0 +1,35 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { getApiBaseUrl } from '../../../lib/api-url';
+
+export const dynamic = 'force-dynamic';
+
+const money = (value: string | number) => new Intl.NumberFormat('en-NG', {
+  style: 'currency', currency: 'NGN', maximumFractionDigits: 2,
+}).format(Number(value));
+
+export default async function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const response = await fetch(`${getApiBaseUrl()}/api/v1/products/${encodeURIComponent(id)}`, { cache: 'no-store' });
+  if (response.status === 404) notFound();
+  if (!response.ok) throw new Error('Unable to load this product.');
+  const product = await response.json();
+
+  return <main className="catalog-page">
+    <header className="catalog-header"><Link className="brand" href="/">NEXA<span>MARKET</span></Link><nav><Link href="/products">All products</Link><Link href="/account">My account</Link></nav></header>
+    <div className="product-detail">
+      <div className="product-detail-image">
+        {product.images?.[0] ? <img src={product.images[0]} alt={product.name} /> : <span>Product image</span>}
+      </div>
+      <section className="product-detail-info">
+        <p className="eyebrow">{product.category?.name || 'NEXAMARKET PRODUCT'}</p>
+        <h1>{product.name}</h1>
+        <p className="product-detail-store">Sold by {product.vendor?.name}</p>
+        <strong className="product-detail-price">{money(product.price)}</strong>
+        <p className="product-detail-description">{product.description || 'Product details have not been added yet.'}</p>
+        <p className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? `${product.stock} available` : 'Currently out of stock'}</p>
+        <Link className="button" href="/login">Sign in to continue</Link>
+      </section>
+    </div>
+  </main>;
+}
