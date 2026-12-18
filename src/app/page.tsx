@@ -1,2 +1,82 @@
-const categories = ['Phones & Electronics','Fashion','Home & Living','Beauty & Personal Care','Groceries','Sports & Outdoors'];
-export default function Home() { return <><header className="topbar"><a className="brand" href="/">NEXA<span>MARKET</span></a><nav className="nav"><a href="/stores">Stores</a><a href="/vendor">Sell on NexaMarket</a><a href="/login">Sign in</a><a href="/register">Create account</a><a href="/cart">Cart</a></nav></header><main className="shell"><section className="hero"><h1>Everything you need, from stores you can trust.</h1><p>Discover products from independent vendors, compare offers and shop in one connected marketplace.</p><a className="button" href="/products">Explore marketplace</a></section><h2 className="section-title">Shop by category</h2><div className="grid">{categories.map(c=><article className="tile" key={c}><h3>{c}</h3><p className="muted">Explore products and verified marketplace sellers.</p></article>)}</div><h2 className="section-title">Built for shoppers and businesses</h2><div className="grid"><article className="tile"><h3>For customers</h3><p className="muted">One cart, clear order tracking and secure checkout experiences.</p><a href="/account">Customer account →</a></article><article className="tile"><h3>For vendors</h3><p className="muted">Manage your store, products, inventory and customer orders.</p><a href="/vendor">Open vendor workspace →</a></article><article className="tile"><h3>For marketplace operations</h3><p className="muted">Dedicated tools for platform oversight, compliance and support.</p><a href="/admin">Admin workspace →</a></article></div></main><footer className="footer">NexaMarket · One marketplace. Thousands of stores.</footer></>; }
+import Link from 'next/link';
+
+const categories = [
+  { name: 'Phones & electronics', detail: 'Smartphones, accessories and gadgets', icon: '📱' },
+  { name: 'Fashion', detail: 'Clothing, shoes and everyday style', icon: '👕' },
+  { name: 'Home & living', detail: 'Furniture, kitchen and home essentials', icon: '🏠' },
+  { name: 'Beauty & care', detail: 'Beauty, skincare and personal care', icon: '✨' },
+  { name: 'Groceries', detail: 'Everyday essentials for your home', icon: '🛍️' },
+  { name: 'Sports & outdoors', detail: 'Fitness, recreation and outdoor gear', icon: '⚽' },
+];
+
+export default function Home() {
+  return (
+    <>
+      <header className="topbar site-header">
+        <Link className="brand" href="/" aria-label="NexaMarket home">NEXA<span>MARKET</span></Link>
+        <nav className="nav site-nav" aria-label="Main navigation">
+          <Link href="/products">Shop</Link>
+          <Link href="/stores">Stores</Link>
+          <Link href="/vendor">Sell on NexaMarket</Link>
+          <Link href="/login">Sign in</Link>
+          <Link className="nav-cta" href="/register">Create account</Link>
+          <Link href="/cart" aria-label="Shopping cart">Cart</Link>
+        </nav>
+      </header>
+
+      <main className="shell home-shell">
+        <section className="hero home-hero">
+          <p className="hero-kicker">ONE MARKETPLACE. MANY POSSIBILITIES.</p>
+          <h1>Good finds. Great stores. All in one place.</h1>
+          <p>Discover products from independent Nigerian businesses, explore different stores and shop with confidence.</p>
+          <div className="hero-actions">
+            <Link className="button" href="/products">Explore marketplace</Link>
+            <Link className="hero-secondary" href="/vendor">Start selling <span aria-hidden="true">→</span></Link>
+          </div>
+          <div className="hero-note"><span aria-hidden="true">✓</span> A simpler way to discover and shop from multiple sellers</div>
+        </section>
+
+        <section className="home-section" aria-labelledby="category-heading">
+          <div className="section-heading">
+            <div><p className="eyebrow">FIND WHAT YOU NEED</p><h2 id="category-heading">Shop by category</h2></div>
+            <Link className="text-link" href="/products">View marketplace <span aria-hidden="true">→</span></Link>
+          </div>
+          <div className="category-grid">
+            {categories.map((category) => (
+              <Link className="category-card" href="/products" key={category.name}>
+                <span className="category-icon" aria-hidden="true">{category.icon}</span>
+                <span className="category-copy"><strong>{category.name}</strong><small>{category.detail}</small></span>
+                <span className="category-arrow" aria-hidden="true">↗</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        <section className="home-section audience-section" aria-labelledby="audience-heading">
+          <div className="section-heading"><div><p className="eyebrow">MADE FOR EVERY SIDE OF COMMERCE</p><h2 id="audience-heading">Your marketplace, your way</h2></div></div>
+          <div className="audience-grid">
+            <article className="audience-card customer-card">
+              <span className="audience-icon" aria-hidden="true">🛒</span>
+              <h3>For shoppers</h3>
+              <p>Explore stores, discover products and keep your shopping activity together in one account.</p>
+              <Link href="/register">Create a customer account <span aria-hidden="true">→</span></Link>
+            </article>
+            <article className="audience-card vendor-card">
+              <span className="audience-icon" aria-hidden="true">🏪</span>
+              <h3>For businesses</h3>
+              <p>Bring your business online and prepare to manage your products, stock and customer orders.</p>
+              <Link href="/vendor">Explore the vendor workspace <span aria-hidden="true">→</span></Link>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <footer className="footer site-footer">
+        <Link className="brand footer-brand" href="/">NEXA<span>MARKET</span></Link>
+        <p>One marketplace. Thousands of possibilities.</p>
+        <div className="footer-links"><Link href="/products">Shop</Link><Link href="/vendor">Become a seller</Link><Link href="/login">Sign in</Link></div>
+        <small>© {new Date().getFullYear()} NexaMarket. All rights reserved.</small>
+      </footer>
+    </>
+  );
+}
