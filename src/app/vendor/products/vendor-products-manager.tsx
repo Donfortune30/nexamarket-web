@@ -4,8 +4,8 @@ import { FormEvent, useEffect, useState } from 'react';
 
 type Category = { id: string; name: string; slug: string };
 type Product = {
-  id: string; name: string; price: string | number; stock: number;
-  status: 'DRAFT' | 'ACTIVE' | 'ARCHIVED'; images: string[];
+  id: string; name: string; description?: string | null; price: string | number; stock: number;
+  categoryId?: string | null; status: 'DRAFT' | 'ACTIVE' | 'ARCHIVED'; images: string[];
   category?: { name: string } | null;
 };
 const money = (value: string | number) => new Intl.NumberFormat('en-NG', {
@@ -19,6 +19,8 @@ export default function VendorProductsManager() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
+  const [editSaving, setEditSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -107,6 +109,35 @@ export default function VendorProductsManager() {
     } finally { setSaving(false); }
   }
 
+  async function saveProductEdits(event: FormEvent<HTMLFormElement>, product: Product) {
+    event.preventDefault();
+    setError(''); setMessage(''); setEditSaving(true);
+    const data = new FormData(event.currentTarget);
+    const payload = {
+      name: String(data.get('name') || '').trim(),
+      description: String(data.get('description') || ''),
+      categoryId: String(data.get('categoryId') || ''),
+      price: Number(data.get('price')),
+    };
+    if (payload.name.length < 2 || !Number.isFinite(payload.price) || payload.price <= 0) {
+      setError('Enter a product name and a valid price greater than zero.');
+      setEditSaving(false);
+      return;
+    }
+    try {
+      const response = await fetch(`/api/vendor/products/${encodeURIComponent(product.id)}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(Array.isArray(result.message) ? result.message.join(' ') : result.message || 'Unable to save product changes.');
+      setEditingProductId(null);
+      setMessage('Product details updated.');
+      await loadProducts();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save product changes.');
+    } finally { setEditSaving(false); }
+  }
+
   async function updateStock(product: Product) {
     setError(''); setMessage('');
     const stock = Number(stockDrafts[product.id]);
@@ -188,9 +219,24 @@ export default function VendorProductsManager() {
             <button type="button" onClick={() => updateStock(product)}>Update</button>
           </div>
           <div className="vendor-product-actions">
+            <button type="button" className="button-secondary" aria-expanded={editingProductId === product.id} onClick={() => setEditingProductId(current => current === product.id ? null : product.id)}>{editingProductId === product.id ? 'Close editor' : 'Edit details'}</button>
             {product.status === 'ACTIVE' ? <button type="button" className="button-secondary" onClick={() => setStatus(product, 'DRAFT')}>Move to draft</button> : product.status === 'DRAFT' ? <button type="button" onClick={() => setStatus(product, 'ACTIVE')}>Publish product</button> : null}
             {product.status !== 'ARCHIVED' && <button type="button" className="button-danger" onClick={() => archive(product)}>Archive</button>}
           </div>
+          {editingProductId === product.id && <form className="vendor-product-edit" onSubmit={event => void saveProductEdits(event, product)}>
+            <label htmlFor={`edit-name-${product.id}`}>Product name</label>
+            <input id={`edit-name-${product.id}`} name="name" required minLength={2} maxLength={140} defaultValue={product.name} />
+            <label htmlFor={`edit-description-${product.id}`}>Description</label>
+            <textarea id={`edit-description-${product.id}`} name="description" rows={3} maxLength={4000} defaultValue={product.description || ''} />
+            <label htmlFor={`edit-category-${product.id}`}>Category</label>
+            <select id={`edit-category-${product.id}`} name="categoryId" defaultValue={product.categoryId || ''}>
+              <option value="">Uncategorised</option>
+              {categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+            <label htmlFor={`edit-price-${product.id}`}>Price (NGN)</label>
+            <input id={`edit-price-${product.id}`} name="price" type="number" required min="0.01" step="0.01" defaultValue={Number(product.price)} />
+            <button type="submit" disabled={editSaving}>{editSaving ? 'Saving changes…' : 'Save product changes'}</button>
+          </form>}
         </article>)}
       </div>}
     </section>
