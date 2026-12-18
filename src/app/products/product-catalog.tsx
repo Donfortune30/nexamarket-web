@@ -5,6 +5,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import WishlistToggle from '../components/wishlist-toggle';
 import AddToCartButton from '../components/add-to-cart-button';
 import MoneyDisplay from '../components/money-display';
+import { useMarketplacePreferences } from '../components/marketplace-preferences';
 
 type Category = { id: string; name: string; slug: string };
 type Product = {
@@ -21,6 +22,7 @@ type Result = { items: Product[]; page: number; pages: number; total: number };
 
 
 export default function ProductCatalog() {
+  const { t } = useMarketplacePreferences();
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [query, setQuery] = useState('');
@@ -76,22 +78,22 @@ export default function ProductCatalog() {
   return <section className="catalog-content">
     <form className="catalog-search" onSubmit={search}>
       <label className="sr-only" htmlFor="product-search">Search products and stores</label>
-      <input id="product-search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search products, brands or stores" />
-      <button type="submit">Search</button>
+      <input id="product-search" value={query} onChange={e => setQuery(e.target.value)} placeholder={t("searchProducts")} />
+      <button type="submit">{t('search')}</button>
     </form>
 
     <div className="catalog-controls">
-      <label>Category
+      <label>{t('category')}
         <select value={category} onChange={e => { setCategory(e.target.value); setPage(1); }}>
-          <option value="">All categories</option>
+          <option value="">{t('allCategories')}</option>
           {categories.map(item => <option key={item.id} value={item.slug}>{item.name}</option>)}
         </select>
       </label>
-      <label>Sort by
+      <label>{t('sortBy')}
         <select value={sort} onChange={e => { setSort(e.target.value); setPage(1); }}>
-          <option value="newest">Newest</option>
-          <option value="price_asc">Price: low to high</option>
-          <option value="price_desc">Price: high to low</option>
+          <option value="newest">{t('newest')}</option>
+          <option value="price_asc">{t('priceLowHigh')}</option>
+          <option value="price_desc">{t('priceHighLow')}</option>
         </select>
       </label>
       <span className="catalog-count">{total} {total === 1 ? 'product' : 'products'}</span>
@@ -112,7 +114,7 @@ export default function ProductCatalog() {
               <h2>{product.name}</h2>
               <p className="product-store">{product.vendor?.name}</p>
               <strong className="product-price"><MoneyDisplay amount={product.price} /></strong>
-              <span className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? 'In stock' : 'Out of stock'}</span>
+              <span className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? t('inStock') : t('outOfStock')}</span>
             </div>
           </Link>
           <div className="product-card-actions"><AddToCartButton product={{ id: product.id, name: product.name, price: Number(product.price), stock: product.stock, image: product.images?.[0] ?? null, vendorName: product.vendor?.name ?? "Marketplace seller", vendorSlug: product.vendor?.slug ?? "" }} /><WishlistToggle productId={product.id} /></div>
