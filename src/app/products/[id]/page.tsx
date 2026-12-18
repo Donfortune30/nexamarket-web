@@ -29,7 +29,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         <strong className="product-detail-price">{money(product.price)}</strong>
         <p className="product-detail-description">{product.description || 'Product details have not been added yet.'}</p>
         <p className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? `${product.stock} available` : 'Currently out of stock'}</p>
-        <div className="product-detail-actions"><WishlistToggle productId={product.id} /><Link className="button" href="/cart">View cart</Link></div>
+        <div className="product-detail-actions"><WishlistToggle productId={product.id} /><Link className="button" href="/products">Continue shopping</Link></div>
       </section>
     </div>
   </main>;
