@@ -1,0 +1,1 @@
+export default function Vendor(){return <main className="shell"><a href="/">← Marketplace</a><h1>Vendor workspace</h1><div className="grid">{['Store profile','Products & inventory','Orders & fulfilment','Promotions','Payouts','Analytics'].map(x=><article className="tile" key={x}><h3>{x}</h3><p className="muted">Dedicated vendor management workspace.</p></article>)}</div></main>}
