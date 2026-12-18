@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { cookies } from 'next/headers';
+import { getApiBaseUrl } from '../lib/api-url';
 
 const categories = [
   { name: 'Phones & electronics', detail: 'Smartphones, accessories and gadgets', icon: '📱' },
@@ -10,7 +12,7 @@ const categories = [
 ];
 
 
-type NavIconName = 'shop' | 'stores' | 'sell' | 'signin' | 'register' | 'cart' | 'wishlist';
+type NavIconName = 'shop' | 'stores' | 'sell' | 'signin' | 'register' | 'cart' | 'wishlist' | 'account' | 'notifications';
 
 function NavIcon({ name }: { name: NavIconName }) {
   const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -22,10 +24,23 @@ function NavIcon({ name }: { name: NavIconName }) {
     {name === 'register' && <><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M19 8v6M16 11h6"/></>}
     {name === 'wishlist' && <><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></>}
     {name === 'cart' && <><path d="M3 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 7H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></>}
+    {name === 'account' && <><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></>}
+    {name === 'notifications' && <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></>}
   </svg>;
 }
 
-export default function Home() {
+export default async function Home() {
+  const token = (await cookies()).get('nexa_session')?.value;
+  let signedIn = false;
+  let unreadCount = 0;
+  if (token) {
+    const [accountResponse, notificationResponse] = await Promise.all([
+      fetch(`${getApiBaseUrl()}/api/v1/auth/me`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' }).catch(() => null),
+      fetch(`${getApiBaseUrl()}/api/v1/notifications`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' }).catch(() => null),
+    ]);
+    signedIn = Boolean(accountResponse?.ok);
+    if (notificationResponse?.ok) { const data = await notificationResponse.json().catch(() => null); unreadCount = Number(data?.unreadCount || 0); }
+  }
   return (
     <>
       <header className="topbar site-header">
@@ -34,22 +49,23 @@ export default function Home() {
           <Link href="/products" aria-label="Shop products" title="Shop"><NavIcon name="shop" /><span className="nav-label">Shop</span></Link>
           <Link href="/stores" aria-label="Browse stores" title="Stores"><NavIcon name="stores" /><span className="nav-label">Stores</span></Link>
           <Link href="/vendor" aria-label="Become a seller" title="Become a seller"><NavIcon name="sell" /><span className="nav-label">Become a seller</span></Link>
-          <Link href="/login" aria-label="Sign in" title="Sign in"><NavIcon name="signin" /><span className="nav-label">Sign in</span></Link>
+          {signedIn ? <Link href="/account" aria-label="My account" title="My account"><NavIcon name="account" /><span className="nav-label">My account</span></Link> : <Link href="/login" aria-label="Sign in" title="Sign in"><NavIcon name="signin" /><span className="nav-label">Sign in</span></Link>}
+          {signedIn && <Link href="/notifications" aria-label={`Notifications, ${unreadCount} unread`} title="Notifications"><span className="nav-notification-icon"><NavIcon name="notifications" />{unreadCount > 0 && <span className="nav-unread-count">{unreadCount > 99 ? "99+" : unreadCount}</span>}</span><span className="nav-label">Notifications</span></Link>}
           <Link className="nav-cta" href="/register" aria-label="Create account" title="Create account"><NavIcon name="register" /><span className="nav-label">Create account</span></Link>
           <Link href="/wishlist" aria-label="Wishlist" title="Wishlist"><NavIcon name="wishlist" /><span className="nav-label">Wishlist</span></Link>
           <Link href="/cart" aria-label="Shopping cart" title="Cart"><NavIcon name="cart" /><span className="nav-label">Cart</span></Link>
         </nav>
         <nav className="mobile-top-actions" aria-label="Account and cart">
           <Link href="/cart" aria-label="Shopping cart"><NavIcon name="cart" /><span>Cart</span></Link>
-          <Link href="/register" aria-label="Create account"><NavIcon name="register" /><span>Create account</span></Link>
+          {signedIn ? <Link href="/account" aria-label="My account"><NavIcon name="account" /><span>Account</span></Link> : <Link href="/register" aria-label="Create account"><NavIcon name="register" /><span>Create account</span></Link>}
         </nav>
       </header>
 
       <nav className="mobile-bottom-nav" aria-label="Main marketplace navigation">
         <Link href="/products"><NavIcon name="shop" /><span>Shop</span></Link>
-        <Link href="/login"><NavIcon name="signin" /><span>Sign in</span></Link>
-        <Link href="/wishlist"><NavIcon name="wishlist" /><span>Wishlist</span></Link>
-        <Link href="/vendor"><NavIcon name="sell" /><span>Become a seller</span></Link>
+        {signedIn ? <Link href="/account"><NavIcon name="account" /><span>Account</span></Link> : <Link href="/login"><NavIcon name="signin" /><span>Sign in</span></Link>}
+        {signedIn ? <Link href="/notifications"><span className="nav-notification-icon"><NavIcon name="notifications" />{unreadCount > 0 && <span className="nav-unread-count">{unreadCount > 99 ? "99+" : unreadCount}</span>}</span><span>Alerts</span></Link> : <Link href="/wishlist"><NavIcon name="wishlist" /><span>Wishlist</span></Link>}
+        <Link href="/vendor"><NavIcon name="sell" /><span>Sell</span></Link>
       </nav>
 
       <main className="shell home-shell">
