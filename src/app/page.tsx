@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { getApiBaseUrl } from '../lib/api-url';
+import AddToCartButton from './components/add-to-cart-button';
+import WishlistToggle from './components/wishlist-toggle';
 
 const categories = [
   { name: 'Phones & electronics', detail: 'Smartphones, accessories and gadgets', icon: '📱' },
@@ -11,6 +13,10 @@ const categories = [
   { name: 'Sports & outdoors', detail: 'Fitness, recreation and outdoor gear', icon: '⚽' },
 ];
 
+
+type FeaturedProduct = { id: string; name: string; description?: string | null; price: string | number; stock: number; images: string[]; vendor: { name: string; slug: string }; category?: { name: string; slug: string } | null };
+
+const money = (value: string | number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(Number(value));
 
 type NavIconName = 'shop' | 'stores' | 'sell' | 'signin' | 'register' | 'cart' | 'wishlist' | 'account' | 'notifications';
 
@@ -40,6 +46,16 @@ export default async function Home() {
     ]);
     signedIn = Boolean(accountResponse?.ok);
     if (notificationResponse?.ok) { const data = await notificationResponse.json().catch(() => null); unreadCount = Number(data?.unreadCount || 0); }
+  }
+  let featuredProducts: FeaturedProduct[] = [];
+  try {
+    const response = await fetch(`${getApiBaseUrl()}/api/v1/products?limit=8&sort=newest`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    if (response.ok) {
+      const data = await response.json();
+      featuredProducts = Array.isArray(data?.items) ? data.items.slice(0, 8) : [];
+    }
+  } catch {
+    featuredProducts = [];
   }
   return (
     <>
@@ -80,6 +96,36 @@ export default async function Home() {
           </div>
           <div className="hero-note"><span aria-hidden="true">✓</span> A simpler way to discover and shop from multiple sellers</div>
         </section>
+
+        {featuredProducts.length > 0 && <section className="home-section" aria-labelledby="featured-heading">
+          <div className="section-heading">
+            <div><p className="eyebrow">DISCOVER SOMETHING NEW</p><h2 id="featured-heading">Featured products</h2><p style={{ margin: '7px 0 0', color: '#718096', fontSize: 13 }}>Explore products currently listed by marketplace stores.</p></div>
+            <Link className="text-link" href="/products">View all products <span aria-hidden="true">→</span></Link>
+          </div>
+          <div className="product-grid">
+            {featuredProducts.map(product => {
+              const isDemo = product.description?.startsWith('DEMO LISTING');
+              return <article className="product-card" key={product.id}>
+                <Link className="product-card-main" href={`/products/${product.id}`}>
+                  <div className="product-image">{product.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" /> : <span>Product image</span>}</div>
+                  <div className="product-card-body">
+                    {product.category && <span className="product-category">{product.category.name}</span>}
+                    {isDemo && <span style={{ fontSize: 10, fontWeight: 800, color: '#805b16', background: '#fff5d9', borderRadius: 20, padding: '4px 8px' }}>DEMO LISTING</span>}
+                    <h2>{product.name}</h2>
+                    <p className="product-store">{product.vendor?.name}</p>
+                    <strong className="product-price">{money(product.price)}</strong>
+                    <span className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? 'In stock' : 'Out of stock'}</span>
+                  </div>
+                </Link>
+                <div className="product-card-actions">
+                  <AddToCartButton product={{ id: product.id, name: product.name, price: Number(product.price), stock: product.stock, image: product.images?.[0] ?? null, vendorName: product.vendor?.name ?? 'Marketplace seller', vendorSlug: product.vendor?.slug ?? '' }} />
+                  <WishlistToggle productId={product.id} />
+                </div>
+              </article>;
+            })}
+          </div>
+          {featuredProducts.every(product => product.description?.startsWith('DEMO LISTING')) && <p style={{ margin: '12px 0 0', color: '#718096', fontSize: 11, lineHeight: 1.5 }}>These are sample listings for marketplace preview only. Prices and availability are illustrative, not real offers.</p>}
+        </section>}
 
         <section className="home-section" aria-labelledby="category-heading">
           <div className="section-heading">
