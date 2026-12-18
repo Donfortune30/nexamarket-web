@@ -78,7 +78,7 @@ export default function CheckoutPage() {
         </div>
         <div className="checkout-notice"><strong>Payment is not collected yet.</strong><span>This step creates your order and seller fulfilment records only. Delivery fees and payment will be added after the relevant services are configured.</span></div>
         {error && <p className="checkout-error" role="alert">{error} {error.includes('sign in') && <Link href="/login">Sign in</Link>}</p>}
-        <button className="checkout-submit" type="submit" disabled={busy || !stockValid}>{busy ? 'Placing order…' : 'Place order'}</button>
+        <button className="checkout-submit" type="submit" disabled={busy || !stockValid}>{busy ? 'Submitting request…' : 'Submit order request'}</button>
       </form>
       <aside className="checkout-summary">
         <h2>Order summary</h2>
