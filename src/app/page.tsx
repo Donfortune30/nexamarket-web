@@ -63,8 +63,9 @@ export default async function Home() {
 
       <nav className="mobile-bottom-nav" aria-label="Main marketplace navigation">
         <Link href="/products"><NavIcon name="shop" /><span>Shop</span></Link>
+        <Link href="/cart" aria-label="Shopping cart"><NavIcon name="cart" /><span>Cart</span></Link>
+        <Link href="/wishlist"><NavIcon name="wishlist" /><span>Wishlist</span></Link>
         {signedIn ? <Link href="/account"><NavIcon name="account" /><span>Account</span></Link> : <Link href="/login"><NavIcon name="signin" /><span>Sign in</span></Link>}
-        {signedIn ? <Link href="/notifications"><span className="nav-notification-icon"><NavIcon name="notifications" />{unreadCount > 0 && <span className="nav-unread-count">{unreadCount > 99 ? "99+" : unreadCount}</span>}</span><span>Alerts</span></Link> : <Link href="/wishlist"><NavIcon name="wishlist" /><span>Wishlist</span></Link>}
         <Link href="/vendor"><NavIcon name="sell" /><span>Sell</span></Link>
       </nav>
 
