@@ -754,3 +754,16 @@ button{touch-action:manipulation}
 .order-cancel-confirm{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.order-cancel-confirm span{width:100%;color:#526078;font-size:12px}.order-cancel-confirm button:first-of-type{background:#b93832;color:#fff}.order-cancel-confirm button:disabled{opacity:.6;cursor:wait}
 .order-cancel-error,.order-cancel-success{width:100%;font-size:12px;font-weight:700}.order-cancel-error{color:#b42318!important}.order-cancel-success{color:#087f68!important}
 @media(max-width:560px){.order-cancel-panel{align-items:stretch}.order-cancel-button,.order-cancel-confirm{width:100%}.order-cancel-confirm button{flex:1}}
+
+
+.notification-toolbar-actions,.notification-card-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.notification-card-actions{flex-shrink:0;justify-content:flex-end}
+.notification-card-actions button,.notification-toolbar-actions button{min-height:40px;padding:0 12px;border:1px solid #dce4ed;border-radius:8px;background:#fff;color:#17634f;font-size:11px;font-weight:850;cursor:pointer}
+.notification-card-actions .notification-delete-button,.notification-toolbar-actions .notification-clear-button{color:#b42318;border-color:#f0c8c5}
+.notification-card-actions button:disabled,.notification-toolbar-actions button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:560px){
+ .notification-toolbar{align-items:flex-start;flex-direction:column}
+ .notification-toolbar-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .notification-toolbar-actions button,.notification-card-actions button{min-height:44px;width:100%}
+ .notification-card-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
