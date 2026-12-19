@@ -14,6 +14,10 @@
   let supportPage = 1;
   let supportPages = 1;
   let orders = [];
+  let orderPage = 1;
+  let orderPages = 1;
+  let orderSearchTimer;
+  let orderRequestSequence = 0;
   let noticeTimer;
 
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -55,7 +59,7 @@
     if(page==='vendors') loadVendors();
     if(page==='customers') {customerPage=1;loadCustomers();}
     if(page==='products') {productPage=1;loadProducts();}
-    if(page==='orders') loadOrders();
+    if(page==='orders') {orderPage=1;loadOrders();}
     if(page==='support') {supportPage=1;loadSupport();}
   }
   async function login(event) {
@@ -163,25 +167,28 @@
     } catch(error) {showMessage(error.message,true);buttons.forEach(b=>b.disabled=false);}
   }
   async function loadOrders() {
-    const list=$('order-list');list.innerHTML='<div class="loading-state">Loading marketplace orders…</div>';
+    const list=$('order-list');
+    const requestId=++orderRequestSequence;
+    list.innerHTML='<div class="loading-state">Loading marketplace orders…</div>';
     try {
-      const data=await api('/orders/admin?status='+encodeURIComponent($('order-status').value));
+      const params=new URLSearchParams({status:$('order-status').value,page:String(orderPage),limit:'25'});
+      const query=$('order-search').value.trim();
+      if(query) params.set('q',query);
+      const data=await api('/orders/admin?'+params.toString());
+      if(requestId!==orderRequestSequence)return;
       orders=data.items||[];
+      orderPages=data.pages||1;
+      $('order-page-info').textContent='Page '+(data.page||1)+' of '+orderPages+' · '+(data.total||0)+' orders';
+      $('order-prev').disabled=orderPage<=1;
+      $('order-next').disabled=orderPage>=orderPages;
       renderOrders();
-    } catch(error) {list.innerHTML='<div class="empty-state"><strong>Unable to load orders</strong>'+escapeHtml(error.message)+'</div>'; }
+    } catch(error) {
+      if(requestId===orderRequestSequence) list.innerHTML='<div class="empty-state"><strong>Unable to load orders</strong>'+escapeHtml(error.message)+'</div>';
+    }
   }
   function renderOrders() {
-    const term=$('order-search').value.trim().toLowerCase();
-    const filtered=orders.filter(order=>{
-      const customer=[order.customer?.firstName,order.customer?.lastName].filter(Boolean).join(' ');
-      const address=order.shippingAddress||{};
-      const searchable=[order.orderNumber,customer,order.customer?.email,order.payment?.status,order.payment?.provider,
-        address.fullName,address.phone,address.addressLine1,address.addressLine2,address.city,address.state,address.country,
-        ...(order.vendorOrders||[]).flatMap(group=>[group.vendor?.name,...(group.items||[]).map(item=>item.product?.name)])];
-      return searchable.some(value=>String(value??'').toLowerCase().includes(term));
-    });
-    if(!filtered.length){listEmptyOrders();return;}
-    $('order-list').innerHTML=filtered.map(order=>{
+    if(!orders.length){listEmptyOrders();return;}
+    $('order-list').innerHTML=orders.map(order=>{
       const customer=[order.customer?.firstName,order.customer?.lastName].filter(Boolean).join(' ')||'Marketplace customer';
       const address=order.shippingAddress||{};
       const addressText=[address.fullName,address.phone,address.addressLine1,address.addressLine2,address.city,address.state,address.postalCode,address.country].filter(Boolean).join(', ');
@@ -336,9 +343,14 @@
   $('support-prev').addEventListener('click',()=>{if(supportPage>1){supportPage--;loadSupport();}});
   $('support-next').addEventListener('click',()=>{if(supportPage<supportPages){supportPage++;loadSupport();}});
   $('support-list').addEventListener('click',event=>{const button=event.target.closest('[data-support-action]');if(button)sendSupportReply(button.dataset.id);});
-  $('order-status').addEventListener('change',loadOrders);
-  $('order-search').addEventListener('input',renderOrders);
+  $('order-status').addEventListener('change',()=>{orderPage=1;loadOrders();});
+  $('order-search').addEventListener('input',()=>{
+    clearTimeout(orderSearchTimer);
+    orderSearchTimer=setTimeout(()=>{orderPage=1;loadOrders();},350);
+  });
   $('refresh-orders').addEventListener('click',loadOrders);
+  $('order-prev').addEventListener('click',()=>{if(orderPage>1){orderPage--;loadOrders();}});
+  $('order-next').addEventListener('click',()=>{if(orderPage<orderPages){orderPage++;loadOrders();}});
   $('vendor-list').addEventListener('click',event=>{const button=event.target.closest('[data-action]');if(button)vendorAction(button.dataset.id,button.dataset.action);});
   $('menu-button').addEventListener('click',()=>$('sidebar').classList.toggle('open'));
   restoreSession();
