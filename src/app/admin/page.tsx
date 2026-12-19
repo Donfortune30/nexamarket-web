@@ -52,8 +52,8 @@ export default async function AdminPage() {
       <section className="admin-command-status"><span className="admin-status-dot" /> PLATFORM WORKSPACE <strong>ADMINISTRATIVE CONTROL</strong><span className="admin-status-separator">·</span> Access verified</section>
       <section className="admin-command-metrics" aria-label="Marketplace administration metrics">
         <article className="admin-command-metric admin-metric-pending"><span>Awaiting review</span><strong>{pendingCount}</strong><small>Vendor applications requiring a decision</small><Link href="/admin/vendors">Review queue →</Link></article>
-        <article className="admin-command-metric"><span>Approved vendors</span><strong>{approvedCount}</strong><small>Seller accounts approved by the platform</small><Link href="/admin/vendors?status=APPROVED">Manage vendors →</Link></article>
-        <article className="admin-command-metric"><span>Rejected applications</span><strong>{rejectedCount}</strong><small>Applications not approved</small><Link href="/admin/vendors?status=REJECTED">View decisions →</Link></article>
+        <article className="admin-command-metric"><span>Approved vendors</span><strong>{approvedCount}</strong><small>Seller accounts approved by the platform</small><Link href="/admin/vendors">Manage vendors →</Link></article>
+        <article className="admin-command-metric"><span>Rejected applications</span><strong>{rejectedCount}</strong><small>Applications not approved</small><Link href="/admin/vendors">View decisions →</Link></article>
       </section>
       <section className="admin-command-section">
         <div className="admin-command-section-heading"><div><p className="admin-command-kicker">OPERATIONS MODULES</p><h2>Manage the marketplace</h2></div><span>Administrator access only</span></div>
