@@ -110,8 +110,12 @@
       </section>
       <section id="page-orders" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">MARKETPLACE OPERATIONS</div><h2>Order oversight</h2><p>Inspect orders across customers and vendors. This module is read-only.</p></div><button id="refresh-orders" class="secondary-button">↻ Refresh</button></div>
-        <div class="toolbar"><label>Status<select id="order-status"><option value="ALL">All orders</option><option value="PENDING">Pending</option><option value="PROCESSING">Processing</option><option value="SHIPPED">Shipped</option><option value="DELIVERED">Delivered</option><option value="CANCELLED">Cancelled</option><option value="REFUNDED">Refunded</option></select></label><label class="search-field">Search<input id="order-search" type="search" placeholder="Order number, customer, vendor or delivery details"></label></div>
+        <div class="toolbar"><label>Status<select id="order-status"><option value="ALL">All orders</option><option value="PENDING">Pending</option><option value="PROCESSING">Processing</option><option value="SHIPPED">Shipped</option><option value="DELIVERED">Delivered</option><option value="CANCELLED">Cancelled</option><option value="REFUNDED">Refunded</option></select></label><label class="search-field">Search<input id="order-search" type="search" placeholder="Search all orders, customers, vendors or delivery addresses" maxlength="120"></label></div>
         <div id="order-list" class="record-list"><div class="loading-state">Loading marketplace orders…</div></div>
+        <div class="page-intro" style="margin-top:16px">
+          <span id="order-page-info" class="muted">Page 1</span>
+          <div class="action-buttons"><button id="order-prev" class="secondary-button" disabled>Previous</button><button id="order-next" class="secondary-button" disabled>Next</button></div>
+        </div>
       </section>
       <section id="page-support" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">CUSTOMER CARE</div><h2>Support inbox</h2><p>Review customer requests, reply securely and track resolution status.</p></div><button id="refresh-support" class="secondary-button">↻ Refresh</button></div>
