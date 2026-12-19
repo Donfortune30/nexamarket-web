@@ -7,6 +7,9 @@
   let customers = [];
   let customerPage = 1;
   let customerPages = 1;
+  let products = [];
+  let productPage = 1;
+  let productPages = 1;
   let noticeTimer;
 
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -40,13 +43,14 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','vendors','customers','orders'].includes(page)) page='overview';
+    if(!['overview','vendors','customers','products','orders'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='vendors') loadVendors();
     if(page==='customers') {customerPage=1;loadCustomers();}
+    if(page==='products') {productPage=1;loadProducts();}
     if(page==='orders') loadOrders();
   }
   async function login(event) {
@@ -205,12 +209,60 @@
     } catch(error) {showMessage(error.message,true);if(button)button.disabled=false;}
   }
 
+
+  async function loadProducts() {
+    const list=$('product-list'); list.innerHTML='<div class="loading-state">Loading product listings…</div>';
+    try {
+      const params=new URLSearchParams({page:String(productPage),limit:'25'});
+      if($('product-status').value!=='ALL') params.set('status',$('product-status').value);
+      if($('product-search').value.trim()) params.set('q',$('product-search').value.trim());
+      const data=await api('/products/admin/moderation?'+params.toString());
+      products=data.items||[]; productPages=data.pages||1;
+      $('product-page-info').textContent='Page '+(data.page||1)+' of '+productPages+' · '+(data.total||0)+' listings';
+      $('product-prev').disabled=productPage<=1; $('product-next').disabled=productPage>=productPages;
+      renderProducts();
+    } catch(error) {list.innerHTML='<div class="empty-state"><strong>Unable to load product listings</strong>'+escapeHtml(error.message)+'</div>';}
+  }
+  function renderProducts() {
+    if(!products.length){$('product-list').innerHTML='<div class="empty-state"><strong>No product listings found</strong>Try another search or status filter.</div>';return;}
+    $('product-list').innerHTML=products.map(product=>{
+      const vendor=product.vendor||{};
+      const category=product.category?.name||'Uncategorised';
+      const details=[['Price',(product.currency||'NGN')+' '+Number(product.price||0).toLocaleString('en-NG',{minimumFractionDigits:2,maximumFractionDigits:2})],['Available stock',product.stock],['Category',category],['Seller status',vendor.status||'—'],['Seller email',vendor.contactEmail||vendor.owner?.email||'—'],['Last updated',date(product.updatedAt)]];
+      const isActive=product.status==='ACTIVE';
+      const action=isActive
+        ? '<div class="record-actions"><label>Reason for removing this listing<textarea rows="2" data-product-note="'+escapeHtml(product.id)+'" placeholder="Explain the marketplace policy or quality concern"></textarea></label><div class="action-buttons"><button class="action-button danger" data-product-action="archive" data-id="'+escapeHtml(product.id)+'">Archive listing</button></div></div>'
+        : '<div class="record-actions"><label>Moderation / restoration note<textarea rows="2" data-product-note="'+escapeHtml(product.id)+'" placeholder="Optional note for the moderation record"></textarea></label><div class="action-buttons"><button class="action-button" data-product-action="restore" data-id="'+escapeHtml(product.id)+'">Publish / restore</button></div></div>';
+      const history=(product.moderationHistory||[]).map(item=>'<li><strong>'+escapeHtml(item.fromStatus)+' → '+escapeHtml(item.toStatus)+'</strong><time>'+escapeHtml(date(item.createdAt))+'</time>'+(item.note?'<p>'+escapeHtml(item.note)+'</p>':'')+'</li>').join('');
+      const image=Array.isArray(product.images)&&product.images[0]&&/^https:\/\//i.test(product.images[0])
+        ? '<img src="'+escapeHtml(product.images[0])+'" alt="" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:9px;border:1px solid #e5eaf0">'
+        : '<span class="module-icon" aria-hidden="true">▧</span>';
+      return '<article class="record-card"><div class="record-head"><div style="display:flex;gap:12px;align-items:center">'+image+'<div><h3>'+escapeHtml(product.name)+'</h3><p>'+escapeHtml(vendor.name||'Unknown seller')+' · Listed '+escapeHtml(date(product.createdAt))+'</p></div></div><span class="status-pill '+statusClass(product.status)+'">'+escapeHtml(product.status)+'</span></div><div class="detail-grid">'+details.map(([label,value])=>'<div><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value??'—')+'</strong></div>').join('')+'</div>'+(product.description?'<p class="history">'+escapeHtml(product.description)+'</p>':'')+action+(history?'<details class="history"><summary>Moderation history ('+product.moderationHistory.length+')</summary><ol>'+history+'</ol></details>':'<p class="history">No moderation decisions recorded.</p>')+'</article>';
+    }).join('');
+  }
+  async function productAction(id,action) {
+    const product=products.find(item=>item.id===id); if(!product)return;
+    const note=document.querySelector('[data-product-note="'+CSS.escape(id)+'"]')?.value.trim();
+    const button=document.querySelector('[data-product-action][data-id="'+CSS.escape(id)+'"]'); if(button)button.disabled=true;
+    try {
+      await api('/products/admin/'+encodeURIComponent(id)+'/moderation',{method:'PATCH',body:JSON.stringify({status:action==='archive'?'ARCHIVED':'ACTIVE',note:note||undefined})});
+      showMessage(action==='archive'?'Product listing archived and removed from public view.':'Product listing published/restored to public view.');
+      await loadProducts();
+    } catch(error) {showMessage(error.message,true);if(button)button.disabled=false;}
+  }
+
   $('login-form').addEventListener('submit',login);
   $('setup-form').addEventListener('submit',bootstrapAdmin);
   $('toggle-setup').addEventListener('click',()=>{$('setup-form').hidden=!$('setup-form').hidden;$('setup-success').hidden=true;$('setup-error').hidden=true;});
   $('cancel-setup').addEventListener('click',()=>{$('setup-form').hidden=true;});
   $('logout-button').addEventListener('click',()=>signOut());
   document.querySelectorAll('[data-page]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.page)));
+  $('product-status').addEventListener('change',()=>{productPage=1;loadProducts();});
+  $('product-search').addEventListener('input',()=>{productPage=1;loadProducts();});
+  $('refresh-products').addEventListener('click',loadProducts);
+  $('product-prev').addEventListener('click',()=>{if(productPage>1){productPage--;loadProducts();}});
+  $('product-next').addEventListener('click',()=>{if(productPage<productPages){productPage++;loadProducts();}});
+  $('product-list').addEventListener('click',event=>{const button=event.target.closest('[data-product-action]');if(button)productAction(button.dataset.id,button.dataset.productAction);});
   $('customer-status').addEventListener('change',()=>{customerPage=1;loadCustomers();});
   $('customer-search').addEventListener('input',()=>{customerPage=1;loadCustomers();});
   $('refresh-customers').addEventListener('click',loadCustomers);
