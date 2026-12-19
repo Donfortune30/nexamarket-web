@@ -50,6 +50,7 @@
       <div class="workspace-label">PLATFORM MANAGEMENT</div>
       <nav class="side-nav" aria-label="Administration">
         <button class="nav-link active" data-page="overview"><span class="nav-icon">◫</span> Overview</button>
+        <button class="nav-link" data-page="customers"><span class="nav-icon">♧</span> Customers</button>
         <button class="nav-link" data-page="vendors"><span class="nav-icon">♙</span> Vendors <span id="pending-count" class="nav-count">0</span></button>
         <button class="nav-link" data-page="orders"><span class="nav-icon">▤</span> Orders</button>
       </nav>
@@ -76,6 +77,7 @@
         </div>
         <div class="content-card quick-actions">
           <div class="section-heading"><div><div class="eyebrow">OPERATIONS</div><h2>Workspace modules</h2></div><span>Restricted access</span></div>
+          <button class="module-row" data-page="customers"><span class="module-icon">♧</span><span><strong>Customer accounts</strong><small>Search customers, review account activity and manage access with an audit trail.</small></span><b>Open →</b></button>
           <button class="module-row" data-page="vendors"><span class="module-icon">♙</span><span><strong>Vendor governance</strong><small>Review business applications, approve sellers and manage account status.</small></span><b>Open →</b></button>
           <button class="module-row" data-page="orders"><span class="module-icon">▤</span><span><strong>Order oversight</strong><small>Review customer orders, payment state and seller fulfilment progress.</small></span><b>Open →</b></button>
         </div>
@@ -91,6 +93,12 @@
         <div id="vendor-list" class="record-list"><div class="loading-state">Loading vendor applications…</div></div>
       </section>
 
+      <section id="page-customers" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">CUSTOMER GOVERNANCE</div><h2>Customer accounts</h2><p>Search customer and seller accounts, review account history and manage access.</p></div><button id="refresh-customers" class="secondary-button">↻ Refresh</button></div>
+        <div class="toolbar"><label>Status<select id="customer-status"><option value="ALL">All accounts</option><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option></select></label><label class="search-field">Search<input id="customer-search" type="search" placeholder="Name, email or phone"></label></div>
+        <div id="customer-list" class="record-list"><div class="loading-state">Loading customer accounts…</div></div>
+        <div class="page-intro" style="margin-top:16px"><span id="customer-page-info" class="muted">Page 1</span><div class="action-buttons"><button id="customer-prev" class="secondary-button" disabled>Previous</button><button id="customer-next" class="secondary-button" disabled>Next</button></div></div>
+      </section>
       <section id="page-orders" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">MARKETPLACE OPERATIONS</div><h2>Order oversight</h2><p>Inspect orders across customers and vendors. This module is read-only.</p></div><button id="refresh-orders" class="secondary-button">↻ Refresh</button></div>
         <div class="toolbar"><label>Status<select id="order-status"><option value="ALL">All orders</option><option value="PENDING">Pending</option><option value="PROCESSING">Processing</option><option value="SHIPPED">Shipped</option><option value="DELIVERED">Delivered</option><option value="CANCELLED">Cancelled</option><option value="REFUNDED">Refunded</option></select></label></div>

@@ -4,6 +4,9 @@
   let token = sessionStorage.getItem('nexa_admin_token') || '';
   let currentUser = null;
   let vendors = [];
+  let customers = [];
+  let customerPage = 1;
+  let customerPages = 1;
   let noticeTimer;
 
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -37,12 +40,13 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','vendors','orders'].includes(page)) page='overview';
+    if(!['overview','vendors','customers','orders'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='vendors') loadVendors();
+    if(page==='customers') {customerPage=1;loadCustomers();}
     if(page==='orders') loadOrders();
   }
   async function login(event) {
@@ -163,12 +167,56 @@
     } catch(error) {list.innerHTML='<div class="empty-state"><strong>Unable to load orders</strong>'+escapeHtml(error.message)+'</div>';}
   }
 
+
+  async function loadCustomers() {
+    const list=$('customer-list'); list.innerHTML='<div class="loading-state">Loading customer accounts…</div>';
+    try {
+      const params=new URLSearchParams({page:String(customerPage)});
+      if($('customer-status').value!=='ALL') params.set('status',$('customer-status').value);
+      if($('customer-search').value.trim()) params.set('q',$('customer-search').value.trim());
+      const data=await api('/users/admin/customers?'+params.toString());
+      customers=data.items||[]; customerPages=data.pages||1;
+      $('customer-page-info').textContent='Page '+(data.page||1)+' of '+customerPages+' · '+(data.total||0)+' accounts';
+      $('customer-prev').disabled=customerPage<=1; $('customer-next').disabled=customerPage>=customerPages;
+      renderCustomers();
+    } catch(error) {list.innerHTML='<div class="empty-state"><strong>Unable to load customer accounts</strong>'+escapeHtml(error.message)+'</div>';}
+  }
+  function renderCustomers() {
+    if(!customers.length){$('customer-list').innerHTML='<div class="empty-state"><strong>No customer accounts found</strong>Try another search or status filter.</div>';return;}
+    $('customer-list').innerHTML=customers.map(user=>{
+      const name=[user.firstName,user.lastName].filter(Boolean).join(' ');
+      const details=[['Email',user.email],['Phone',user.phone],['Account type',user.role],['Orders',user._count?.orders??0],['Email verified',user.emailVerifiedAt?'Yes':'No'],['Joined',date(user.createdAt)]];
+      const vendor=user.vendor?'<div class="history"><strong>Seller store:</strong> '+escapeHtml(user.vendor.name)+' · '+escapeHtml(user.vendor.status)+'</div>':'';
+      const action=user.isActive
+        ? '<div class="record-actions"><label>Reason for suspension<textarea rows="2" data-customer-note="'+escapeHtml(user.id)+'" placeholder="Record the reason for restricting this account"></textarea></label><div class="action-buttons"><button class="action-button danger" data-customer-action="suspend" data-id="'+escapeHtml(user.id)+'">Suspend account</button></div></div>'
+        : '<div class="record-actions"><label>Reactivation note<textarea rows="2" data-customer-note="'+escapeHtml(user.id)+'" placeholder="Optional note for the account history"></textarea></label><div class="action-buttons"><button class="action-button" data-customer-action="activate" data-id="'+escapeHtml(user.id)+'">Reactivate account</button></div></div>';
+      const history=(user.statusHistory||[]).map(item=>'<li><strong>'+(item.toActive?'Reactivated':'Suspended')+'</strong><time>'+escapeHtml(date(item.createdAt))+'</time>'+(item.note?'<p>'+escapeHtml(item.note)+'</p>':'')+'</li>').join('');
+      return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(name||'Marketplace customer')+'</h3><p>Account ID · '+escapeHtml(user.id)+'</p></div><span class="status-pill '+(user.isActive?'status-approved':'status-suspended')+'">'+(user.isActive?'ACTIVE':'SUSPENDED')+'</span></div><div class="detail-grid">'+details.map(([label,value])=>'<div><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value??'—')+'</strong></div>').join('')+'</div>'+vendor+action+(history?'<details class="history"><summary>Account status history ('+user.statusHistory.length+')</summary><ol>'+history+'</ol></details>':'<p class="history">No account status changes recorded.</p>')+'</article>';
+    }).join('');
+  }
+  async function customerAction(id,action) {
+    const user=customers.find(item=>item.id===id); if(!user)return;
+    const note=document.querySelector('[data-customer-note="'+CSS.escape(id)+'"]')?.value.trim();
+    const button=document.querySelector('[data-customer-action][data-id="'+CSS.escape(id)+'"]'); if(button)button.disabled=true;
+    try {
+      await api('/users/admin/customers/'+encodeURIComponent(id)+'/status',{method:'PATCH',body:JSON.stringify({status:action==='suspend'?'SUSPENDED':'ACTIVE',note:note||undefined})});
+      showMessage(action==='suspend'?'Customer account suspended and audit history recorded.':'Customer account reactivated and audit history recorded.');
+      await loadCustomers();
+    } catch(error) {showMessage(error.message,true);if(button)button.disabled=false;}
+  }
+
   $('login-form').addEventListener('submit',login);
   $('setup-form').addEventListener('submit',bootstrapAdmin);
   $('toggle-setup').addEventListener('click',()=>{$('setup-form').hidden=!$('setup-form').hidden;$('setup-success').hidden=true;$('setup-error').hidden=true;});
   $('cancel-setup').addEventListener('click',()=>{$('setup-form').hidden=true;});
   $('logout-button').addEventListener('click',()=>signOut());
   document.querySelectorAll('[data-page]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.page)));
+  $('customer-status').addEventListener('change',()=>{customerPage=1;loadCustomers();});
+  $('customer-search').addEventListener('input',()=>{customerPage=1;loadCustomers();});
+  $('refresh-customers').addEventListener('click',loadCustomers);
+  $('customer-prev').addEventListener('click',()=>{if(customerPage>1){customerPage--;loadCustomers();}});
+  $('customer-next').addEventListener('click',()=>{if(customerPage<customerPages){customerPage++;loadCustomers();}});
+  $('customer-list').addEventListener('click',event=>{const button=event.target.closest('[data-customer-action]');if(button)customerAction(button.dataset.id,button.dataset.customerAction);});
   $('vendor-status').addEventListener('change',loadVendors);
   $('vendor-search').addEventListener('input',renderVendors);
   $('refresh-vendors').addEventListener('click',loadVendors);
