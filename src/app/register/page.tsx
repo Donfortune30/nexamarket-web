@@ -7,8 +7,13 @@ export default function RegisterPage() {
     <section className="auth-card">
       <p className="eyebrow">JOIN THE MARKETPLACE</p>
       <h1>Create your account</h1>
-      <p className="muted">Create a customer account to discover stores and manage your orders.</p>
+      <p className="muted">One account lets you shop as a customer and apply to open a seller store whenever you are ready.</p>
       <AuthForm mode="register" />
+      <div className="register-seller-path">
+        <strong>Want to sell on NexaMarket?</strong>
+        <p>Create your account first, then submit a vendor application. Our team reviews every application before seller tools are activated.</p>
+        <Link href="/vendor">Already have an account? Sign in and apply to become a vendor →</Link>
+      </div>
     </section>
     <p className="auth-foot">By continuing, you agree to use NexaMarket responsibly.</p>
   </main>;
