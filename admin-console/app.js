@@ -63,6 +63,37 @@
       $('login-error').textContent=error.message || 'Unable to sign in.';$('login-error').hidden=false;
     } finally {button.disabled=false;button.innerHTML='Sign in securely <span>→</span>';}
   }
+  async function bootstrapAdmin(event) {
+    event.preventDefault();
+    $('setup-error').hidden=true; $('setup-success').hidden=true;
+    const button=$('setup-button'); button.disabled=true; button.textContent='Verifying one-time setup…';
+    try {
+      const email=$('setup-email').value.trim();
+      const password=$('setup-password').value;
+      const secret=$('setup-secret').value;
+      if(secret.length<32) throw new Error('The administrator setup secret must contain at least 32 characters.');
+      const loginResponse=await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+      const loginData=await loginResponse.json().catch(()=>({}));
+      if(!loginResponse.ok) throw new Error(loginData.message || 'The account credentials could not be verified.');
+      if(loginData.user?.role!=='CUSTOMER') throw new Error('First-time setup requires an existing customer account. If an administrator is already configured, sign in above.');
+      const response=await fetch(API+'/auth/bootstrap-admin',{
+        method:'POST',
+        headers:{'Authorization':'Bearer '+loginData.accessToken,'Content-Type':'application/json','x-admin-bootstrap-secret':secret},
+        body:'{}'
+      });
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok) throw new Error(Array.isArray(result.message)?result.message.join(', '):(result.message||'Administrator setup could not be completed.'));
+      $('setup-form').reset();
+      $('setup-secret').value=''; $('setup-password').value='';
+      $('setup-success').textContent='The first administrator account is now enabled. Close this setup panel and sign in above with the same account.';
+      $('setup-success').hidden=false;
+      $('setup-form').querySelectorAll('input').forEach(input=>input.disabled=true);
+      button.hidden=true;
+    } catch(error) {
+      $('setup-error').textContent=error.message || 'Administrator setup could not be completed.';
+      $('setup-error').hidden=false;
+    } finally {button.disabled=false;if(!button.hidden)button.textContent='Enable first administrator';}
+  }
   async function restoreSession() {
     $('year').textContent=new Date().getFullYear();
     if(!token) return;
@@ -133,6 +164,9 @@
   }
 
   $('login-form').addEventListener('submit',login);
+  $('setup-form').addEventListener('submit',bootstrapAdmin);
+  $('toggle-setup').addEventListener('click',()=>{$('setup-form').hidden=!$('setup-form').hidden;$('setup-success').hidden=true;$('setup-error').hidden=true;});
+  $('cancel-setup').addEventListener('click',()=>{$('setup-form').hidden=true;});
   $('logout-button').addEventListener('click',()=>signOut());
   document.querySelectorAll('[data-page]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.page)));
   $('vendor-status').addEventListener('change',loadVendors);
