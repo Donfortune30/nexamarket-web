@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { getApiBaseUrl } from '../../../../../lib/api-url';
+import { getApiBaseUrl } from '../../../../../../lib/api-url';
 export const runtime = 'nodejs';
 export async function POST(request:NextRequest,{params}:{params:Promise<{id:string}>}){
  const session=(await cookies()).get('nexa_session')?.value;if(!session)return NextResponse.json({message:'Authentication required.'},{status:401});
