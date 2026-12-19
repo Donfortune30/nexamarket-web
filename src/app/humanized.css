@@ -4,7 +4,7 @@
 .auth-admin-link{text-align:center;color:#68768d;font-size:12px;margin:14px 0 0}
 .auth-admin-link a{color:#087f68;font-weight:800}
  .field-required::before{content:'* ';color:#dc2626;font-weight:900;font-size:1.08em}
-.field-optional::before{content:'Optional · ';color:#778398;font-size:.88em;font-weight:600}
+.field-optional::before{content:attr(data-optional-label);color:#778398;font-size:.88em;font-weight:600}
 .field-required,.field-optional{display:block}
 .vendor-form-heading p{margin:5px 0 0}
 .form-legend{margin:8px 0 0;color:#64748b;font-size:12px}
