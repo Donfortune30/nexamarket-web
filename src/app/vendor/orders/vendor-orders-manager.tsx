@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 type Item = { id:string; quantity:number; product:{name:string;images:string[]} };
-type Fulfilment = { id:string; status:string; subtotal:string|number; createdAt:string; order:{id:string;orderNumber:string;status:string;createdAt:string;shippingAddress:Record<string,string>;payment:{status:string}|null;customer:{firstName:string;lastName:string}}; items:Item[] };
+type Fulfilment = { id:string; status:string; subtotal:string|number; createdAt:string; order:{id:string;orderNumber:string;status:string;createdAt:string;shippingAddress:Record<string,string>|null;payment:{status:string}|null;customer:{firstName:string;lastName:string}|null}; items:Item[] };
 const money=(v:number)=>new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:2}).format(v);
 export default function VendorOrdersManager(){
  const [items,setItems]=useState<Fulfilment[]>([]);const [loading,setLoading]=useState(true);const [busy,setBusy]=useState('');const [error,setError]=useState('');const [message,setMessage]=useState('');
@@ -14,7 +14,7 @@ export default function VendorOrdersManager(){
   {loading?<div className="vendor-empty">Loading customer orders…</div>:items.length===0?<div className="vendor-empty"><h3>No customer orders yet</h3><p>Orders containing your products will appear here after customers submit an order request.</p></div>:<div className="seller-order-list">{items.map(order=>{const address=order.order.shippingAddress;const next=order.status==='PENDING'?'PROCESSING':order.status==='PROCESSING'?'SHIPPED':order.status==='SHIPPED'?'DELIVERED':null;const paymentVerified=order.order.payment?.status==='SUCCESS';return <article className="seller-order-card" key={order.id}>
    <div className="seller-order-card-head"><div><span className="eyebrow">ORDER</span><h3>{order.order.orderNumber}</h3><p>{new Date(order.order.createdAt).toLocaleDateString('en-NG',{dateStyle:'medium'})}</p></div><span className={`vendor-status vendor-status-${order.status.toLowerCase()}`}>{order.status}</span></div>
    <div className="seller-order-products">{order.items.map(item=><div key={item.id}><span>{item.product.name}</span><strong>× {item.quantity}</strong></div>)}</div>
-   <div className="seller-order-buyer"><strong>{order.order.customer.firstName} {order.order.customer.lastName}</strong><span>{address.phone}</span><span>{address.addressLine1}, {address.city}, {address.state}, {address.country}</span></div>
+   {paymentVerified&&address&&order.order.customer?<div className="seller-order-buyer"><strong>{order.order.customer.firstName} {order.order.customer.lastName}</strong><span>{address.phone}</span><span>{address.addressLine1}, {address.city}, {address.state}, {address.country}</span></div>:<p className="seller-order-complete">Customer contact and delivery details become available after verified payment.</p>}
    <div className="seller-order-bottom"><strong>{money(Number(order.subtotal))}</strong>{next&&paymentVerified?<button type="button" disabled={busy===order.id} onClick={()=>void advance(order,next)}>{busy===order.id?'Updating…':next==='PROCESSING'?'Accept & process':next==='SHIPPED'?'Mark as shipped':'Mark delivered'}</button>:next?<span className="seller-order-complete">Awaiting verified payment before fulfilment</span>:<span className="seller-order-complete">Fulfilment complete</span>}</div>
   </article>;})}</div>}
  </section>;
