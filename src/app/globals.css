@@ -840,3 +840,13 @@ button{touch-action:manipulation}
 @media(max-width:900px){.admin-command-metrics{grid-template-columns:1fr 1fr}.admin-command-metric:last-child{grid-column:1/-1}}
 @media(max-width:650px){.admin-command-topbar{align-items:flex-start;flex-direction:column}.admin-command-identity{width:100%}.admin-command-metrics,.admin-command-modules{grid-template-columns:1fr}.admin-command-metric:last-child{grid-column:auto}.admin-command-section-heading{align-items:flex-start;flex-direction:column}.account-seller-invite{grid-template-columns:1fr}}
 @media(max-width:380px){.admin-command-main{padding:16px 11px 35px}.admin-command-metric,.admin-command-module{padding:14px}.admin-command-status{font-size:9px}}
+
+
+.admin-vendor-history{margin-top:14px;padding:12px 14px;border:1px solid #dce5ef;border-radius:10px;background:#f8fafc}
+.admin-vendor-history summary{color:#27516b;font-size:12px;font-weight:850;cursor:pointer;min-height:28px;display:flex;align-items:center}
+.admin-vendor-history ol{display:grid;gap:12px;margin:12px 0 0;padding-left:20px}
+.admin-vendor-history li{padding-left:4px;color:#7b8798;font-size:11px}
+.admin-vendor-history li>div{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.admin-vendor-history li strong{color:#243b53;font-size:11px}
+.admin-vendor-history time{color:#8491a3;font-size:10px}
+.admin-vendor-history li p{margin:5px 0 0;color:#596a80;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
