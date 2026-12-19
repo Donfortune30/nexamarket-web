@@ -1,0 +1,94 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+
+type Review = {
+  id: string;
+  rating: number;
+  title?: string | null;
+  comment?: string | null;
+  verifiedPurchase: boolean;
+  createdAt: string;
+  user?: { firstName?: string | null };
+};
+type ReviewPayload = { items?: Review[]; total?: number; averageRating?: number; message?: string };
+
+export default function ProductReviewSection({ productId }: { productId: string }) {
+  const [data, setData] = useState<ReviewPayload>({ items: [], total: 0, averageRating: 0 });
+  const [loading, setLoading] = useState(true);
+  const [rating, setRating] = useState(5);
+  const [title, setTitle] = useState('');
+  const [comment, setComment] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [message, setMessage] = useState('');
+
+  const loadReviews = useCallback(async () => {
+    setLoading(true);
+    try {
+      const response = await fetch(`/api/products/${encodeURIComponent(productId)}/reviews`, { cache: 'no-store' });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message || 'Unable to load reviews.');
+      setData(payload);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Reviews are temporarily unavailable.');
+    } finally {
+      setLoading(false);
+    }
+  }, [productId]);
+
+  useEffect(() => { void loadReviews(); }, [loadReviews]);
+
+  async function submitReview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmitting(true);
+    setMessage('');
+    try {
+      const response = await fetch(`/api/products/${encodeURIComponent(productId)}/reviews`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rating, title: title.trim() || undefined, comment: comment.trim() || undefined }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message || (response.status === 401 ? 'Sign in to submit a review.' : 'Unable to submit your review.'));
+      setTitle('');
+      setComment('');
+      setMessage('Your review has been saved.');
+      await loadReviews();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Unable to submit your review.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const reviews = data.items ?? [];
+  return <section className="product-reviews" aria-labelledby="product-reviews-title">
+    <div className="product-reviews-heading">
+      <div><p className="eyebrow">CUSTOMER FEEDBACK</p><h2 id="product-reviews-title">Ratings &amp; reviews</h2></div>
+      <div className="product-rating-summary"><strong>{Number(data.averageRating ?? 0).toFixed(1)} <span aria-hidden="true">★</span></strong><small>{data.total ?? 0} {(data.total ?? 0) === 1 ? 'review' : 'reviews'}</small></div>
+    </div>
+    <form className="product-review-form" onSubmit={submitReview}>
+      <h3>Share your experience</h3>
+      <label htmlFor="review-rating">Your rating</label>
+      <select id="review-rating" value={rating} onChange={event => setRating(Number(event.target.value))}>
+        <option value={5}>★★★★★ — Excellent</option><option value={4}>★★★★☆ — Good</option><option value={3}>★★★☆☆ — Average</option><option value={2}>★★☆☆☆ — Poor</option><option value={1}>★☆☆☆☆ — Very poor</option>
+      </select>
+      <label htmlFor="review-title">Review title <span>(optional)</span></label>
+      <input id="review-title" value={title} onChange={event => setTitle(event.target.value)} maxLength={120} placeholder="Summarise your experience" />
+      <label htmlFor="review-comment">Your review <span>(optional)</span></label>
+      <textarea id="review-comment" value={comment} onChange={event => setComment(event.target.value)} maxLength={2000} rows={4} placeholder="What should other shoppers know?" />
+      <button className="button" type="submit" disabled={submitting}>{submitting ? 'Submitting…' : 'Submit review'}</button>
+      <p className="product-review-hint">You can update your review later. Verified purchase status is assigned automatically from delivered orders.</p>
+      {message && <p className="product-review-message" role="status">{message} {message.toLowerCase().includes('sign in') && <Link href="/login">Sign in</Link>}</p>}
+    </form>
+    <div className="product-review-list" aria-live="polite">
+      {loading ? <p className="muted">Loading reviews…</p> : reviews.length === 0 ? <p className="product-review-empty">No reviews yet. Be the first to share your experience.</p> : reviews.map(review => <article className="product-review-card" key={review.id}>
+        <div className="product-review-card-top"><div><strong>{review.user?.firstName || 'NexaMarket customer'}</strong><span className="product-review-stars" aria-label={`${review.rating} out of 5 stars`}>{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</span></div><time dateTime={review.createdAt}>{new Date(review.createdAt).toLocaleDateString()}</time></div>
+        {review.verifiedPurchase && <span className="verified-purchase">Verified purchase</span>}
+        {review.title && <h3>{review.title}</h3>}{review.comment && <p>{review.comment}</p>}
+      </article>)}
+    </div>
+  </section>;
+}
