@@ -31,7 +31,7 @@ export default function CheckoutPage() {
     if (!stockValid) {setError('One or more products have changed stock availability. Return to your cart and update the quantities.');return;}
     const requestKey = idempotencyKey || crypto.randomUUID();setIdempotencyKey(requestKey);setBusy(true);
     try {
-      const response = await fetch('/api/orders', {method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':requestKey},body:JSON.stringify({shippingAddress:address})});
+      const response = await fetch('/api/orders', {method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':requestKey},body:JSON.stringify({shippingAddress:address,...(selectedAddress?{addressId:selectedAddress}:{})})});
       const data = await response.json();
       if (!response.ok) {if(response.status===401)setError('Please sign in before placing your order.');else setError(typeof data.message==='string'?data.message:'We could not place your order. Please review your cart and try again.');return;}
       clear();router.push(`/orders/${encodeURIComponent(data.id)}`);
