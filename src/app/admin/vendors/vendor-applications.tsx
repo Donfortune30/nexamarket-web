@@ -5,7 +5,9 @@ import { useCallback, useEffect, useState } from 'react';
 type Vendor = {
   id: string; name: string; slug: string; businessType: string; businessAddress: string;
   contactPhone: string; contactEmail: string; status: string; reviewNote?: string | null;
-  createdAt: string; owner: { email: string; firstName: string; lastName: string; phone?: string | null };
+  createdAt: string;
+  statusHistory?: { id: string; fromStatus: string | null; toStatus: string; note?: string | null; changedById: string; createdAt: string }[];
+  owner: { email: string; firstName: string; lastName: string; phone?: string | null };
 };
 
 export default function AdminVendorApplications() {
@@ -97,7 +99,15 @@ export default function AdminVendorApplications() {
             <label>Reinstatement note (optional)<textarea rows={2} value={notes[vendor.id] ?? ''} onChange={e => setNotes(current => ({ ...current, [vendor.id]: e.target.value }))} placeholder="Add a note about restoring seller access" /></label>
             <div><button type="button" disabled={busy === vendor.id} onClick={() => manageStatus(vendor, 'APPROVED')}>{busy === vendor.id ? 'Saving…' : 'Reinstate vendor'}</button></div>
           </div>}
-          {vendor.reviewNote && <p className="admin-review-note"><strong>Previous review note:</strong> {vendor.reviewNote}</p>}
+          {vendor.reviewNote && <p className="admin-review-note"><strong>Latest vendor note:</strong> {vendor.reviewNote}</p>}
+          {vendor.statusHistory && vendor.statusHistory.length > 0 && <details className="admin-vendor-history">
+            <summary>View status history ({vendor.statusHistory.length})</summary>
+            <ol>{vendor.statusHistory.map(entry => <li key={entry.id}>
+              <div><strong>{entry.fromStatus ?? 'APPLICATION'} → {entry.toStatus}</strong><time>{new Date(entry.createdAt).toLocaleString('en-NG')}</time></div>
+              {entry.note && <p>{entry.note}</p>}
+              <small>Recorded by {entry.changedById === vendor.owner.email ? 'account owner' : 'authorised account'}</small>
+            </li>)}</ol>
+          </details>}
         </article>)}
       </div>
     )}
