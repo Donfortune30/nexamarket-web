@@ -3,13 +3,14 @@ import { notFound } from 'next/navigation';
 import WishlistToggle from '../../components/wishlist-toggle';
 import AddToCartButton from '../../components/add-to-cart-button';
 import MoneyDisplay from '../../components/money-display';
+import ProductReviewSection from '../../components/product-review-section';
 
 export const dynamic = 'force-dynamic';
 
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const catalogueUrl = new URL('https://lehjexrkqzqrexkwcgks.supabase.co/functions/v1/public-catalogue');
+  const catalogueUrl = new URL('https://lehjexrkqzqrexkwcgkwcgks.supabase.co/functions/v1/public-catalogue');
   catalogueUrl.searchParams.set('id', id);
   const response = await fetch(catalogueUrl, { cache: 'no-store', signal: AbortSignal.timeout(20000) }).catch(() => null);
   if (response?.status === 404) notFound();
@@ -34,5 +35,6 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         <div className="product-detail-actions"><AddToCartButton product={{ id: product.id, name: product.name, price: Number(product.price), stock: product.stock, image: product.images?.[0] ?? null, vendorName: product.vendor?.name ?? "Marketplace seller", vendorSlug: product.vendor?.slug ?? "" }} /><WishlistToggle productId={product.id} /><Link className="button" href="/products">Continue shopping</Link></div>
       </section>
     </div>
+    <ProductReviewSection productId={product.id} />
   </main>;
 }
