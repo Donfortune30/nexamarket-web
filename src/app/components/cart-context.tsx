@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 export type CartProduct = {
   id: string;
@@ -69,6 +69,29 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartLine[]>([]);
   const [ready, setReady] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
+  const mutationQueue = useRef<Promise<void>>(Promise.resolve());
+  const mutationVersion = useRef(0);
+
+  const refreshFromServer = useCallback(async (expectedVersion: number) => {
+    const response = await fetch('/api/cart', { cache: 'no-store' });
+    if (!response.ok) return;
+    const remote = await response.json();
+    // Do not let an older response overwrite a newer optimistic cart mutation.
+    if (mutationVersion.current === expectedVersion) setItems(fromServer(remote));
+  }, []);
+
+  const queueServerMutation = useCallback((operation: () => Promise<Response>) => {
+    const version = ++mutationVersion.current;
+    mutationQueue.current = mutationQueue.current.then(async () => {
+      try {
+        await operation();
+      } finally {
+        if (mutationVersion.current === version) {
+          try { await refreshFromServer(version); } catch { /* retain the optimistic local cart while offline */ }
+        }
+      }
+    }).catch(() => undefined);
+  }, [refreshFromServer]);
 
   useEffect(() => {
     let cancelled = false;
@@ -79,15 +102,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
         const response = await fetch('/api/cart', { cache: 'no-store' });
         if (response.status === 401 || !response.ok) return;
         let remote = await response.json();
-        // Merge only products not already saved remotely; repeated visits must not double quantities.
+        // Merge only products not already saved remotely; never add quantities twice on repeat visits.
         const existingIds = new Set(fromServer(remote).map(line => line.product.id));
         for (const line of localItems) {
           if (existingIds.has(line.product.id)) continue;
-          await fetch('/api/cart', {
+          const added = await fetch('/api/cart', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ productId: line.product.id, quantity: line.quantity }),
           });
+          if (!added.ok) continue;
         }
         const refreshed = await fetch('/api/cart', { cache: 'no-store' });
         if (refreshed.ok) remote = await refreshed.json();
@@ -118,15 +142,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
         ? { product, quantity: Math.min(line.quantity + quantity, product.stock) }
         : line);
     });
-    if (authenticated) {
-      void fetch('/api/cart', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productId: product.id, quantity }),
-      }).then(async response => {
-        if (response.ok) setItems(fromServer(await response.json()));
-      }).catch(() => undefined);
-    }
-  }, [authenticated]);
+    if (authenticated) queueServerMutation(() => fetch('/api/cart', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ productId: product.id, quantity }),
+    }));
+  }, [authenticated, queueServerMutation]);
 
   const setQuantity = useCallback((productId: string, quantity: number) => {
     setItems(current => current.flatMap(line => {
@@ -135,28 +155,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return [{ ...line, quantity: Math.min(Math.floor(quantity), line.product.stock) }];
     }));
     if (authenticated) {
-      if (quantity <= 0) {
-        void fetch(`/api/cart/items/${encodeURIComponent(productId)}`, { method: 'DELETE' }).catch(() => undefined);
-      } else {
-        void fetch(`/api/cart/items/${encodeURIComponent(productId)}`, {
-          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ quantity }),
-        }).then(async response => {
-          if (response.ok) setItems(fromServer(await response.json()));
-        }).catch(() => undefined);
-      }
+      if (quantity <= 0) queueServerMutation(() => fetch(`/api/cart/items/${encodeURIComponent(productId)}`, { method: 'DELETE' }));
+      else queueServerMutation(() => fetch(`/api/cart/items/${encodeURIComponent(productId)}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ quantity }),
+      }));
     }
-  }, [authenticated]);
+  }, [authenticated, queueServerMutation]);
 
   const remove = useCallback((productId: string) => {
     setItems(current => current.filter(line => line.product.id !== productId));
-    if (authenticated) void fetch(`/api/cart/items/${encodeURIComponent(productId)}`, { method: 'DELETE' }).catch(() => undefined);
-  }, [authenticated]);
+    if (authenticated) queueServerMutation(() => fetch(`/api/cart/items/${encodeURIComponent(productId)}`, { method: 'DELETE' }));
+  }, [authenticated, queueServerMutation]);
 
   const clear = useCallback(() => {
     setItems([]);
-    if (authenticated) void fetch('/api/cart', { method: 'DELETE' }).catch(() => undefined);
-  }, [authenticated]);
+    if (authenticated) queueServerMutation(() => fetch('/api/cart', { method: 'DELETE' }));
+  }, [authenticated, queueServerMutation]);
 
   const value = useMemo(() => ({
     items, ready, count: items.reduce((sum, line) => sum + line.quantity, 0),
