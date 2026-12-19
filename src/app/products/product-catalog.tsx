@@ -77,7 +77,7 @@ export default function ProductCatalog() {
 
   return <section className="catalog-content">
     <form className="catalog-search" onSubmit={search}>
-      <label className="sr-only" htmlFor="product-search">Search products and stores</label>
+      <label className="sr-only" htmlFor="product-search">{t('searchProductsLabel')}</label>
       <input id="product-search" value={query} onChange={e => setQuery(e.target.value)} placeholder={t("searchProducts")} />
       <button type="submit">{t('search')}</button>
     </form>
@@ -96,18 +96,18 @@ export default function ProductCatalog() {
           <option value="price_desc">{t('priceHighLow')}</option>
         </select>
       </label>
-      <span className="catalog-count">{total} {total === 1 ? 'product' : 'products'}</span>
+      <span className="catalog-count">{total} {t(total === 1 ? 'product' : 'products')}</span>
     </div>
 
     {error && <p className="catalog-error" role="alert">{error}</p>}
-    {loading ? <div className="catalog-state" role="status">Loading products…</div> : products.length === 0 ? (
-      <div className="catalog-state"><h2>No products found</h2><p>Try another search or category. New stores and products are being added.</p></div>
+    {loading ? <div className="catalog-state" role="status">{t('loadingProducts')}</div> : products.length === 0 ? (
+      <div className="catalog-state"><h2>{t('noProducts')}</h2><p>{t('tryAnotherSearch')}</p></div>
     ) : (
       <div className="product-grid">
         {products.map(product => <article className="product-card" key={product.id}>
           <Link className="product-card-main" href={`/products/${product.id}`}>
             <div className="product-image">
-              {product.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" /> : <span>Product image</span>}
+              {product.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" /> : <span>{t('productImage')}</span>}
             </div>
             <div className="product-card-body">
               {product.category && <span className="product-category">{product.category.name}</span>}
@@ -123,9 +123,9 @@ export default function ProductCatalog() {
     )}
 
     {!loading && pages > 1 && <div className="catalog-pagination">
-      <button type="button" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1}>Previous</button>
-      <span>Page {page} of {pages}</span>
-      <button type="button" onClick={() => setPage(p => Math.min(pages, p + 1))} disabled={page >= pages}>Next</button>
+      <button type="button" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1}>{t('previous')}</button>
+      <span>{t('page')} {page} / {pages}</span>
+      <button type="button" onClick={() => setPage(p => Math.min(pages, p + 1))} disabled={page >= pages}>{t('next')}</button>
     </div>}
   </section>;
 }
