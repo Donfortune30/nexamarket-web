@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const catalogueUrl = new URL('https://lehjexrkqzqrexkwcgkwcgks.supabase.co/functions/v1/public-catalogue');
+  const catalogueUrl = new URL('https://lehjexrkqzqrexkwcgks.supabase.co/functions/v1/public-catalogue');
   catalogueUrl.searchParams.set('id', id);
   const response = await fetch(catalogueUrl, { cache: 'no-store', signal: AbortSignal.timeout(20000) }).catch(() => null);
   if (response?.status === 404) notFound();
