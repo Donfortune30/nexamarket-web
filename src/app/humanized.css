@@ -38,8 +38,8 @@
   .product-price{font-size:14px}
   .product-category,.product-availability,.product-soldout{font-size:9px}
   .product-card-actions{padding:0 8px 9px;gap:5px}
-  .product-card-actions .add-to-cart-button{min-height:36px;padding:7px 8px;font-size:10px}
-  .product-card-actions .wishlist-toggle{min-width:36px;min-height:36px}
+  .product-card-actions .add-to-cart-button{min-height:44px;padding:7px 8px;font-size:10px}
+  .product-card-actions .wishlist-toggle{min-width:44px;min-height:44px}
   .auth-page{padding-bottom:28px}
 }
 @media(max-width:380px){
