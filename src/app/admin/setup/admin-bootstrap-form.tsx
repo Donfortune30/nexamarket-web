@@ -39,7 +39,7 @@ export default function AdminBootstrapForm() {
     <p className="eyebrow">ONE-TIME ACCOUNT SETUP</p>
     <h1>Set up the first administrator</h1>
     <p>This setup can only be completed once. It promotes the customer account you are currently signed in with. Make sure you are using the account that should own marketplace administration.</p>
-    <form onSubmit={submit} className="admin-setup-form">
+    <form onSubmit={submit} className="admin-setup-form"><p className="auth-form-audience">Admin account setup form</p><p className="form-legend">Fields marked with a red * are required.</p>
       <label className="field-required" htmlFor="admin-bootstrap-secret">Administrator setup code</label>
       <input id="admin-bootstrap-secret" type="password" value={secret} onChange={event => setSecret(event.target.value)} autoComplete="off" required minLength={32} maxLength={256} placeholder="Paste the setup code from Render" />
       {error && <p className="admin-alert admin-alert-error" role="alert">{error}</p>}

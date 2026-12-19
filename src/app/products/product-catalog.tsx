@@ -77,7 +77,7 @@ export default function ProductCatalog() {
 
   return <section className="catalog-content">
     <form className="catalog-search" onSubmit={search}>
-      <label className="sr-only" htmlFor="product-search">{t('searchProductsLabel')}</label>
+      <label className="sr-only field-optional" htmlFor="product-search">{t('searchProductsLabel')}</label>
       <input id="product-search" value={query} onChange={e => setQuery(e.target.value)} placeholder={t("searchProducts")} />
       <button type="submit">{t('search')}</button>
     </form>

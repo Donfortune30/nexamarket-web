@@ -88,15 +88,15 @@ export default function AdminVendorApplications() {
             <div className="wide"><span>Business address</span><strong>{vendor.businessAddress}</strong></div>
           </div>
           {vendor.status === 'PENDING' && <div className="admin-review-actions">
-            <label>Review note / reason (optional)<textarea rows={2} value={notes[vendor.id] ?? ''} onChange={e => setNotes(current => ({ ...current, [vendor.id]: e.target.value }))} placeholder="Add a reason or instructions for the applicant" /></label>
+            <label className="field-optional">Review note / reason<textarea rows={2} value={notes[vendor.id] ?? ''} onChange={e => setNotes(current => ({ ...current, [vendor.id]: e.target.value }))} placeholder="Add a reason or instructions for the applicant" /></label>
             <div><button type="button" disabled={busy === vendor.id} onClick={() => review(vendor, 'APPROVED')}>{busy === vendor.id ? 'Saving…' : 'Approve vendor'}</button><button type="button" className="admin-reject" disabled={busy === vendor.id} onClick={() => review(vendor, 'REJECTED')}>Reject application</button></div>
           </div>}
           {vendor.status === 'APPROVED' && <div className="admin-review-actions">
-            <label>Suspension reason (optional)<textarea rows={2} value={notes[vendor.id] ?? ''} onChange={e => setNotes(current => ({ ...current, [vendor.id]: e.target.value }))} placeholder="Explain why seller access should be paused" /></label>
+            <label className="field-optional">Suspension reason<textarea rows={2} value={notes[vendor.id] ?? ''} onChange={e => setNotes(current => ({ ...current, [vendor.id]: e.target.value }))} placeholder="Explain why seller access should be paused" /></label>
             <div><button type="button" className="admin-reject" disabled={busy === vendor.id} onClick={() => manageStatus(vendor, 'SUSPENDED')}>{busy === vendor.id ? 'Saving…' : 'Suspend vendor'}</button></div>
           </div>}
           {vendor.status === 'SUSPENDED' && <div className="admin-review-actions">
-            <label>Reinstatement note (optional)<textarea rows={2} value={notes[vendor.id] ?? ''} onChange={e => setNotes(current => ({ ...current, [vendor.id]: e.target.value }))} placeholder="Add a note about restoring seller access" /></label>
+            <label className="field-optional">Reinstatement note<textarea rows={2} value={notes[vendor.id] ?? ''} onChange={e => setNotes(current => ({ ...current, [vendor.id]: e.target.value }))} placeholder="Add a note about restoring seller access" /></label>
             <div><button type="button" disabled={busy === vendor.id} onClick={() => manageStatus(vendor, 'APPROVED')}>{busy === vendor.id ? 'Saving…' : 'Reinstate vendor'}</button></div>
           </div>}
           {vendor.reviewNote && <p className="admin-review-note"><strong>Latest vendor note:</strong> {vendor.reviewNote}</p>}

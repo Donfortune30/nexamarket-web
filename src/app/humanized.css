@@ -3,8 +3,8 @@
 .auth-form-audience{margin:0 0 8px;padding:9px 11px;border-radius:8px;background:#eef8f5;color:#087f68;font-size:11px;font-weight:850;letter-spacing:.04em}
 .auth-admin-link{text-align:center;color:#68768d;font-size:12px;margin:14px 0 0}
 .auth-admin-link a{color:#087f68;font-weight:800}
-.field-required::after{content:' *';color:#dc2626;font-weight:900;font-size:1.08em}
-.field-optional::after{content:' Optional';color:#778398;font-size:.88em;font-weight:600}
+ .field-required::before{content:'* ';color:#dc2626;font-weight:900;font-size:1.08em}
+.field-optional::before{content:'Optional · ';color:#778398;font-size:.88em;font-weight:600}
 .field-required,.field-optional{display:block}
 .vendor-form-heading p{margin:5px 0 0}
 .form-legend{margin:8px 0 0;color:#64748b;font-size:12px}
@@ -21,6 +21,8 @@
   .catalog-header{margin-bottom:20px}
   .catalog-header .brand,.vendor-header .brand{align-self:flex-start}
   .admin-sidebar{display:none!important}
+  .vendor-header>a:last-child:not(.brand){display:none!important}
+  .global-mobile-nav:has(a:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
   .admin-shell{display:block!important}
   .admin-main{padding:16px 12px 34px!important}
   .account-topbar>a:last-child{display:none}
