@@ -31,6 +31,21 @@ export default function AdminVendorApplications() {
 
   useEffect(() => { void load(); }, [load]);
 
+  async function manageStatus(vendor: Vendor, nextStatus: 'APPROVED' | 'SUSPENDED') {
+    setBusy(vendor.id); setError(''); setMessage('');
+    try {
+      const response = await fetch(`/api/admin/vendors/${vendor.id}/status`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: nextStatus, reviewNote: notes[vendor.id] || undefined }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Unable to update vendor status.');
+      setMessage(nextStatus === 'SUSPENDED' ? `${vendor.name} has been suspended.` : `${vendor.name} has been reinstated.`);
+      await load();
+    } catch (err) { setError(err instanceof Error ? err.message : 'Unable to update vendor status.'); }
+    finally { setBusy(''); }
+  }
+
   async function review(vendor: Vendor, decision: 'APPROVED' | 'REJECTED') {
     setBusy(vendor.id); setError(''); setMessage('');
     try {
@@ -71,8 +86,16 @@ export default function AdminVendorApplications() {
             <div className="wide"><span>Business address</span><strong>{vendor.businessAddress}</strong></div>
           </div>
           {vendor.status === 'PENDING' && <div className="admin-review-actions">
-            <label>Review note (optional)<textarea rows={2} value={notes[vendor.id] ?? ''} onChange={e => setNotes(current => ({ ...current, [vendor.id]: e.target.value }))} placeholder="Add a reason or instructions for the applicant" /></label>
+            <label>Review note / reason (optional)<textarea rows={2} value={notes[vendor.id] ?? ''} onChange={e => setNotes(current => ({ ...current, [vendor.id]: e.target.value }))} placeholder="Add a reason or instructions for the applicant" /></label>
             <div><button type="button" disabled={busy === vendor.id} onClick={() => review(vendor, 'APPROVED')}>{busy === vendor.id ? 'Saving…' : 'Approve vendor'}</button><button type="button" className="admin-reject" disabled={busy === vendor.id} onClick={() => review(vendor, 'REJECTED')}>Reject application</button></div>
+          </div>}
+          {vendor.status === 'APPROVED' && <div className="admin-review-actions">
+            <label>Suspension reason (optional)<textarea rows={2} value={notes[vendor.id] ?? ''} onChange={e => setNotes(current => ({ ...current, [vendor.id]: e.target.value }))} placeholder="Explain why seller access should be paused" /></label>
+            <div><button type="button" className="admin-reject" disabled={busy === vendor.id} onClick={() => manageStatus(vendor, 'SUSPENDED')}>{busy === vendor.id ? 'Saving…' : 'Suspend vendor'}</button></div>
+          </div>}
+          {vendor.status === 'SUSPENDED' && <div className="admin-review-actions">
+            <label>Reinstatement note (optional)<textarea rows={2} value={notes[vendor.id] ?? ''} onChange={e => setNotes(current => ({ ...current, [vendor.id]: e.target.value }))} placeholder="Add a note about restoring seller access" /></label>
+            <div><button type="button" disabled={busy === vendor.id} onClick={() => manageStatus(vendor, 'APPROVED')}>{busy === vendor.id ? 'Saving…' : 'Reinstate vendor'}</button></div>
           </div>}
           {vendor.reviewNote && <p className="admin-review-note"><strong>Previous review note:</strong> {vendor.reviewNote}</p>}
         </article>)}
