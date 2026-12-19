@@ -13,6 +13,7 @@
   let supportTickets = [];
   let supportPage = 1;
   let supportPages = 1;
+  let orders = [];
   let noticeTimer;
 
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -165,14 +166,32 @@
     const list=$('order-list');list.innerHTML='<div class="loading-state">Loading marketplace orders…</div>';
     try {
       const data=await api('/orders/admin?status='+encodeURIComponent($('order-status').value));
-      const items=data.items||[];
-      if(!items.length){list.innerHTML='<div class="empty-state"><strong>No marketplace orders found</strong>Customer orders will appear here when created.</div>';return;}
-      list.innerHTML=items.map(order=>{
-        const customer=[order.customer?.firstName,order.customer?.lastName].filter(Boolean).join(' ');
-        const groups=(order.vendorOrders||[]).map(group=>'<div class="order-vendor"><strong>'+escapeHtml(group.vendor?.name||'Vendor')+'</strong><span class="status-pill '+statusClass(group.status)+'">'+escapeHtml(group.status)+'</span><p>'+(group.items||[]).map(item=>escapeHtml(item.product?.name)+' × '+escapeHtml(item.quantity)).join(' · ')+'</p><strong>'+money(group.subtotal)+'</strong></div>').join('');
-        return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(order.orderNumber)+'</h3><p>'+escapeHtml(customer)+' · '+escapeHtml(date(order.createdAt))+'</p></div><div><span class="status-pill '+statusClass(order.status)+'">'+escapeHtml(order.status)+'</span><p class="eyebrow">PAYMENT: '+escapeHtml(order.payment?.status||'NOT INITIATED')+'</p></div></div>'+groups+'<div class="order-total"><span>Customer order subtotal</span><strong>'+money(order.subtotal)+'</strong></div></article>';
-      }).join('');
-    } catch(error) {list.innerHTML='<div class="empty-state"><strong>Unable to load orders</strong>'+escapeHtml(error.message)+'</div>';}
+      orders=data.items||[];
+      renderOrders();
+    } catch(error) {list.innerHTML='<div class="empty-state"><strong>Unable to load orders</strong>'+escapeHtml(error.message)+'</div>'; }
+  }
+  function renderOrders() {
+    const term=$('order-search').value.trim().toLowerCase();
+    const filtered=orders.filter(order=>{
+      const customer=[order.customer?.firstName,order.customer?.lastName].filter(Boolean).join(' ');
+      const address=order.shippingAddress||{};
+      const searchable=[order.orderNumber,customer,order.customer?.email,order.payment?.status,order.payment?.provider,
+        address.fullName,address.phone,address.addressLine1,address.addressLine2,address.city,address.state,address.country,
+        ...(order.vendorOrders||[]).flatMap(group=>[group.vendor?.name,...(group.items||[]).map(item=>item.product?.name)])];
+      return searchable.some(value=>String(value??'').toLowerCase().includes(term));
+    });
+    if(!filtered.length){listEmptyOrders();return;}
+    $('order-list').innerHTML=filtered.map(order=>{
+      const customer=[order.customer?.firstName,order.customer?.lastName].filter(Boolean).join(' ')||'Marketplace customer';
+      const address=order.shippingAddress||{};
+      const addressText=[address.fullName,address.phone,address.addressLine1,address.addressLine2,address.city,address.state,address.postalCode,address.country].filter(Boolean).join(', ');
+      const groups=(order.vendorOrders||[]).map(group=>'<div class="order-vendor"><strong>'+escapeHtml(group.vendor?.name||'Vendor')+'</strong><span class="status-pill '+statusClass(group.status)+'">'+escapeHtml(group.status)+'</span><p>'+(group.items||[]).map(item=>escapeHtml(item.product?.name)+' × '+escapeHtml(item.quantity)).join(' · ')+'</p><strong>'+money(group.subtotal)+'</strong></div>').join('');
+      const payment=order.payment?escapeHtml(order.payment.status)+(order.payment.provider?' · '+escapeHtml(order.payment.provider):''):'Not initiated';
+      return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(order.orderNumber)+'</h3><p>'+escapeHtml(customer)+' · '+escapeHtml(date(order.createdAt))+'</p></div><div><span class="status-pill '+statusClass(order.status)+'">'+escapeHtml(order.status)+'</span><p class="eyebrow">PAYMENT: '+payment+'</p></div></div>'+groups+'<div class="order-total"><span>Customer order total</span><strong>'+money(order.total??order.subtotal)+'</strong></div><details class="history"><summary>Delivery and order details</summary><div class="detail-grid"><div><span>Delivery contact</span><strong>'+escapeHtml(address.fullName||'—')+'</strong></div><div><span>Delivery phone</span><strong>'+escapeHtml(address.phone||'—')+'</strong></div><div><span>Delivery address</span><strong>'+escapeHtml(addressText||'Not provided')+'</strong></div><div><span>Order reference</span><strong>'+escapeHtml(order.orderNumber)+'</strong></div><div><span>Delivery fee</span><strong>'+money(order.deliveryFee)+'</strong></div><div><span>Currency</span><strong>'+escapeHtml(order.currency||'NGN')+'</strong></div></div></details></article>';
+    }).join('');
+  }
+  function listEmptyOrders() {
+    $('order-list').innerHTML='<div class="empty-state"><strong>No marketplace orders found</strong>Try another search or status filter.</div>';
   }
 
 
@@ -318,6 +337,7 @@
   $('support-next').addEventListener('click',()=>{if(supportPage<supportPages){supportPage++;loadSupport();}});
   $('support-list').addEventListener('click',event=>{const button=event.target.closest('[data-support-action]');if(button)sendSupportReply(button.dataset.id);});
   $('order-status').addEventListener('change',loadOrders);
+  $('order-search').addEventListener('input',renderOrders);
   $('refresh-orders').addEventListener('click',loadOrders);
   $('vendor-list').addEventListener('click',event=>{const button=event.target.closest('[data-action]');if(button)vendorAction(button.dataset.id,button.dataset.action);});
   $('menu-button').addEventListener('click',()=>$('sidebar').classList.toggle('open'));
