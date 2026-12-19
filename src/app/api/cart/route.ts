@@ -9,7 +9,9 @@ async function proxy(request: NextRequest, method: 'GET' | 'POST' | 'DELETE') {
   if (!token) return NextResponse.json({ message: 'Authentication required.' }, { status: 401 });
   try {
     const body = method === 'POST' ? await request.json() : undefined;
-    const upstream = await fetch(`${getApiBaseUrl()}/api/v1/cart`, {
+    // The API exposes item creation at /cart/items; /cart itself is read/clear only.
+    const endpoint = method === 'POST' ? '/api/v1/cart/items' : '/api/v1/cart';
+    const upstream = await fetch(`${getApiBaseUrl()}${endpoint}`, {
       method,
       headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
