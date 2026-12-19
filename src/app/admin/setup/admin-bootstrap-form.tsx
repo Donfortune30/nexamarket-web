@@ -40,7 +40,7 @@ export default function AdminBootstrapForm() {
     <h1>Set up the first administrator</h1>
     <p>This setup can only be completed once. It promotes the customer account you are currently signed in with. Make sure you are using the account that should own marketplace administration.</p>
     <form onSubmit={submit} className="admin-setup-form">
-      <label htmlFor="admin-bootstrap-secret">Administrator setup code</label>
+      <label className="field-required" htmlFor="admin-bootstrap-secret">Administrator setup code</label>
       <input id="admin-bootstrap-secret" type="password" value={secret} onChange={event => setSecret(event.target.value)} autoComplete="off" required minLength={32} maxLength={256} placeholder="Paste the setup code from Render" />
       {error && <p className="admin-alert admin-alert-error" role="alert">{error}</p>}
       <button className="admin-primary-link" type="submit" disabled={busy || secret.length < 32}>{busy ? 'Securing administrator access…' : 'Enable administrator access'}</button>
