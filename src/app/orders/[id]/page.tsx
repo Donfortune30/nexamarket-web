@@ -6,7 +6,7 @@ import { useParams } from 'next/navigation';
 
 type OrderItem = { id: string; quantity: number; unitPrice: string | number; lineTotal: string | number; product: { name: string; images: string[] }; vendor: { name: string } };
 type VendorGroup = { id: string; status: string; subtotal: string | number; vendor: { name: string }; items: Array<{ id: string; quantity: number; product: { name: string } }> };
-type OrderData = { id: string; orderNumber: string; status: string; subtotal: string | number; deliveryFee: string | number; total: string | number; createdAt: string; shippingAddress: Record<string, string>; items: OrderItem[]; vendorOrders: VendorGroup[] };
+type OrderData = { id: string; orderNumber: string; status: string; subtotal: string | number; deliveryFee: string | number; total: string | number; createdAt: string; shippingAddress: Record<string, string>; items: OrderItem[]; vendorOrders: VendorGroup[]; payment?: { status: string } | null };
 const money = (value: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(value);
 const stages = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED'];
 const stageLabels = ['Order received', 'Being prepared', 'Shipped', 'Delivered'];
@@ -35,6 +35,10 @@ export default function OrderDetailPage() {
   const [order, setOrder] = useState<OrderData | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [actionMessage, setActionMessage] = useState('');
+  const [actionError, setActionError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -50,6 +54,25 @@ export default function OrderDetailPage() {
   }, [params.id]);
 
   if (loading) return <main className="orders-page"><p role="status">Loading order…</p></main>;
+  async function cancelOrder() {
+    if (!order) return;
+    setCancelling(true);
+    setActionError('');
+    setActionMessage('');
+    try {
+      const response = await fetch('/api/orders/' + encodeURIComponent(order.id) + '/cancel', { method: 'PATCH' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Unable to cancel this order.');
+      setOrder(data);
+      setConfirmCancel(false);
+      setActionMessage('Your unpaid order has been cancelled.');
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Unable to cancel this order.');
+    } finally {
+      setCancelling(false);
+    }
+  }
+
   if (error || !order) return <main className="orders-page"><section className="orders-empty"><h1>Order unavailable</h1><p>{error || 'This order could not be found.'}</p><Link href="/orders">Back to orders</Link></section></main>;
 
   const delivered = order.vendorOrders.length > 0 && order.vendorOrders.every(group => group.status === 'DELIVERED');
@@ -62,6 +85,16 @@ export default function OrderDetailPage() {
       <span className="order-status">{delivered ? 'Delivered' : pretty(order.status)}</span>
     </header>
 
+    {order.status === 'PENDING' && !order.payment && <section className="order-cancel-panel">
+      <div><strong>Changed your mind?</strong><p>This order has not been paid for or started by the sellers. You can cancel it here.</p></div>
+      {!confirmCancel ? <button type="button" className="order-cancel-button" onClick={() => { setConfirmCancel(true); setActionError(''); }}>Cancel order</button> : <div className="order-cancel-confirm">
+        <span>Cancel this order and all its seller requests?</span>
+        <button type="button" disabled={cancelling} onClick={cancelOrder}>{cancelling ? 'Cancelling…' : 'Yes, cancel order'}</button>
+        <button type="button" disabled={cancelling} onClick={() => setConfirmCancel(false)}>Keep order</button>
+      </div>}
+      {actionError && <p className="order-cancel-error" role="alert">{actionError}</p>}
+      {actionMessage && <p className="order-cancel-success" role="status">{actionMessage}</p>}
+    </section>}
     <section className="order-detail-card" style={{ marginBottom: 16 }}>
       <h2>Fulfilment overview</h2>
       <p style={{ margin: 0, color: '#64748b', fontSize: 12, lineHeight: 1.6 }}>{order.vendorOrders.length} seller {order.vendorOrders.length === 1 ? 'is' : 'sellers are'} handling this order. Each seller updates their items separately, so progress can differ between sellers.</p>
