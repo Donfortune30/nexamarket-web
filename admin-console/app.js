@@ -1,0 +1,146 @@
+(() => {
+  const API = (window.NEXAMARKET_API_BASE || 'https://nexamarket-api.onrender.com/api/v1').replace(/\/$/, '');
+  const $ = (id) => document.getElementById(id);
+  let token = sessionStorage.getItem('nexa_admin_token') || '';
+  let currentUser = null;
+  let vendors = [];
+  let noticeTimer;
+
+  const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const money = (value) => new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:2}).format(Number(value || 0));
+  const date = (value) => value ? new Date(value).toLocaleString('en-NG',{dateStyle:'medium',timeStyle:'short'}) : '—';
+  const statusClass = (status) => 'status-' + String(status || '').toLowerCase();
+  const authHeaders = () => ({Authorization:'Bearer '+token,'Content-Type':'application/json'});
+  async function api(path, options={}) {
+    const response = await fetch(API + path, {...options, headers:{...authHeaders(),...(options.headers || {})}});
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401) { signOut('Your administrator session has expired. Please sign in again.'); throw new Error('Session expired.'); }
+    if (!response.ok) throw new Error(Array.isArray(data.message) ? data.message.join(', ') : (data.message || 'The request could not be completed.'));
+    return data;
+  }
+  function showMessage(message, isError=false) {
+    const el=$('global-message'); el.textContent=message; el.classList.toggle('error',isError); el.hidden=false;
+    clearTimeout(noticeTimer); noticeTimer=setTimeout(()=>{el.hidden=true;},5500);
+  }
+  function signOut(message='') {
+    sessionStorage.removeItem('nexa_admin_token'); token=''; currentUser=null;
+    $('app-view').hidden=true; $('login-view').hidden=false;
+    if(message){$('login-error').textContent=message;$('login-error').hidden=false;}
+  }
+  function openApp(user) {
+    currentUser=user;
+    $('login-view').hidden=true; $('app-view').hidden=false;
+    const fullName=[user.firstName,user.lastName].filter(Boolean).join(' ') || 'Administrator';
+    $('user-name').textContent=fullName; $('welcome-name').textContent=user.firstName || 'Administrator';
+    $('user-avatar').textContent=(user.firstName || 'A').slice(0,1).toUpperCase();
+    $('year').textContent=new Date().getFullYear();
+    navigate('overview'); loadOverview();
+  }
+  function navigate(page) {
+    if(!['overview','vendors','orders'].includes(page)) page='overview';
+    document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
+    document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':'Order oversight';
+    $('sidebar').classList.remove('open');
+    if(page==='vendors') loadVendors();
+    if(page==='orders') loadOrders();
+  }
+  async function login(event) {
+    event.preventDefault(); $('login-error').hidden=true;
+    const button=$('login-button'); button.disabled=true; button.textContent='Verifying access…';
+    try {
+      const payload={email:$('email').value.trim(),password:$('password').value};
+      const response=await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok) throw new Error(data.message || 'Email or password is incorrect.');
+      if(data.user?.role!=='ADMIN') throw new Error('This account is not authorised for administrator access.');
+      token=data.accessToken; sessionStorage.setItem('nexa_admin_token',token);
+      const me=await api('/auth/me');
+      if(me.role!=='ADMIN') throw new Error('Administrator permission could not be verified.');
+      openApp(me);
+    } catch(error) {
+      sessionStorage.removeItem('nexa_admin_token');token='';
+      $('login-error').textContent=error.message || 'Unable to sign in.';$('login-error').hidden=false;
+    } finally {button.disabled=false;button.innerHTML='Sign in securely <span>→</span>';}
+  }
+  async function restoreSession() {
+    $('year').textContent=new Date().getFullYear();
+    if(!token) return;
+    try { const me=await api('/auth/me'); if(me.role!=='ADMIN') throw new Error('Administrator permission required.'); openApp(me); }
+    catch { sessionStorage.removeItem('nexa_admin_token');token=''; }
+  }
+  async function loadOverview() {
+    try {
+      const [pending,approved,rejected,orders]=await Promise.all([
+        api('/vendors/admin/applications?status=PENDING'),
+        api('/vendors/admin/applications?status=APPROVED'),
+        api('/vendors/admin/applications?status=REJECTED'),
+        api('/orders/admin?status=ALL')
+      ]);
+      $('metric-pending').textContent=pending.total ?? pending.items?.length ?? 0;
+      $('metric-approved').textContent=approved.total ?? approved.items?.length ?? 0;
+      $('metric-rejected').textContent=rejected.total ?? rejected.items?.length ?? 0;
+      $('metric-orders').textContent=orders.total ?? orders.items?.length ?? 0;
+      $('pending-count').textContent=pending.total ?? pending.items?.length ?? 0;
+    } catch(error) { if(error.message!=='Session expired.') showMessage(error.message,true); }
+  }
+  async function loadVendors() {
+    const list=$('vendor-list'); list.innerHTML='<div class="loading-state">Loading vendor applications…</div>';
+    try {
+      const data=await api('/vendors/admin/applications?status='+encodeURIComponent($('vendor-status').value));
+      vendors=data.items || []; $('pending-count').textContent=$('vendor-status').value==='PENDING'?(data.total ?? vendors.length):$('pending-count').textContent;
+      renderVendors();
+    } catch(error) {list.innerHTML='<div class="empty-state"><strong>Unable to load vendors</strong>'+escapeHtml(error.message)+'</div>';}
+  }
+  function renderVendors() {
+    const term=$('vendor-search').value.trim().toLowerCase();
+    const filtered=vendors.filter(v=>[v.name,v.contactEmail,v.owner?.email,v.owner?.firstName,v.owner?.lastName].some(x=>String(x||'').toLowerCase().includes(term)));
+    if(!filtered.length){$('vendor-list').innerHTML='<div class="empty-state"><strong>No vendor applications found</strong>There are no records matching this status and search.</div>';return;}
+    $('vendor-list').innerHTML=filtered.map(v=>{
+      const owner=[v.owner?.firstName,v.owner?.lastName].filter(Boolean).join(' ');
+      const details=[['Account owner',owner],['Owner email',v.owner?.email],['Business email',v.contactEmail],['Contact phone',v.contactPhone],['Business type',v.businessType],['Business address',v.businessAddress]];
+      let actions='';
+      if(v.status==='PENDING') actions='<div class="record-actions"><label>Review note / reason<textarea rows="2" data-note="'+escapeHtml(v.id)+'" placeholder="Add instructions or reason for this decision"></textarea></label><div class="action-buttons"><button class="action-button" data-action="approve" data-id="'+escapeHtml(v.id)+'">Approve vendor</button><button class="action-button danger" data-action="reject" data-id="'+escapeHtml(v.id)+'">Reject</button></div></div>';
+      if(v.status==='APPROVED') actions='<div class="record-actions"><label>Suspension reason<textarea rows="2" data-note="'+escapeHtml(v.id)+'" placeholder="Explain why seller access should be paused"></textarea></label><div class="action-buttons"><button class="action-button danger" data-action="suspend" data-id="'+escapeHtml(v.id)+'">Suspend vendor</button></div></div>';
+      if(v.status==='SUSPENDED') actions='<div class="record-actions"><label>Reinstatement note<textarea rows="2" data-note="'+escapeHtml(v.id)+'" placeholder="Add a note about restoring seller access"></textarea></label><div class="action-buttons"><button class="action-button" data-action="reinstate" data-id="'+escapeHtml(v.id)+'">Reinstate vendor</button></div></div>';
+      const history=(v.statusHistory||[]).map(h=>'<li><strong>'+escapeHtml(h.fromStatus||'APPLICATION')+' → '+escapeHtml(h.toStatus)+'</strong><time>'+escapeHtml(date(h.createdAt))+'</time>'+(h.note?'<p>'+escapeHtml(h.note)+'</p>':'')+'</li>').join('');
+      return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(v.name)+'</h3><p>'+escapeHtml(v.businessType)+' · Submitted '+escapeHtml(date(v.createdAt))+'</p></div><span class="status-pill '+statusClass(v.status)+'">'+escapeHtml(v.status)+'</span></div><div class="detail-grid">'+details.map(([label,value])=>'<div><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value||'—')+'</strong></div>').join('')+'</div>'+actions+(v.reviewNote?'<p class="history"><strong>Latest note:</strong> '+escapeHtml(v.reviewNote)+'</p>':'')+(history?'<details class="history"><summary>Status history ('+(v.statusHistory||[]).length+')</summary><ol>'+history+'</ol></details>':'')+'</article>';
+    }).join('');
+  }
+  async function vendorAction(id,action) {
+    const vendor=vendors.find(v=>v.id===id); if(!vendor)return;
+    const note=document.querySelector('[data-note="'+CSS.escape(id)+'"]')?.value.trim();
+    const buttons=document.querySelectorAll('[data-id="'+CSS.escape(id)+'"]');buttons.forEach(b=>b.disabled=true);
+    try {
+      if(action==='approve'||action==='reject') await api('/vendors/admin/'+encodeURIComponent(id)+'/review',{method:'PATCH',body:JSON.stringify({status:action==='approve'?'APPROVED':'REJECTED',reviewNote:note||undefined})});
+      else await api('/vendors/admin/'+encodeURIComponent(id)+'/status',{method:'PATCH',body:JSON.stringify({status:action==='suspend'?'SUSPENDED':'APPROVED',reviewNote:note||undefined})});
+      showMessage(action==='approve'?'Vendor application approved.':action==='reject'?'Vendor application rejected.':action==='suspend'?'Vendor account suspended.':'Vendor account reinstated.');
+      await loadVendors(); await loadOverview();
+    } catch(error) {showMessage(error.message,true);buttons.forEach(b=>b.disabled=false);}
+  }
+  async function loadOrders() {
+    const list=$('order-list');list.innerHTML='<div class="loading-state">Loading marketplace orders…</div>';
+    try {
+      const data=await api('/orders/admin?status='+encodeURIComponent($('order-status').value));
+      const items=data.items||[];
+      if(!items.length){list.innerHTML='<div class="empty-state"><strong>No marketplace orders found</strong>Customer orders will appear here when created.</div>';return;}
+      list.innerHTML=items.map(order=>{
+        const customer=[order.customer?.firstName,order.customer?.lastName].filter(Boolean).join(' ');
+        const groups=(order.vendorOrders||[]).map(group=>'<div class="order-vendor"><strong>'+escapeHtml(group.vendor?.name||'Vendor')+'</strong><span class="status-pill '+statusClass(group.status)+'">'+escapeHtml(group.status)+'</span><p>'+(group.items||[]).map(item=>escapeHtml(item.product?.name)+' × '+escapeHtml(item.quantity)).join(' · ')+'</p><strong>'+money(group.subtotal)+'</strong></div>').join('');
+        return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(order.orderNumber)+'</h3><p>'+escapeHtml(customer)+' · '+escapeHtml(date(order.createdAt))+'</p></div><div><span class="status-pill '+statusClass(order.status)+'">'+escapeHtml(order.status)+'</span><p class="eyebrow">PAYMENT: '+escapeHtml(order.payment?.status||'NOT INITIATED')+'</p></div></div>'+groups+'<div class="order-total"><span>Customer order subtotal</span><strong>'+money(order.subtotal)+'</strong></div></article>';
+      }).join('');
+    } catch(error) {list.innerHTML='<div class="empty-state"><strong>Unable to load orders</strong>'+escapeHtml(error.message)+'</div>';}
+  }
+
+  $('login-form').addEventListener('submit',login);
+  $('logout-button').addEventListener('click',()=>signOut());
+  document.querySelectorAll('[data-page]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.page)));
+  $('vendor-status').addEventListener('change',loadVendors);
+  $('vendor-search').addEventListener('input',renderVendors);
+  $('refresh-vendors').addEventListener('click',loadVendors);
+  $('order-status').addEventListener('change',loadOrders);
+  $('refresh-orders').addEventListener('click',loadOrders);
+  $('vendor-list').addEventListener('click',event=>{const button=event.target.closest('[data-action]');if(button)vendorAction(button.dataset.id,button.dataset.action);});
+  $('menu-button').addEventListener('click',()=>$('sidebar').classList.toggle('open'));
+  restoreSession();
+})();
