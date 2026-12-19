@@ -7,11 +7,11 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminPage() {
   const token = (await cookies()).get('nexa_session')?.value;
-  if (!token) redirect('/login');
+  if (!token) redirect('/admin/login');
   const response = await fetch(`${getApiBaseUrl()}/api/v1/auth/me`, {
     headers: { Authorization: `Bearer ${token}` }, cache: 'no-store',
   });
-  if (response.status === 401) redirect('/login');
+  if (response.status === 401) redirect('/admin/login');
   if (!response.ok) throw new Error('Unable to verify administrator access.');
   const user = await response.json();
   if (user.role !== 'ADMIN') {

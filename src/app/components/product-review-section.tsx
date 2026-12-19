@@ -69,15 +69,15 @@ export default function ProductReviewSection({ productId }: { productId: string 
       <div><p className="eyebrow">CUSTOMER FEEDBACK</p><h2 id="product-reviews-title">Ratings &amp; reviews</h2></div>
       <div className="product-rating-summary"><strong>{Number(data.averageRating ?? 0).toFixed(1)} <span aria-hidden="true">★</span></strong><small>{data.total ?? 0} {(data.total ?? 0) === 1 ? 'review' : 'reviews'}</small></div>
     </div>
-    <form className="product-review-form" onSubmit={submitReview}>
+    <form className="product-review-form" onSubmit={submitReview}><p className="auth-form-audience">Customer review form</p><p className="form-legend">Your rating is required. The review title and comments are Optional.</p>
       <h3>Share your experience</h3>
-      <label htmlFor="review-rating">Your rating</label>
-      <select id="review-rating" value={rating} onChange={event => setRating(Number(event.target.value))}>
+      <label className="field-required" htmlFor="review-rating">Your rating</label>
+      <select id="review-rating" required value={rating} onChange={event => setRating(Number(event.target.value))}>
         <option value={5}>★★★★★ — Excellent</option><option value={4}>★★★★☆ — Good</option><option value={3}>★★★☆☆ — Average</option><option value={2}>★★☆☆☆ — Poor</option><option value={1}>★☆☆☆☆ — Very poor</option>
       </select>
-      <label htmlFor="review-title">Review title <span>(optional)</span></label>
+      <label className="field-optional" htmlFor="review-title">Review title</label>
       <input id="review-title" value={title} onChange={event => setTitle(event.target.value)} maxLength={120} placeholder="Summarise your experience" />
-      <label htmlFor="review-comment">Your review <span>(optional)</span></label>
+      <label className="field-optional" htmlFor="review-comment">Your review</label>
       <textarea id="review-comment" value={comment} onChange={event => setComment(event.target.value)} maxLength={2000} rows={4} placeholder="What should other shoppers know?" />
       <button className="button" type="submit" disabled={submitting}>{submitting ? 'Submitting…' : 'Submit review'}</button>
       <p className="product-review-hint">You can update your review later. Verified purchase status is assigned automatically from delivered orders.</p>

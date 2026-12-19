@@ -44,19 +44,19 @@ export default function CheckoutPage() {
     <Link href="/cart" className="cart-back-link">← Back to cart</Link>
     <header className="checkout-heading"><p className="eyebrow">ORDER DETAILS</p><h1>{t('deliveryInfo')}</h1><p>Confirm where your order should be delivered.</p></header>
     <div className="checkout-layout">
-      <form className="checkout-form" onSubmit={submit}>
+      <form className="checkout-form" onSubmit={submit}><p className="auth-form-audience">Customer checkout form</p><p className="form-legend">Fields marked with a red * are required. Other fields are Optional.</p>
         <div className="checkout-form-title"><h2>Delivery address</h2><Link href="/account/addresses">Manage saved addresses</Link></div>
-        {savedAddresses.length>0&&<label className="saved-address-select">Use a saved address<select value={selectedAddress} onChange={e=>chooseSaved(e.target.value)}><option value="">Enter a new address</option>{savedAddresses.map(item=><option key={item.id} value={item.id}>{item.label} — {item.addressLine1}, {item.city}{item.isDefault?' (Default)':''}</option>)}</select></label>}
+        {savedAddresses.length>0&&<label className="saved-address-select field-optional">Use a saved address<select value={selectedAddress} onChange={e=>chooseSaved(e.target.value)}><option value="">Enter a new address</option>{savedAddresses.map(item=><option key={item.id} value={item.id}>{item.label} — {item.addressLine1}, {item.city}{item.isDefault?' (Default)':''}</option>)}</select></label>}
         <div className="checkout-fields">
-          <label>Full name<input required maxLength={100} autoComplete="name" value={address.fullName} onChange={e=>update('fullName',e.target.value)} /></label>
-          <label>Phone number<input required maxLength={30} type="tel" autoComplete="tel" value={address.phone} onChange={e=>update('phone',e.target.value)} /></label>
-          <label className="checkout-field-wide">Street address<input required maxLength={200} autoComplete="street-address" value={address.addressLine1} onChange={e=>update('addressLine1',e.target.value)} /></label>
-          <label className="checkout-field-wide">Apartment, suite or landmark<input maxLength={180} value={address.addressLine2} onChange={e=>update('addressLine2',e.target.value)} /></label>
-          <label>City<input required maxLength={100} autoComplete="address-level2" value={address.city} onChange={e=>update('city',e.target.value)} /></label>
-          <label>State<input required maxLength={100} autoComplete="address-level1" value={address.state} onChange={e=>update('state',e.target.value)} /></label>
-          <label>Postal code<input maxLength={20} value={address.postalCode} onChange={e=>update('postalCode',e.target.value)} /></label>
-          <label>Country<input required maxLength={80} autoComplete="country-name" value={address.country} onChange={e=>update('country',e.target.value)} /></label>
-          <label className="checkout-field-wide">Delivery instructions<textarea maxLength={300} value={address.deliveryInstructions} onChange={e=>update('deliveryInstructions',e.target.value)} /></label>
+          <label className="field-required">Full name<input required maxLength={100} autoComplete="name" value={address.fullName} onChange={e=>update('fullName',e.target.value)} /></label>
+          <label className="field-required">Phone number<input required maxLength={30} type="tel" autoComplete="tel" value={address.phone} onChange={e=>update('phone',e.target.value)} /></label>
+          <label className="field-required checkout-field-wide">Street address<input required maxLength={200} autoComplete="street-address" value={address.addressLine1} onChange={e=>update('addressLine1',e.target.value)} /></label>
+          <label className="field-optional checkout-field-wide">Apartment, suite or landmark<input maxLength={180} value={address.addressLine2} onChange={e=>update('addressLine2',e.target.value)} /></label>
+          <label className="field-required">City<input required maxLength={100} autoComplete="address-level2" value={address.city} onChange={e=>update('city',e.target.value)} /></label>
+          <label className="field-required">State<input required maxLength={100} autoComplete="address-level1" value={address.state} onChange={e=>update('state',e.target.value)} /></label>
+          <label className="field-optional">Postal code<input maxLength={20} value={address.postalCode} onChange={e=>update('postalCode',e.target.value)} /></label>
+          <label className="field-required">Country<input required maxLength={80} autoComplete="country-name" value={address.country} onChange={e=>update('country',e.target.value)} /></label>
+          <label className="field-optional checkout-field-wide">Delivery instructions<textarea maxLength={300} value={address.deliveryInstructions} onChange={e=>update('deliveryInstructions',e.target.value)} /></label>
         </div>
         <div className="checkout-notice"><strong>Payment is not collected yet.</strong><span>This step creates your order and seller fulfilment records only. Delivery fees and payment will be added after the relevant services are configured.</span></div>
         {error && <p className="checkout-error" role="alert">{error} {error.includes('sign in') && <Link href="/login">Sign in</Link>}</p>}

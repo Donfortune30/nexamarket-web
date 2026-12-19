@@ -45,21 +45,21 @@ export default function VendorApplicationForm({ email }: Props) {
   }
 
   return <section className="vendor-form-panel">
-    <div className="vendor-form-heading"><h2>Vendor application</h2><p>All fields marked required must be completed.</p></div>
+    <div className="vendor-form-heading"><p className="auth-form-audience">Vendor application form</p><h2>Vendor application</h2><p>Fields marked with a red * are required. Fields marked Optional can be left blank.</p></div>
     <form className="vendor-form" onSubmit={submit}>
-      <label htmlFor="storeName">Store name *</label>
+      <label className="field-required" htmlFor="storeName">Store name</label>
       <input id="storeName" name="storeName" required minLength={2} maxLength={100} placeholder="e.g. Ada's Home Store" />
-      <label htmlFor="businessType">Business type *</label>
+      <label className="field-required" htmlFor="businessType">Business type</label>
       <input id="businessType" name="businessType" required minLength={2} maxLength={60} placeholder="e.g. Fashion, electronics, groceries" />
-      <label htmlFor="description">About your store</label>
+      <label className="field-optional" htmlFor="description">About your store</label>
       <textarea id="description" name="description" rows={3} maxLength={1000} placeholder="What products do you plan to sell?" />
-      <label htmlFor="businessAddress">Business address *</label>
+      <label className="field-required" htmlFor="businessAddress">Business address</label>
       <textarea id="businessAddress" name="businessAddress" rows={3} required minLength={8} maxLength={300} placeholder="Street, area, city and state" />
-      <label htmlFor="contactPhone">Business phone number *</label>
+      <label className="field-required" htmlFor="contactPhone">Business phone number</label>
       <input id="contactPhone" name="contactPhone" type="tel" required minLength={8} maxLength={20} placeholder="+234..." />
-      <label htmlFor="contactEmail">Business email *</label>
+      <label className="field-required" htmlFor="contactEmail">Business email</label>
       <input id="contactEmail" name="contactEmail" type="email" required maxLength={254} defaultValue={email} />
-      <label className="vendor-terms"><input type="checkbox" name="acceptTerms" required /> <span>I confirm these details are accurate and agree to the vendor application terms.</span></label>
+      <label className="vendor-terms field-required"><input type="checkbox" name="acceptTerms" required /> <span>I confirm these details are accurate and agree to the vendor application terms.</span></label>
       {error && <p className="vendor-message vendor-error" role="alert">{error}</p>}
       {success && <p className="vendor-message vendor-success" role="status">{success}</p>}
       <button type="submit" disabled={submitting}>{submitting ? 'Submitting application…' : 'Submit application'}</button>

@@ -179,22 +179,22 @@ export default function VendorProductsManager() {
 
   return <div className="vendor-products-layout">
     <section className="vendor-form-panel">
-      <div className="vendor-form-heading"><h2>Add a product</h2><p>New products start as drafts and are not visible until activated.</p></div>
+      <div className="vendor-form-heading"><p className="auth-form-audience">Vendor product listing form</p><h2>Add a product</h2><p className="form-legend">Fields marked with a red * are required. Other fields are Optional.</p><p>New products start as drafts and are not visible until activated.</p></div>
       <form className="vendor-form" onSubmit={createProduct}>
-        <label htmlFor="product-name">Product name *</label>
+        <label className="field-required" htmlFor="product-name">Product name</label>
         <input id="product-name" name="name" required minLength={2} maxLength={140} placeholder="Product name" />
-        <label htmlFor="product-category">Category</label>
+        <label className="field-optional" htmlFor="product-category">Category</label>
         <select id="product-category" name="categoryId" defaultValue="">
           <option value="">Choose a category</option>
           {categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
-        <label htmlFor="product-description">Description</label>
+        <label className="field-optional" htmlFor="product-description">Description</label>
         <textarea id="product-description" name="description" rows={3} maxLength={4000} placeholder="Describe your product" />
         <div className="vendor-product-fields">
-          <div><label htmlFor="product-price">Price (NGN) *</label><input id="product-price" name="price" type="number" required min="0.01" step="0.01" /></div>
-          <div><label htmlFor="product-stock">Available stock *</label><input id="product-stock" name="stock" type="number" required min="0" step="1" /></div>
+          <div><label className="field-required" htmlFor="product-price">Price (NGN)</label><input id="product-price" name="price" type="number" required min="0.01" step="0.01" /></div>
+          <div><label className="field-required" htmlFor="product-stock">Available stock</label><input id="product-stock" name="stock" type="number" required min="0" step="1" /></div>
         </div>
-        <label htmlFor="product-image">Product image</label>
+        <label className="field-optional" htmlFor="product-image">Product image</label>
         <input id="product-image" name="imageFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif" />
         <p className="muted">JPG, PNG, WebP or AVIF · Maximum 5 MB. Images are uploaded securely to marketplace storage.</p>
         <button type="submit" disabled={saving}>{saving ? 'Saving product…' : 'Save product as draft'}</button>
@@ -224,16 +224,16 @@ export default function VendorProductsManager() {
             {product.status !== 'ARCHIVED' && <button type="button" className="button-danger" onClick={() => archive(product)}>Archive</button>}
           </div>
           {editingProductId === product.id && <form className="vendor-product-edit" onSubmit={event => void saveProductEdits(event, product)}>
-            <label htmlFor={`edit-name-${product.id}`}>Product name</label>
+            <label className="field-required" htmlFor={`edit-name-${product.id}`}>Product name</label>
             <input id={`edit-name-${product.id}`} name="name" required minLength={2} maxLength={140} defaultValue={product.name} />
-            <label htmlFor={`edit-description-${product.id}`}>Description</label>
+            <label className="field-optional" htmlFor={`edit-description-${product.id}`}>Description</label>
             <textarea id={`edit-description-${product.id}`} name="description" rows={3} maxLength={4000} defaultValue={product.description || ''} />
-            <label htmlFor={`edit-category-${product.id}`}>Category</label>
+            <label className="field-optional" htmlFor={`edit-category-${product.id}`}>Category</label>
             <select id={`edit-category-${product.id}`} name="categoryId" defaultValue={product.categoryId || ''}>
               <option value="">Uncategorised</option>
               {categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
-            <label htmlFor={`edit-price-${product.id}`}>Price (NGN)</label>
+            <label className="field-required" htmlFor={`edit-price-${product.id}`}>Price (NGN)</label>
             <input id={`edit-price-${product.id}`} name="price" type="number" required min="0.01" step="0.01" defaultValue={Number(product.price)} />
             <button type="submit" disabled={editSaving}>{editSaving ? 'Saving changes…' : 'Save product changes'}</button>
           </form>}

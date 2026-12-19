@@ -2,15 +2,22 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
-export type MarketLanguage = 'en' | 'ha' | 'yo' | 'ig' | 'fr';
+export type MarketLanguage = 'en' | 'fr' | 'es' | 'pt' | 'de' | 'ar' | 'zh' | 'hi' | 'sw' | 'ha' | 'yo' | 'ig';
 export type MarketCurrency = 'NGN' | 'USD' | 'GBP' | 'EUR' | 'GHS' | 'KES' | 'ZAR' | 'CAD';
 
 const languages: { code: MarketLanguage; label: string; locale: string }[] = [
   { code: 'en', label: 'English', locale: 'en-NG' },
+  { code: 'fr', label: 'Français', locale: 'fr-FR' },
+  { code: 'es', label: 'Español', locale: 'es-ES' },
+  { code: 'pt', label: 'Português', locale: 'pt-PT' },
+  { code: 'de', label: 'Deutsch', locale: 'de-DE' },
+  { code: 'ar', label: 'العربية', locale: 'ar' },
+  { code: 'zh', label: '中文', locale: 'zh-CN' },
+  { code: 'hi', label: 'हिन्दी', locale: 'hi-IN' },
+  { code: 'sw', label: 'Kiswahili', locale: 'sw-KE' },
   { code: 'ha', label: 'Hausa', locale: 'ha-NG' },
   { code: 'yo', label: 'Yorùbá', locale: 'yo-NG' },
   { code: 'ig', label: 'Igbo', locale: 'ig-NG' },
-  { code: 'fr', label: 'Français', locale: 'fr-FR' },
 ];
 const currencies: { code: MarketCurrency; label: string }[] = [
   { code: 'NGN', label: 'NGN — Nigerian naira' },
@@ -23,7 +30,7 @@ const currencies: { code: MarketCurrency; label: string }[] = [
   { code: 'CAD', label: 'CAD — Canadian dollar' },
 ];
 
-const messages: Record<MarketLanguage, Record<string, string>> = {
+const messages: Partial<Record<MarketLanguage, Record<string, string>>> = {
   en: { product: 'product', products: 'products', loadingProducts: 'Loading products…', noProducts: 'No products found', tryAnotherSearch: 'Try another search or category. New stores and products are being added.', previous: 'Previous', next: 'Next', page: 'Page', productImage: 'Product image', searchProductsLabel: 'Search products and stores', shop: 'Shop', stores: 'Stores', cart: 'Cart', wishlist: 'Wishlist', account: 'Account', signIn: 'Sign in', createAccount: 'Create account', preferences: 'Shopping preferences', language: 'Language', currency: 'Currency', ratesUnavailable: 'Live exchange rates are unavailable. Prices are shown in NGN.', searchProducts: 'Search products, brands or stores', search: 'Search', category: 'Category', allCategories: 'All categories', sortBy: 'Sort by', newest: 'Newest', priceLowHigh: 'Price: low to high', priceHighLow: 'Price: high to low', inStock: 'In stock', outOfStock: 'Out of stock', yourCart: 'Your cart', emptyCart: 'Your cart is empty', continueShopping: 'Continue shopping', orderSummary: 'Order summary', subtotal: 'Subtotal', delivery: 'Delivery', estimatedTotal: 'Estimated total', deliveryInfo: 'Delivery information', submitOrder: 'Submit order request' },
   ha: { product: 'kaya', products: 'kaya', loadingProducts: 'Ana loda kaya…', noProducts: 'Ba a sami kaya ba', tryAnotherSearch: 'Gwada wani bincike ko rukuni. Ana ƙara sababbin shaguna da kaya.', previous: 'Na baya', next: 'Na gaba', page: 'Shafi', productImage: 'Hoton kaya', searchProductsLabel: 'Nemo kaya da shaguna', shop: 'Kasuwa', stores: 'Shaguna', cart: 'Kwali', wishlist: 'Abubuwan so', account: 'Asusu', signIn: 'Shiga', createAccount: 'Ƙirƙiri asusu', preferences: 'Zaɓin sayayya', language: 'Harshe', currency: 'Kuɗi', ratesUnavailable: 'Ba a samu farashin musayar kai tsaye ba. Ana nuna farashi a NGN.', searchProducts: 'Nemo kaya, alamu ko shaguna', search: 'Nema', category: 'Rukuni', allCategories: 'Dukkan rukuni', sortBy: 'Tsara ta', newest: 'Sababbi', priceLowHigh: 'Farashi: daga ƙasa zuwa sama', priceHighLow: 'Farashi: daga sama zuwa ƙasa', inStock: 'Akwai kaya', outOfStock: 'Kaya sun ƙare', yourCart: 'Kwalinka', emptyCart: 'Kwalinka babu komai', continueShopping: 'Ci gaba da sayayya', orderSummary: 'Taƙaitaccen oda', subtotal: 'Jimilla', delivery: 'Isarwa', estimatedTotal: 'Jimillar da aka ƙiyasta', deliveryInfo: 'Bayanin isarwa', submitOrder: 'Aika buƙatar oda' },
   yo: { product: 'ọjà', products: 'ọjà', loadingProducts: 'Ń ṣí àwọn ọjà…', noProducts: 'A kò rí ọjà kankan', tryAnotherSearch: 'Gbìyànjú ìwádìí tàbí ẹ̀ka mìíràn. A ń fi àwọn ọjà àti ilé ìtajà tuntun kún un.', previous: 'Ti tẹlẹ', next: 'Itele', page: 'Ojúewé', productImage: 'Àwòrán ọjà', searchProductsLabel: 'Wá ọjà àti ilé ìtajà', shop: 'Ọjà', stores: 'Àwọn ilé ìtajà', cart: 'Kẹ̀kẹ́', wishlist: 'Àwọn ohun tí mo fẹ́', account: 'Àkọọ́lẹ̀', signIn: 'Wọlé', createAccount: 'Ṣẹ̀dá àkọọ́lẹ̀', preferences: 'Àwọn àṣàyàn ríra', language: 'Èdè', currency: 'Owó', ratesUnavailable: 'A kò rí oṣùwọ̀n pàṣípààrọ̀ tuntun. A ń fi iye owó NGN hàn.', searchProducts: 'Wá ọjà, àmì ọjà tàbí ilé ìtajà', search: 'Wá', category: 'Ẹ̀ka', allCategories: 'Gbogbo ẹ̀ka', sortBy: 'To lẹ́sẹẹsẹ', newest: 'Tuntun jù', priceLowHigh: 'Iye: kékeré sí ńlá', priceHighLow: 'Iye: ńlá sí kékeré', inStock: 'Ó wà ní ọjà', outOfStock: 'Ó tán', yourCart: 'Kẹ̀kẹ́ rẹ', emptyCart: 'Kẹ̀kẹ́ rẹ ṣófo', continueShopping: 'Tẹ̀síwájú ríra', orderSummary: 'Àkótán àṣẹ', subtotal: 'Àpapọ̀ kékeré', delivery: 'Ìfiránṣẹ́', estimatedTotal: 'Àpapọ̀ àfojúsùn', deliveryInfo: 'Àlàyé ìfiránṣẹ́', submitOrder: 'Fi ìbéèrè àṣẹ ránṣẹ́' },
@@ -93,7 +100,7 @@ export function MarketplacePreferencesProvider({ children }: { children: React.R
     try { localStorage.setItem('nexa-market-preferences', JSON.stringify({ language, currency })); } catch { /* Preferences remain usable for this session. */ }
     const locale = languages.find(item => item.code === language)?.locale || 'en-NG';
     document.documentElement.lang = language;
-    document.documentElement.dir = 'ltr';
+    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.dataset.marketLanguage = language;
     void locale;
   }, [language, currency, hydrated]);
@@ -115,7 +122,7 @@ export function MarketplacePreferencesProvider({ children }: { children: React.R
     language, currency, ratesReady, rateError,
     setLanguage: setLanguageState,
     setCurrency: setCurrencyState,
-    t: (key: string) => messages[language][key] || messages.en[key] || key,
+    t: (key: string) => messages[language]?.[key] || messages.en?.[key] || key,
     formatMoney: (amount: number | string) => {
       const numeric = Number(amount);
       if (!Number.isFinite(numeric)) return '—';
