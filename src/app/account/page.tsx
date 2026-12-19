@@ -26,7 +26,7 @@ export default async function AccountPage() {
       <h1>Welcome, {user.firstName}</h1>
       <p className="muted">You are signed in as {user.email}.</p>
       <div className="account-status"><span>Account role</span><strong>{user.role}</strong></div>
-      <div className="account-links"><Link href="/orders">Order history</Link><Link href="/account/addresses">Delivery addresses</Link><Link href="/notifications">Notifications</Link><Link href="/wishlist">Saved items</Link></div>
+      <div className="account-links"><Link href="/orders">Order history</Link><Link href="/account/addresses">Delivery addresses</Link><Link href="/notifications">Notifications</Link><Link href="/support">Contact support</Link><Link href="/wishlist">Saved items</Link></div>
       {user.role === 'ADMIN' ? <p className="muted">Administrator access is managed separately from customer shopping.</p> : <section className="account-seller-invite"><div><strong>Have a business to sell from?</strong><p>Apply for a NexaMarket vendor store using this same account. Your customer account and order history remain intact.</p></div><Link href="/vendor">Become a vendor →</Link></section>}
       <p className="muted">Manage your delivery details and keep track of marketplace order updates.</p>
       <Link className="button" href="/products">Continue shopping</Link>
