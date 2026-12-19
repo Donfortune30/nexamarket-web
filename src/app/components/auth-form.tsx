@@ -57,10 +57,9 @@ export default function AuthForm({ mode, audience = 'customer' }: AuthFormProps)
       <input id="password" name="password" type="password" autoComplete={isRegister ? 'new-password' : 'current-password'} required minLength={isRegister ? 10 : 1} />
       {isRegister && <p className="form-hint">Use at least 10 characters with uppercase and lowercase letters, a number and a symbol.</p>}
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="submit" disabled={busy}>{busy ? 'Please wait…' : isRegister ? 'Create customer account' : 'Sign in securely'}</button>
+      <button type="submit" disabled={busy}>{busy ? 'Please wait…' : audience === 'admin' ? 'Sign in to admin workspace' : isRegister ? 'Create customer account' : 'Sign in securely'}</button>
       <p className="form-switch">
-        {isRegister ? 'Already have an account? ' : 'New to NexaMarket? '}
-        <Link href={isRegister ? '/login' : '/register'}>{isRegister ? 'Sign in' : 'Create an account'}</Link>
+        {audience === 'admin' ? <Link href="/login">Return to customer sign in</Link> : <>{isRegister ? 'Already have an account? ' : 'New to NexaMarket? '}<Link href={isRegister ? '/login' : '/register'}>{isRegister ? 'Sign in' : 'Create an account'}</Link></>}
       </p>
     </form>
   );
