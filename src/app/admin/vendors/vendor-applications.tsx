@@ -105,7 +105,6 @@ export default function AdminVendorApplications() {
             <ol>{vendor.statusHistory.map(entry => <li key={entry.id}>
               <div><strong>{entry.fromStatus ?? 'APPLICATION'} → {entry.toStatus}</strong><time>{new Date(entry.createdAt).toLocaleString('en-NG')}</time></div>
               {entry.note && <p>{entry.note}</p>}
-              <small>Recorded by {entry.changedById === vendor.owner.email ? 'account owner' : 'authorised account'}</small>
             </li>)}</ol>
           </details>}
         </article>)}
