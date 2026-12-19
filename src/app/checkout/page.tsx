@@ -15,7 +15,6 @@ export default function CheckoutPage() {
   const { items, ready, count, clear } = useCart();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [idempotencyKey, setIdempotencyKey] = useState('');
   const [savedAddresses,setSavedAddresses]=useState<SavedAddress[]>([]);
   const [selectedAddress,setSelectedAddress]=useState('');
   const [address, setAddress] = useState({
@@ -23,17 +22,29 @@ export default function CheckoutPage() {
   });
   useEffect(()=>{let active=true;fetch('/api/addresses',{cache:'no-store'}).then(async response=>{if(!response.ok)return[];return response.json();}).then((data:SavedAddress[])=>{if(!active||!Array.isArray(data))return;setSavedAddresses(data);const preferred=data.find(item=>item.isDefault)||data[0];if(preferred){setSelectedAddress(preferred.id);setAddress({fullName:preferred.fullName,phone:preferred.phone,addressLine1:preferred.addressLine1,addressLine2:preferred.addressLine2||'',city:preferred.city,state:preferred.state,postalCode:preferred.postalCode||'',country:preferred.country,deliveryInstructions:preferred.deliveryInstructions||''});}}).catch(()=>undefined);return()=>{active=false;};},[]);
   const subtotal = items.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
+  // Keep the same request key across refreshes/retries for an unchanged cart.
+  // The cart fingerprint prevents a previous checkout attempt from being reused
+  // after the customer changes products or quantities.
+  const checkoutFingerprint = JSON.stringify(items.map(line => [line.product.id, line.quantity]).sort(([a], [b]) => String(a).localeCompare(String(b))));
+  const idempotencyStorageKey = `nexamarket_checkout:${checkoutFingerprint}`;
   const stockValid = items.every(line => line.product.stock >= line.quantity && line.product.stock > 0);
   function update(field: keyof typeof address, value: string) { setSelectedAddress('');setAddress(current => ({ ...current, [field]: value })); }
   function chooseSaved(id:string){setSelectedAddress(id);const selected=savedAddresses.find(item=>item.id===id);if(selected)setAddress({fullName:selected.fullName,phone:selected.phone,addressLine1:selected.addressLine1,addressLine2:selected.addressLine2||'',city:selected.city,state:selected.state,postalCode:selected.postalCode||'',country:selected.country,deliveryInstructions:selected.deliveryInstructions||''});else setAddress({fullName:'',phone:'',addressLine1:'',addressLine2:'',city:'',state:'',postalCode:'',country:'Nigeria',deliveryInstructions:''});}
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();setError('');
     if (!stockValid) {setError('One or more products have changed stock availability. Return to your cart and update the quantities.');return;}
-    const requestKey = idempotencyKey || crypto.randomUUID();setIdempotencyKey(requestKey);setBusy(true);
+    let requestKey = '';
+    try { requestKey = window.localStorage.getItem(idempotencyStorageKey) || ''; } catch { /* storage may be unavailable */ }
+    if (!requestKey) {
+      requestKey = crypto.randomUUID();
+      try { window.localStorage.setItem(idempotencyStorageKey, requestKey); } catch { /* continue with an in-memory request key */ }
+    }
+    setBusy(true);
     try {
       const response = await fetch('/api/orders', {method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':requestKey},body:JSON.stringify({shippingAddress:address,...(selectedAddress?{addressId:selectedAddress}:{})})});
       const data = await response.json();
       if (!response.ok) {if(response.status===401)setError('Please sign in before placing your order.');else setError(typeof data.message==='string'?data.message:'We could not place your order. Please review your cart and try again.');return;}
+      try { window.localStorage.removeItem(idempotencyStorageKey); } catch { /* order creation already succeeded */ }
       clear();router.push(`/orders/${encodeURIComponent(data.id)}`);
     } catch {setError('We could not reach the order service. You can retry safely without creating a duplicate order.');}
     finally {setBusy(false);}
