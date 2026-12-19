@@ -34,8 +34,8 @@ export default function CartPage() {
             <span className="cart-line-vendor">Sold by {product.vendorName}</span>
             <strong><MoneyDisplay amount={product.price} /></strong>
             <div className="cart-line-controls">
-              <label htmlFor={`quantity-${product.id}`}>Qty</label>
-              <input id={`quantity-${product.id}`} aria-label={`Quantity for ${product.name}`} type="number" min="1" max={Math.max(1, product.stock)} step="1" value={quantity} disabled={product.stock < 1} onChange={event => setQuantity(product.id, Number(event.target.value))} />
+              <label className="field-required" htmlFor={`quantity-${product.id}`}>Quantity</label>
+              <input id={`quantity-${product.id}`} aria-label={`Quantity for ${product.name}`} type="number" required min="1" max={Math.max(1, product.stock)} step="1" value={quantity} disabled={product.stock < 1} onChange={event => setQuantity(product.id, Number(event.target.value))} />
               <button type="button" onClick={() => remove(product.id)}>Remove</button>
             </div>
             {product.stock < 1 ? <p className="cart-stock-warning">This product is currently out of stock. Remove it before checkout.</p> : quantity > product.stock ? <p className="cart-stock-warning">Only {product.stock} currently available. Update quantity before checkout.</p> : null}

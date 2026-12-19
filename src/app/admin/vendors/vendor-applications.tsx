@@ -72,7 +72,7 @@ export default function AdminVendorApplications() {
     <div className="admin-workspace-heading"><div><h2>Seller review queue</h2><p>Verify business details before activating vendor access.</p></div><span>{filtered.length} shown</span></div>
     <div className="admin-filters">
       <label>Application status<select value={status} onChange={e => setStatus(e.target.value)}><option value="PENDING">Pending review</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="SUSPENDED">Suspended</option></select></label>
-      <label className="admin-search">Search<input value={search} onChange={e => setSearch(e.target.value)} placeholder="Store, owner or email" /></label>
+      <label className="admin-search field-optional">Search<input value={search} onChange={e => setSearch(e.target.value)} placeholder="Store, owner or email" /></label>
     </div>
     {error && <p className="admin-alert admin-alert-error" role="alert">{error}</p>}
     {message && <p className="admin-alert admin-alert-success" role="status">{message}</p>}

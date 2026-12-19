@@ -47,7 +47,7 @@ export default function StoreDirectory() {
 
   return <section className="store-directory">
     <form className="catalog-search" onSubmit={search}>
-      <label className="sr-only field-optional" htmlFor="store-search">Search stores</label>
+      <label className="field-optional" htmlFor="store-search">Search stores</label>
       <input id="store-search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search stores or business types" />
       <button type="submit">Search stores</button>
     </form>
