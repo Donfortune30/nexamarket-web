@@ -10,6 +10,9 @@
   let products = [];
   let productPage = 1;
   let productPages = 1;
+  let supportTickets = [];
+  let supportPage = 1;
+  let supportPages = 1;
   let noticeTimer;
 
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -43,15 +46,16 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','vendors','customers','products','orders'].includes(page)) page='overview';
+    if(!['overview','vendors','customers','products','orders','support'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='support'?'Support inbox':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='vendors') loadVendors();
     if(page==='customers') {customerPage=1;loadCustomers();}
     if(page==='products') {productPage=1;loadProducts();}
     if(page==='orders') loadOrders();
+    if(page==='support') {supportPage=1;loadSupport();}
   }
   async function login(event) {
     event.preventDefault(); $('login-error').hidden=true;
@@ -251,6 +255,41 @@
     } catch(error) {showMessage(error.message,true);if(button)button.disabled=false;}
   }
 
+  async function loadSupport() {
+    const list=$('support-list'); list.innerHTML='<div class="loading-state">Loading support tickets…</div>';
+    try {
+      const params=new URLSearchParams({page:String(supportPage),status:$('support-status').value});
+      if($('support-search').value.trim()) params.set('q',$('support-search').value.trim());
+      const data=await api('/support/admin/tickets?'+params.toString());
+      supportTickets=data.items||[]; supportPages=data.pages||1;
+      $('support-page-info').textContent='Page '+(data.page||1)+' of '+supportPages+' · '+(data.total||0)+' tickets';
+      $('support-prev').disabled=supportPage<=1; $('support-next').disabled=supportPage>=supportPages;
+      renderSupport();
+    } catch(error) {list.innerHTML='<div class="empty-state"><strong>Unable to load support tickets</strong>'+escapeHtml(error.message)+'</div>';}
+  }
+  function renderSupport() {
+    if(!supportTickets.length){$('support-list').innerHTML='<div class="empty-state"><strong>No support tickets found</strong>Customer requests will appear here when submitted.</div>';return;}
+    $('support-list').innerHTML=supportTickets.map(ticket=>{
+      const customer=ticket.user||{};
+      const messages=(ticket.messages||[]).map(message=>'<div class="history"><strong>'+escapeHtml(message.senderRole==='ADMIN'?'Support team':'Customer')+'</strong><time>'+escapeHtml(date(message.createdAt))+'</time><p>'+escapeHtml(message.body)+'</p></div>').join('');
+      const closed=ticket.status==='CLOSED';
+      const reply=closed?'<p class="history">This ticket is closed.</p>':'<div class="record-actions"><label>Reply to customer<textarea rows="3" data-support-reply="'+escapeHtml(ticket.id)+'" placeholder="Write a clear, helpful response"></textarea></label><label>Status after reply<select data-support-status="'+escapeHtml(ticket.id)+'"><option value="IN_PROGRESS">In progress</option><option value="OPEN">Open</option><option value="RESOLVED">Resolved</option><option value="CLOSED">Close ticket</option></select></label><div class="action-buttons"><button class="action-button" data-support-action="reply" data-id="'+escapeHtml(ticket.id)+'">Send reply</button></div></div>';
+      return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(ticket.subject)+'</h3><p>'+escapeHtml([customer.firstName,customer.lastName].filter(Boolean).join(' ')||'Marketplace customer')+' · '+escapeHtml(customer.email||'')+' · Updated '+escapeHtml(date(ticket.updatedAt))+'</p></div><span class="status-pill status-'+escapeHtml(ticket.status.toLowerCase())+'">'+escapeHtml(ticket.status.replace('_',' '))+'</span></div><div class="ticket-thread">'+messages+'</div>'+reply+'</article>';
+    }).join('');
+  }
+  async function sendSupportReply(id) {
+    const button=document.querySelector('[data-support-action][data-id="'+CSS.escape(id)+'"]');
+    const message=document.querySelector('[data-support-reply="'+CSS.escape(id)+'"]')?.value.trim();
+    const status=$('[data-support-status="'+CSS.escape(id)+'"]')?.value;
+    if(!message){showMessage('Enter a reply before sending.',true);return;}
+    if(button)button.disabled=true;
+    try {
+      await api('/support/admin/tickets/'+encodeURIComponent(id)+'/reply',{method:'POST',body:JSON.stringify({message,status})});
+      showMessage('Reply sent and customer notified.');
+      await loadSupport();
+    } catch(error){showMessage(error.message,true);if(button)button.disabled=false;}
+  }
+
   $('login-form').addEventListener('submit',login);
   $('setup-form').addEventListener('submit',bootstrapAdmin);
   $('toggle-setup').addEventListener('click',()=>{$('setup-form').hidden=!$('setup-form').hidden;$('setup-success').hidden=true;$('setup-error').hidden=true;});
@@ -272,6 +311,12 @@
   $('vendor-status').addEventListener('change',loadVendors);
   $('vendor-search').addEventListener('input',renderVendors);
   $('refresh-vendors').addEventListener('click',loadVendors);
+  $('support-status').addEventListener('change',()=>{supportPage=1;loadSupport();});
+  $('support-search').addEventListener('input',()=>{supportPage=1;loadSupport();});
+  $('refresh-support').addEventListener('click',loadSupport);
+  $('support-prev').addEventListener('click',()=>{if(supportPage>1){supportPage--;loadSupport();}});
+  $('support-next').addEventListener('click',()=>{if(supportPage<supportPages){supportPage++;loadSupport();}});
+  $('support-list').addEventListener('click',event=>{const button=event.target.closest('[data-support-action]');if(button)sendSupportReply(button.dataset.id);});
   $('order-status').addEventListener('change',loadOrders);
   $('refresh-orders').addEventListener('click',loadOrders);
   $('vendor-list').addEventListener('click',event=>{const button=event.target.closest('[data-action]');if(button)vendorAction(button.dataset.id,button.dataset.action);});
