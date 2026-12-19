@@ -4,7 +4,6 @@ import { getApiBaseUrl } from '../../../../lib/api-url';
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
-
   try {
     const payload = await request.json();
     const upstream = await fetch(`${getApiBaseUrl()}/api/v1/auth/login`, {
@@ -14,7 +13,17 @@ export async function POST(request: NextRequest) {
       cache: 'no-store',
     });
     const data = await upstream.json();
-    if (!upstream.ok) return NextResponse.json({ message: data.message || 'Email or password is incorrect.' }, { status: upstream.status });
+    if (!upstream.ok) {
+      return NextResponse.json({ message: data.message || 'Email or password is incorrect.' }, { status: upstream.status });
+    }
+
+    // Administrator authentication belongs exclusively to the separately deployed Admin Console.
+    if (data.user?.role === 'ADMIN') {
+      return NextResponse.json(
+        { message: 'Administrator accounts must sign in through the separate NexaMarket Admin Console.' },
+        { status: 403 },
+      );
+    }
 
     const response = NextResponse.json({ user: data.user }, { status: 200 });
     response.cookies.set('nexa_session', data.accessToken, {
@@ -29,4 +38,3 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: 'Unable to reach the authentication service.' }, { status: 502 });
   }
 }
-
