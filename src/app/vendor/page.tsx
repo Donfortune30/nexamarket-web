@@ -48,6 +48,14 @@ export default async function VendorPage() {
     SUSPENDED: { title: 'Seller account suspended', description: vendor.reviewNote || 'Your seller account is currently suspended. Contact marketplace support for assistance.' },
   };
   const status = statusCopy[vendor.status] ?? statusCopy.PENDING;
+  let dashboard: { products: { total: number; active: number; lowStock: number; outOfStock: number }; orders: { PENDING: number; PROCESSING: number; SHIPPED: number; DELIVERED: number; CANCELLED: number }; paidOrders: number; grossPaidOrderValue: number; currency: string; revenueNote: string } | null = null;
+  if (vendor.status === 'APPROVED') {
+    try {
+      const response = await fetch(`${baseUrl}/api/v1/vendors/dashboard`, { headers, cache: 'no-store' });
+      if (response.ok) dashboard = await response.json();
+    } catch { /* Keep seller tools available if metrics are temporarily unavailable. */ }
+  }
+  const formatMoney = (amount: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: dashboard?.currency || 'NGN', maximumFractionDigits: 2 }).format(amount);
 
   return <main className="vendor-page">
     <header className="vendor-header"><Link className="brand" href="/">NEXA<span>MARKET</span></Link><Link href="/account">My account</Link></header>
@@ -60,7 +68,19 @@ export default async function VendorPage() {
         <div><span>Store name</span><strong>{vendor.name}</strong></div>
         <div><span>Application submitted</span><strong>{new Date(vendor.createdAt).toLocaleDateString('en-NG')}</strong></div>
       </div>
-      {vendor.status === 'APPROVED' && <div className="vendor-workspace-links"><Link className="button" href="/vendor/products">Manage products & inventory</Link><Link className="button" href="/vendor/orders">View customer orders</Link></div>}
+      {vendor.status === 'APPROVED' && <>
+        {dashboard ? <section className="vendor-operations-dashboard" aria-label="Store operations overview">
+          <h2>Store operations</h2>
+          <div className="vendor-operations-grid">
+            <article><span>Total products</span><strong>{dashboard.products.total}</strong><small>{dashboard.products.active} active listings</small></article>
+            <article><span>Stock attention</span><strong>{dashboard.products.lowStock + dashboard.products.outOfStock}</strong><small>{dashboard.products.lowStock} low · {dashboard.products.outOfStock} out of stock</small></article>
+            <article><span>Open fulfilment</span><strong>{dashboard.orders.PENDING + dashboard.orders.PROCESSING + dashboard.orders.SHIPPED}</strong><small>{dashboard.orders.PENDING} pending · {dashboard.orders.PROCESSING} processing · {dashboard.orders.SHIPPED} shipped</small></article>
+            <article><span>Delivered orders</span><strong>{dashboard.orders.DELIVERED}</strong><small>{dashboard.paidOrders} orders with confirmed payment</small></article>
+            <article className="vendor-operations-revenue"><span>Gross paid order value</span><strong>{formatMoney(dashboard.grossPaidOrderValue)}</strong><small>{dashboard.revenueNote}</small></article>
+          </div>
+        </section> : <p className="muted" role="status">Store tools are available. Operations metrics are temporarily unavailable.</p>}
+        <div className="vendor-workspace-links"><Link className="button" href="/vendor/products">Manage products & inventory</Link><Link className="button" href="/vendor/orders">View customer orders</Link></div>
+      </>}
       <Link className="button" href="/">Return to marketplace</Link>
     </section>
   </main>;
