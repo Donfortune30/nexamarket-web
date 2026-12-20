@@ -37,16 +37,40 @@ export default function ProductCatalog() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/categories').then(r => r.json()).then(data => {
+    const params = new URLSearchParams(window.location.search);
+    const initialQuery = params.get('q') || '';
+    const initialCategory = params.get('category') || '';
+    const requestedSort = params.get('sort') || 'newest';
+    const initialSort = ['newest', 'price_asc', 'price_desc'].includes(requestedSort) ? requestedSort : 'newest';
+    const requestedPage = Number.parseInt(params.get('page') || '1', 10);
+    const initialPage = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, 10000) : 1;
+    setQuery(initialQuery);
+    setSubmittedQuery(initialQuery);
+    setSort(initialSort);
+    setPage(initialPage);
+    fetch('/api/categories').then(r => {
+      if (!r.ok) throw new Error('Unable to load categories.');
+      return r.json();
+    }).then(data => {
       if (!active || !Array.isArray(data)) return;
       setCategories(data);
-      const requestedCategory = new URLSearchParams(window.location.search).get('category') || '';
-      if (requestedCategory && data.some((item: Category) => item.slug === requestedCategory)) {
-        setCategory(requestedCategory);
+      if (initialCategory && data.some((item: Category) => item.slug === initialCategory)) {
+        setCategory(initialCategory);
       }
     }).catch(() => { if (active) setCategories([]); });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (submittedQuery) params.set('q', submittedQuery);
+    if (category) params.set('category', category);
+    if (sort !== 'newest') params.set('sort', sort);
+    if (page > 1) params.set('page', String(page));
+    const queryString = params.toString();
+    const nextUrl = queryString ? `/products?${queryString}` : '/products';
+    window.history.replaceState(window.history.state, '', nextUrl);
+  }, [submittedQuery, category, sort, page]);
 
   useEffect(() => {
     const controller = new AbortController();
