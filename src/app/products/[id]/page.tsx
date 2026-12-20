@@ -62,10 +62,10 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
       description: product.description || undefined,
       image: product.images?.length ? product.images : undefined,
       sku: product.id,
-      brand: product.vendor?.name ? { '@type': 'Brand', name: product.vendor.name } : undefined,
       category: product.category?.name || undefined,
       offers: {
         '@type': 'Offer',
+        seller: product.vendor?.name ? { '@type': 'Organization', name: product.vendor.name } : undefined,
         priceCurrency: product.currency || 'NGN',
         price: Number(product.price).toFixed(2),
         availability: product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
