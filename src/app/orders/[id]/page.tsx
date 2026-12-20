@@ -6,7 +6,7 @@ import { useParams } from 'next/navigation';
 
 type OrderItem = { id: string; quantity: number; unitPrice: string | number; lineTotal: string | number; product: { name: string; images: string[] }; vendor: { name: string } };
 type VendorGroup = { id: string; status: string; subtotal: string | number; vendor: { name: string }; items: Array<{ id: string; quantity: number; product: { name: string } }> };
-type OrderData = { id: string; orderNumber: string; status: string; subtotal: string | number; deliveryFee: string | number; total: string | number; createdAt: string; shippingAddress: Record<string, string>; items: OrderItem[]; vendorOrders: VendorGroup[]; payment?: { status: string } | null };
+type OrderData = { id: string; orderNumber: string; status: string; subtotal: string | number; deliveryFee: string | number; total: string | number; createdAt: string; shippingAddress: Record<string, string>; items: OrderItem[]; vendorOrders: VendorGroup[]; payment?: { status: string; provider?: string; providerRef?: string | null } | null };
 const money = (value: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(value);
 const stages = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED'];
 const stageLabels = ['Order received', 'Being prepared', 'Shipped', 'Delivered'];
@@ -39,6 +39,7 @@ export default function OrderDetailPage() {
   const [cancelling, setCancelling] = useState(false);
   const [actionMessage, setActionMessage] = useState('');
   const [actionError, setActionError] = useState('');
+  const [startingPayment, setStartingPayment] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -54,6 +55,21 @@ export default function OrderDetailPage() {
   }, [params.id]);
 
   if (loading) return <main className="orders-page"><p role="status">Loading order…</p></main>;
+  async function startPayment() {
+    if (!order) return;
+    setStartingPayment(true);
+    setActionError('');
+    try {
+      const response = await fetch('/api/payments/orders/' + encodeURIComponent(order.id) + '/initialize', { method: 'POST' });
+      const data = await response.json();
+      if (!response.ok || !data.authorizationUrl) throw new Error(data.message || 'Unable to start Paystack checkout.');
+      window.location.assign(data.authorizationUrl);
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Unable to start payment.');
+      setStartingPayment(false);
+    }
+  }
+
   async function cancelOrder() {
     if (!order) return;
     setCancelling(true);
@@ -84,6 +100,8 @@ export default function OrderDetailPage() {
       <p>Placed {new Date(order.createdAt).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}</p>
       <span className="order-status">{delivered ? 'Delivered' : pretty(order.status)}</span>
     </header>
+
+    {order.payment?.status === 'SUCCESS' || order.status === 'PAID' ? <section className="order-cancel-panel"><strong>Payment confirmed</strong><p>Your Paystack payment has been verified. Sellers can now access the order for fulfilment.</p></section> : <section className="order-cancel-panel"><div><strong>{order.payment?.status === 'PENDING' ? 'Payment awaiting confirmation' : 'Complete your payment'}</strong><p>Pay securely with Paystack. Your order will only be marked paid after the payment is independently verified.</p></div><button type="button" className="checkout-submit" disabled={startingPayment} onClick={startPayment}>{startingPayment ? 'Connecting to Paystack…' : 'Pay securely with Paystack'}</button>{actionError && <p className="order-cancel-error" role="alert">{actionError}</p>}</section>}
 
     {order.status === 'PENDING' && !order.payment && <section className="order-cancel-panel">
       <div><strong>Changed your mind?</strong><p>This order has not been paid for or started by the sellers. You can cancel it here.</p></div>
@@ -124,9 +142,9 @@ export default function OrderDetailPage() {
         {order.shippingAddress.deliveryInstructions && <p><strong>Delivery instructions:</strong> {order.shippingAddress.deliveryInstructions}</p>}
         <h2>Order summary</h2>
         <div className="order-total-row"><span>Items subtotal</span><strong>{money(Number(order.subtotal))}</strong></div>
-        <div className="order-total-row"><span>Delivery fee</span><span>Not calculated</span></div>
+        <div className="order-total-row"><span>Delivery fee</span><strong>{money(Number(order.deliveryFee))}</strong></div>
         <div className="order-total-row"><strong>Current order total</strong><strong>{money(Number(order.total))}</strong></div>
-        <p className="order-payment-note">This is an order request, not a completed payment. No payment has been collected and delivery fees have not been calculated. Payment and delivery confirmation will appear here only when those services are connected and verified.</p>
+        <p className="order-payment-note">{order.payment?.status === 'SUCCESS' ? 'Paystack has verified this payment.' : 'Payment remains pending until Paystack confirms the transaction. Do not share your card details outside Paystack checkout.'}</p>
       </aside>
     </div>
     <p style={{ margin: '18px 0 0', color: '#718096', fontSize: 11, lineHeight: 1.6 }}>Order status is updated by the seller handling each part of your purchase. If an update looks incorrect, contact marketplace support before making another order.</p>
