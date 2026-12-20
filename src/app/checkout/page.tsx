@@ -28,14 +28,19 @@ export default function CheckoutPage() {
   // Keep the same request key across refreshes/retries for an unchanged cart.
   // The cart fingerprint prevents a previous checkout attempt from being reused
   // after the customer changes products or quantities.
-  const checkoutFingerprint = JSON.stringify({paymentMethod,items:items.map(line => [line.product.id, line.quantity]).sort(([a], [b]) => String(a).localeCompare(String(b)))});
-  const idempotencyStorageKey = `nexamarket_checkout:${checkoutFingerprint}`;
+  const checkoutFingerprint = JSON.stringify({paymentMethod,address,items:items.map(line => [line.product.id, line.quantity]).sort(([a], [b]) => String(a).localeCompare(String(b)))});
   const stockValid = items.every(line => line.product.stock >= line.quantity && line.product.stock > 0);
   function update(field: keyof typeof address, value: string) { setSelectedAddress('');setAddress(current => ({ ...current, [field]: value })); }
   function chooseSaved(id:string){setSelectedAddress(id);const selected=savedAddresses.find(item=>item.id===id);if(selected)setAddress({fullName:selected.fullName,phone:selected.phone,addressLine1:selected.addressLine1,addressLine2:selected.addressLine2||'',city:selected.city,state:selected.state,postalCode:selected.postalCode||'',country:selected.country,deliveryInstructions:selected.deliveryInstructions||''});else setAddress({fullName:'',phone:'',addressLine1:'',addressLine2:'',city:'',state:'',postalCode:'',country:'Nigeria',deliveryInstructions:''});}
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();setError('');
     if (!stockValid) {setError('One or more products have changed stock availability. Return to your cart and update the quantities.');return;}
+    // Hash the complete checkout intent so address changes cannot reuse an old
+    // order key, while raw delivery PII is never written to browser storage.
+    const fingerprintBytes = new TextEncoder().encode(checkoutFingerprint);
+    const digest = await crypto.subtle.digest('SHA-256', fingerprintBytes);
+    const fingerprintHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    const idempotencyStorageKey = `nexamarket_checkout:${fingerprintHash}`;
     let requestKey = '';
     try { requestKey = window.localStorage.getItem(idempotencyStorageKey) || ''; } catch { /* storage may be unavailable */ }
     if (!requestKey) {
