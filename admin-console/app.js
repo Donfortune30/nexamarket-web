@@ -32,6 +32,7 @@
   let noticeTimer;
   let storeSettings = null;
   let manualPayments = [];
+  let pendingManualConfirmId = null;
   let shippingRates = [];
   let editingShippingRateId = null;
 
@@ -598,13 +599,14 @@
         const name=[customer.firstName,customer.lastName].filter(Boolean).join(' ')||'Customer';
         const bank=payment.provider==='BANK_TRANSFER';
         const details=bank?'<div class="detail-grid"><div><span>Transfer reference</span><strong>'+escapeHtml(payment.transferReference||'Not submitted')+'</strong></div><div><span>Verification state</span><strong>Awaiting independent bank confirmation</strong></div></div>':'<div class="detail-grid"><div><span>Cash collection</span><strong>Awaiting delivery and admin confirmation</strong></div><div><span>Verification rule</span><strong>All seller groups must be marked delivered</strong></div></div>';
-        const canConfirm=bank?Boolean(payment.transferReference):false;
-        return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(order.orderNumber||'Order')+'</h3><p>'+escapeHtml(name)+' · '+escapeHtml(customer.email||'')+' · '+escapeHtml(date(payment.createdAt))+'</p></div><span class="status-pill status-pending">'+escapeHtml(payment.provider)+'</span></div><div class="order-total"><span>Order amount</span><strong>'+money(payment.amount)+'</strong></div>'+details+'<div class="action-buttons"><button class="primary-button" type="button" data-manual-payment-confirm="'+escapeHtml(payment.id)+'" '+(canConfirm?'':'disabled')+'>'+ (bank?'Confirm bank transfer received':'Confirm cash collected') +'</button></div></article>';
+        const canConfirm=bank?Boolean(payment.transferReference):Boolean(order.vendorOrders?.length)&&order.vendorOrders.every(group=>group.status==='DELIVERED');
+        return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(order.orderNumber||'Order')+'</h3><p>'+escapeHtml(name)+' · '+escapeHtml(customer.email||'')+' · '+escapeHtml(date(payment.createdAt))+'</p></div><span class="status-pill status-pending">'+escapeHtml(payment.provider)+'</span></div><div class="order-total"><span>Order amount</span><strong>'+money(payment.amount)+'</strong></div>'+details+'<div class="action-buttons"><button class="primary-button" type="button" data-manual-payment-confirm="'+escapeHtml(payment.id)+'" '+(canConfirm?'':'disabled')+'>'+ (pendingManualConfirmId===payment.id?'Click again to confirm receipt':bank?'Review & confirm bank transfer':'Review & confirm cash collected') +'</button></div></article>';
       }).join('');
     } catch(error){list.innerHTML='<div class="empty-state"><strong>Unable to load manual payments</strong>'+escapeHtml(error.message)+'</div>';}
   }
   async function confirmManualPayment(id) {
-    if(!window.confirm('Confirm that the funds have actually been received for this order? This marks the payment as successful.'))return;
+    if(pendingManualConfirmId!==id){pendingManualConfirmId=id;loadManualPayments();showMessage('Review the order and click the confirmation button once more only after verifying receipt.');return;}
+    pendingManualConfirmId=null;
     try { await api('/payments/admin/manual/'+encodeURIComponent(id)+'/confirm',{method:'POST'}); showMessage('Payment confirmation saved.'); loadManualPayments(); }
     catch(error){showMessage(error.message,true);}
   }
