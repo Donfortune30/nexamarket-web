@@ -169,7 +169,8 @@
       if(v.status==='APPROVED') actions='<div class="record-actions"><label>Suspension reason<textarea rows="2" data-note="'+escapeHtml(v.id)+'" placeholder="Explain why seller access should be paused"></textarea></label><div class="action-buttons"><button class="action-button danger" data-action="suspend" data-id="'+escapeHtml(v.id)+'">Suspend vendor</button></div></div>';
       if(v.status==='SUSPENDED') actions='<div class="record-actions"><label>Reinstatement note<textarea rows="2" data-note="'+escapeHtml(v.id)+'" placeholder="Add a note about restoring seller access"></textarea></label><div class="action-buttons"><button class="action-button" data-action="reinstate" data-id="'+escapeHtml(v.id)+'">Reinstate vendor</button></div></div>';
       const history=(v.statusHistory||[]).map(h=>'<li><strong>'+escapeHtml(h.fromStatus||'APPLICATION')+' → '+escapeHtml(h.toStatus)+'</strong><time>'+escapeHtml(date(h.createdAt))+'</time>'+(h.note?'<p>'+escapeHtml(h.note)+'</p>':'')+'</li>').join('');
-      return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(v.name)+'</h3><p>'+escapeHtml(v.businessType)+' · Submitted '+escapeHtml(date(v.createdAt))+'</p></div><span class="status-pill '+statusClass(v.status)+'">'+escapeHtml(v.status)+'</span></div><div class="detail-grid">'+details.map(([label,value])=>'<div><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value||'—')+'</strong></div>').join('')+'</div>'+actions+(v.reviewNote?'<p class="history"><strong>Latest note:</strong> '+escapeHtml(v.reviewNote)+'</p>':'')+(history?'<details class="history"><summary>Status history ('+(v.statusHistory||[]).length+')</summary><ol>'+history+'</ol></details>':'')+'</article>';
+      const editor='<details class="history"><summary>Edit business profile</summary><form data-vendor-edit-form="'+escapeHtml(v.id)+'"><div class="product-editor-grid"><label>Store name<input name="name" required minlength="2" maxlength="100" value="'+escapeHtml(v.name)+'"></label><label>Business type<input name="businessType" required minlength="2" maxlength="60" value="'+escapeHtml(v.businessType)+'"></label><label>Business email<input name="contactEmail" type="email" required maxlength="254" value="'+escapeHtml(v.contactEmail)+'"></label><label>Business phone<input name="contactPhone" type="tel" required value="'+escapeHtml(v.contactPhone)+'"></label><label class="product-editor-wide">Business address<input name="businessAddress" required minlength="8" maxlength="300" value="'+escapeHtml(v.businessAddress)+'"></label><label class="product-editor-wide">Description<textarea name="description" rows="3" maxlength="1000">'+escapeHtml(v.description||'')+'</textarea></label></div><div class="action-buttons"><button class="action-button" type="submit">Save business profile</button></div></form></details>';
+      return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(v.name)+'</h3><p>'+escapeHtml(v.businessType)+' · Submitted '+escapeHtml(date(v.createdAt))+'</p></div><span class="status-pill '+statusClass(v.status)+'">'+escapeHtml(v.status)+'</span></div><div class="detail-grid">'+details.map(([label,value])=>'<div><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value||'—')+'</strong></div>').join('')+'</div>'+editor+actions+(v.reviewNote?'<p class="history"><strong>Latest note:</strong> '+escapeHtml(v.reviewNote)+'</p>':'')+(history?'<details class="history"><summary>Status history ('+(v.statusHistory||[]).length+')</summary><ol>'+history+'</ol></details>':'')+'</article>';
     }).join('');
   }
   async function vendorAction(id,action) {
@@ -242,9 +243,45 @@
         ? '<div class="record-actions"><label>Reason for suspension<textarea rows="2" data-customer-note="'+escapeHtml(user.id)+'" placeholder="Record the reason for restricting this account"></textarea></label><div class="action-buttons"><button class="action-button danger" data-customer-action="suspend" data-id="'+escapeHtml(user.id)+'">Suspend account</button></div></div>'
         : '<div class="record-actions"><label>Reactivation note<textarea rows="2" data-customer-note="'+escapeHtml(user.id)+'" placeholder="Optional note for the account history"></textarea></label><div class="action-buttons"><button class="action-button" data-customer-action="activate" data-id="'+escapeHtml(user.id)+'">Reactivate account</button></div></div>';
       const history=(user.statusHistory||[]).map(item=>'<li><strong>'+(item.toActive?'Reactivated':'Suspended')+'</strong><time>'+escapeHtml(date(item.createdAt))+'</time>'+(item.note?'<p>'+escapeHtml(item.note)+'</p>':'')+'</li>').join('');
-      return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(name||'Marketplace customer')+'</h3><p>Account ID · '+escapeHtml(user.id)+'</p></div><span class="status-pill '+(user.isActive?'status-approved':'status-suspended')+'">'+(user.isActive?'ACTIVE':'SUSPENDED')+'</span></div><div class="detail-grid">'+details.map(([label,value])=>'<div><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value??'—')+'</strong></div>').join('')+'</div>'+vendor+action+(history?'<details class="history"><summary>Account status history ('+user.statusHistory.length+')</summary><ol>'+history+'</ol></details>':'<p class="history">No account status changes recorded.</p>')+'</article>';
+      const editor='<details class="history"><summary>Edit customer profile</summary><form data-customer-edit-form="'+escapeHtml(user.id)+'"><div class="product-editor-grid"><label>First name<input name="firstName" required minlength="1" maxlength="80" value="'+escapeHtml(user.firstName)+'"></label><label>Last name<input name="lastName" required minlength="1" maxlength="80" value="'+escapeHtml(user.lastName)+'"></label><label class="product-editor-wide">Phone number<input name="phone" type="tel" value="'+escapeHtml(user.phone||'')+'" placeholder="+234…"></label></div><div class="action-buttons"><button class="action-button" type="submit">Save customer profile</button></div></form></details>';
+      return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(name||'Marketplace customer')+'</h3><p>Account ID · '+escapeHtml(user.id)+'</p></div><span class="status-pill '+(user.isActive?'status-approved':'status-suspended')+'">'+(user.isActive?'ACTIVE':'SUSPENDED')+'</span></div><div class="detail-grid">'+details.map(([label,value])=>'<div><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value??'—')+'</strong></div>').join('')+'</div>'+vendor+editor+action+(history?'<details class="history"><summary>Account status history ('+user.statusHistory.length+')</summary><ol>'+history+'</ol></details>':'<p class="history">No account status changes recorded.</p>')+'</article>';
     }).join('');
   }
+
+  async function saveCustomerProfile(event) {
+    event.preventDefault();
+    const form=event.target.closest('[data-customer-edit-form]'); if(!form)return;
+    const id=form.dataset.customerEditForm;
+    const button=form.querySelector('button[type="submit"]'); button.disabled=true;
+    try {
+      const payload={
+        firstName:form.querySelector('[name="firstName"]').value.trim(),
+        lastName:form.querySelector('[name="lastName"]').value.trim(),
+        phone:form.querySelector('[name="phone"]').value.trim()||null
+      };
+      await api('/users/admin/customers/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify(payload)});
+      showMessage('Customer profile updated.'); await loadCustomers();
+    } catch(error) {showMessage(error.message,true);button.disabled=false;}
+  }
+  async function saveVendorProfile(event) {
+    event.preventDefault();
+    const form=event.target.closest('[data-vendor-edit-form]'); if(!form)return;
+    const id=form.dataset.vendorEditForm;
+    const button=form.querySelector('button[type="submit"]'); button.disabled=true;
+    try {
+      const payload={
+        name:form.querySelector('[name="name"]').value.trim(),
+        businessType:form.querySelector('[name="businessType"]').value.trim(),
+        contactEmail:form.querySelector('[name="contactEmail"]').value.trim(),
+        contactPhone:form.querySelector('[name="contactPhone"]').value.trim(),
+        businessAddress:form.querySelector('[name="businessAddress"]').value.trim(),
+        description:form.querySelector('[name="description"]').value.trim()||null
+      };
+      await api('/vendors/admin/'+encodeURIComponent(id)+'/profile',{method:'PATCH',body:JSON.stringify(payload)});
+      showMessage('Vendor business profile updated.'); await loadVendors();
+    } catch(error) {showMessage(error.message,true);button.disabled=false;}
+  }
+
   async function customerAction(id,action) {
     const user=customers.find(item=>item.id===id); if(!user)return;
     const note=document.querySelector('[data-customer-note="'+CSS.escape(id)+'"]')?.value.trim();
@@ -595,6 +632,7 @@
   $('customer-prev').addEventListener('click',()=>{if(customerPage>1){customerPage--;loadCustomers();}});
   $('customer-next').addEventListener('click',()=>{if(customerPage<customerPages){customerPage++;loadCustomers();}});
   $('customer-list').addEventListener('click',event=>{const button=event.target.closest('[data-customer-action]');if(button)customerAction(button.dataset.id,button.dataset.customerAction);});
+  $('customer-list').addEventListener('submit',saveCustomerProfile);
   $('vendor-status').addEventListener('change',loadVendors);
   $('vendor-search').addEventListener('input',renderVendors);
   $('refresh-vendors').addEventListener('click',loadVendors);
@@ -620,6 +658,7 @@
   $('order-prev').addEventListener('click',()=>{if(orderPage>1){orderPage--;loadOrders();}});
   $('order-next').addEventListener('click',()=>{if(orderPage<orderPages){orderPage++;loadOrders();}});
   $('vendor-list').addEventListener('click',event=>{const button=event.target.closest('[data-action]');if(button)vendorAction(button.dataset.id,button.dataset.action);});
+  $('vendor-list').addEventListener('submit',saveVendorProfile);
   $('menu-button').addEventListener('click',()=>$('sidebar').classList.toggle('open'));
   restoreSession();
 })();
