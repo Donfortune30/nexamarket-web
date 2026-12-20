@@ -13,6 +13,10 @@
   let supportTickets = [];
   let supportPage = 1;
   let supportPages = 1;
+  let newsletterSubscriptions = [];
+  let newsletterPage = 1;
+  let newsletterPages = 1;
+  let newsletterSearchTimer;
   let orders = [];
   let orderPage = 1;
   let orderPages = 1;
@@ -51,16 +55,17 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','vendors','customers','products','orders','support'].includes(page)) page='overview';
+    if(!['overview','vendors','customers','products','orders','support','newsletter'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='support'?'Support inbox':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='orders'?'Order oversight':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='vendors') loadVendors();
     if(page==='customers') {customerPage=1;loadCustomers();}
     if(page==='products') {productPage=1;loadProducts();}
     if(page==='orders') {orderPage=1;loadOrders();}
     if(page==='support') {supportPage=1;loadSupport();}
+    if(page==='newsletter') {newsletterPage=1;loadNewsletter();}
   }
   async function login(event) {
     event.preventDefault(); $('login-error').hidden=true;
@@ -316,6 +321,51 @@
     } catch(error){showMessage(error.message,true);if(button)button.disabled=false;}
   }
 
+
+  async function loadNewsletter() {
+    const list=$('newsletter-list'); list.innerHTML='<div class="loading-state">Loading newsletter subscriptions…</div>';
+    try {
+      const params=new URLSearchParams({page:String(newsletterPage),limit:'25'});
+      if($('newsletter-status').value) params.set('status',$('newsletter-status').value);
+      if($('newsletter-search').value.trim()) params.set('q',$('newsletter-search').value.trim());
+      const data=await api('/newsletter/admin/subscriptions?'+params.toString());
+      newsletterSubscriptions=data.items||[]; newsletterPages=data.pages||1;
+      $('newsletter-page-info').textContent='Page '+(data.page||1)+' of '+newsletterPages+' · '+(data.total||0)+' subscribers';
+      $('newsletter-prev').disabled=newsletterPage<=1; $('newsletter-next').disabled=newsletterPage>=newsletterPages;
+      renderNewsletter();
+    } catch(error) {list.innerHTML='<div class="empty-state"><strong>Unable to load newsletter subscriptions</strong>'+escapeHtml(error.message)+'</div>';}
+  }
+  function renderNewsletter() {
+    if(!newsletterSubscriptions.length){$('newsletter-list').innerHTML='<div class="empty-state"><strong>No newsletter subscriptions found</strong>New consent-based signups from the marketplace will appear here.</div>';return;}
+    $('newsletter-list').innerHTML=newsletterSubscriptions.map(item=>{
+      const history=(item.events||[]).map(event=>'<li><strong>'+escapeHtml(event.action)+'</strong><time>'+escapeHtml(date(event.createdAt))+'</time>'+(event.note?'<p>'+escapeHtml(event.note)+'</p>':'')+'</li>').join('');
+      const statusOptions=['SUBSCRIBED','UNSUBSCRIBED'].map(status=>'<option value="'+status+'" '+(item.status===status?'selected':'')+'>'+status+'</option>').join('');
+      return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(item.email)+'</h3><p>'+escapeHtml(item.firstName||'Subscriber')+' · Added '+escapeHtml(date(item.createdAt))+'</p></div><span class="status-pill '+statusClass(item.status)+'">'+escapeHtml(item.status)+'</span></div><div class="detail-grid"><div><span>Signup source</span><strong>'+escapeHtml(item.source||'website')+'</strong></div><div><span>Consent recorded</span><strong>'+escapeHtml(date(item.consentAt))+'</strong></div><div><span>Last subscribed</span><strong>'+escapeHtml(date(item.subscribedAt))+'</strong></div><div><span>Unsubscribed</span><strong>'+escapeHtml(date(item.unsubscribedAt))+'</strong></div></div><div class="record-actions"><label>Subscription status<select data-newsletter-status="'+escapeHtml(item.id)+'">'+statusOptions+'</select></label><label>Admin note<textarea rows="2" data-newsletter-note="'+escapeHtml(item.id)+'" placeholder="Optional audit note"></textarea></label><div class="action-buttons"><button class="action-button" data-newsletter-action="save" data-id="'+escapeHtml(item.id)+'">Save status</button><button class="action-button danger" data-newsletter-action="delete" data-id="'+escapeHtml(item.id)+'">Delete</button></div></div>'+(history?'<details class="history"><summary>Subscription history ('+(item.events||[]).length+')</summary><ol>'+history+'</ol></details>':'')+'</article>';
+    }).join('');
+  }
+  async function updateNewsletter(id,action) {
+    const item=newsletterSubscriptions.find(entry=>entry.id===id); if(!item)return;
+    const button=document.querySelector('[data-newsletter-action][data-id="'+CSS.escape(id)+'"]'); if(button)button.disabled=true;
+    try {
+      if(action==='delete') {
+        await api('/newsletter/admin/subscriptions/'+encodeURIComponent(id),{method:'DELETE'});
+        showMessage('Newsletter subscription deleted. The audit event is retained.');
+      } else {
+        const status=$('[data-newsletter-status="'+CSS.escape(id)+'"]').value;
+        const note=$('[data-newsletter-note="'+CSS.escape(id)+'"]').value.trim();
+        await api('/newsletter/admin/subscriptions/'+encodeURIComponent(id)+'/status',{method:'PATCH',body:JSON.stringify({status,note:note||undefined})});
+        showMessage('Newsletter subscription updated.');
+      }
+      await loadNewsletter();
+    } catch(error){showMessage(error.message,true);if(button)button.disabled=false;}
+  }
+  function exportNewsletter() {
+    const rows=[['Email','First name','Status','Source','Consent recorded','Subscribed at','Unsubscribed at'],...newsletterSubscriptions.map(item=>[item.email,item.firstName||'',item.status,item.source||'',item.consentAt||'',item.subscribedAt||'',item.unsubscribedAt||''])];
+    const csv=rows.map(row=>row.map(value=>'"'+String(value??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+    const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+    const anchor=document.createElement('a');anchor.href=url;anchor.download='nexamarket-newsletter-page-'+newsletterPage+'.csv';anchor.click();URL.revokeObjectURL(url);
+  }
+
   $('login-form').addEventListener('submit',login);
   $('setup-form').addEventListener('submit',bootstrapAdmin);
   $('toggle-setup').addEventListener('click',()=>{$('setup-form').hidden=!$('setup-form').hidden;$('setup-success').hidden=true;$('setup-error').hidden=true;});
@@ -343,6 +393,13 @@
   $('support-prev').addEventListener('click',()=>{if(supportPage>1){supportPage--;loadSupport();}});
   $('support-next').addEventListener('click',()=>{if(supportPage<supportPages){supportPage++;loadSupport();}});
   $('support-list').addEventListener('click',event=>{const button=event.target.closest('[data-support-action]');if(button)sendSupportReply(button.dataset.id);});
+  $('newsletter-status').addEventListener('change',()=>{newsletterPage=1;loadNewsletter();});
+  $('newsletter-search').addEventListener('input',()=>{clearTimeout(newsletterSearchTimer);newsletterSearchTimer=setTimeout(()=>{newsletterPage=1;loadNewsletter();},350);});
+  $('refresh-newsletter').addEventListener('click',loadNewsletter);
+  $('newsletter-prev').addEventListener('click',()=>{if(newsletterPage>1){newsletterPage--;loadNewsletter();}});
+  $('newsletter-next').addEventListener('click',()=>{if(newsletterPage<newsletterPages){newsletterPage++;loadNewsletter();}});
+  $('newsletter-list').addEventListener('click',event=>{const button=event.target.closest('[data-newsletter-action]');if(button)updateNewsletter(button.dataset.id,button.dataset.newsletterAction);});
+  $('export-newsletter').addEventListener('click',exportNewsletter);
   $('order-status').addEventListener('change',()=>{orderPage=1;loadOrders();});
   $('order-search').addEventListener('input',()=>{
     clearTimeout(orderSearchTimer);
