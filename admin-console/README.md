@@ -18,6 +18,7 @@ The API must allow the console's exact HTTPS origin in its `WEB_ORIGIN` comma-se
 ## Current operational modules
 - Overview: vendor application counts and order count.
 - Vendor governance: review, approve/reject, suspend/reinstate, and status history.
-- Order oversight: read-only order and payment status visibility.
+- Order oversight: read-only order and payment status visibility, with full-refund review initiation for successfully paid orders.
+- Payment operations: manual bank-transfer/COD verification and an audited full-refund queue. Refund completion requires an externally issued refund reference; the console does not initiate money movement.
 
 No payment, payout, refund, or shipping action is simulated by this console.

@@ -71,3 +71,14 @@ body[data-theme="dark"] .account-menu button>span:first-child{background:#1a3554
 #manual-payment-list .record-card{display:grid;gap:13px}
 #manual-payment-list .record-card .detail-grid{margin:0}
 #manual-payment-list .primary-button:disabled{opacity:.45;cursor:not-allowed}
+
+
+/* Refund review workspace */
+.refund-section-heading{margin-top:32px;padding-top:25px;border-top:1px solid var(--line)}
+.refund-actions{display:grid;gap:12px;border-top:1px solid var(--line);padding-top:14px}
+.refund-actions label,.refund-reason-label{display:grid;gap:7px;font-size:11px;font-weight:700;color:var(--muted)}
+.refund-actions input,.refund-actions textarea,.refund-reason-label textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:11px 12px;background:var(--surface);color:var(--ink);font:inherit;min-width:0}
+.refund-actions textarea,.refund-reason-label textarea{resize:vertical;line-height:1.5}
+.refund-reason-label{margin:12px 0}
+body[data-theme="dark"] .refund-actions input,body[data-theme="dark"] .refund-actions textarea,body[data-theme="dark"] .refund-reason-label textarea{background:#10243b;border-color:var(--line);color:var(--ink)}
+@media(max-width:700px){.refund-section-heading{align-items:stretch}.refund-section-heading>button{width:100%}.refund-actions .action-buttons{flex-direction:column}.refund-actions .action-buttons button{width:100%}}
