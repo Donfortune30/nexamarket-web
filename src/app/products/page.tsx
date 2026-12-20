@@ -2,6 +2,7 @@ import Link from 'next/link';
 import ProductCatalog from './product-catalog';
 
 export const metadata = {
+  alternates: { canonical: '/products' },
   title: 'Shop products | NexaMarket',
   description: 'Search products from independent Nigerian stores, compare prices and shop the NexaMarket marketplace.',
 };
