@@ -1,9 +1,6 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { getApiBaseUrl } from '../lib/api-url';
-import AddToCartButton from './components/add-to-cart-button';
-import WishlistToggle from './components/wishlist-toggle';
-import MoneyDisplay from './components/money-display';
 import NewsletterSignup from './components/newsletter-signup';
 import ProductDiscoverySection, { type DiscoveryProduct } from './components/product-discovery-section';
 
@@ -69,7 +66,10 @@ export default async function Home() {
   let featuredProducts: FeaturedProduct[] = [];
   let topDealProducts: DiscoveryProduct[] = [];
   try {
-    const response = await fetch(`/api/products?limit=8&sort=newest`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    const url = new URL('/api/v1/products', getApiBaseUrl());
+    url.searchParams.set('limit', '8');
+    url.searchParams.set('sort', 'newest');
+    const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
     if (response.ok) {
       const data = await response.json();
       featuredProducts = Array.isArray(data?.items) ? data.items.slice(0, 8) : [];
@@ -78,7 +78,10 @@ export default async function Home() {
     featuredProducts = [];
   }
   try {
-    const response = await fetch(`/api/products?limit=8&sort=price_asc`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    const url = new URL('/api/v1/products', getApiBaseUrl());
+    url.searchParams.set('limit', '8');
+    url.searchParams.set('sort', 'price_asc');
+    const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
     if (response.ok) {
       const data = await response.json();
       topDealProducts = Array.isArray(data?.items) ? data.items.filter((item: DiscoveryProduct) => item.stock > 0).slice(0, 8) : [];
