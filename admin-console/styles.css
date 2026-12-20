@@ -39,3 +39,22 @@ body[data-theme="dark"] .topbar-user strong,body[data-theme="dark"] .record-card
 body[data-theme="dark"] .menu-button,body[data-theme="dark"] .secondary-button{background:#18314e;color:#dce8f6;border-color:#304963}
 body[data-theme="dark"] .app-footer{color:#9aabc0}
 @media(max-width:900px){.settings-grid{grid-template-columns:1fr}}
+
+/* Administrator account dropdown in the top header */
+.topbar-user-wrap{position:relative;display:flex;align-items:center}
+.topbar-user{border:0;background:transparent;color:var(--ink);padding:7px 9px;border-radius:12px;display:flex;align-items:center;gap:10px;text-align:left}
+.topbar-user:hover,.topbar-user[aria-expanded="true"]{background:#edf3fb}
+.topbar-user-copy{display:block}
+.account-chevron{font-size:13px;color:var(--muted);margin-left:2px}
+.account-menu{position:absolute;right:0;top:calc(100% + 9px);width:min(290px,calc(100vw - 30px));padding:7px;background:#fff;border:1px solid var(--line);border-radius:13px;box-shadow:0 16px 42px #07142626;z-index:20}
+.account-menu button{width:100%;display:flex;align-items:center;gap:12px;padding:12px 11px;border:0;border-radius:9px;background:transparent;color:var(--ink);text-align:left}
+.account-menu button:hover{background:#f1f5fa}
+.account-menu button>span:first-child{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:#edf3fb;color:#285b99;font-size:16px}
+.account-menu button strong,.account-menu button small{display:block}
+.account-menu button strong{font-size:12px}
+.account-menu button small{margin-top:4px;color:var(--muted);font-size:10px}
+body[data-theme="dark"] .topbar-user:hover,body[data-theme="dark"] .topbar-user[aria-expanded="true"]{background:#18314e}
+body[data-theme="dark"] .account-menu{background:#10243b;border-color:var(--line);box-shadow:0 16px 42px #0006}
+body[data-theme="dark"] .account-menu button:hover{background:#18314e}
+body[data-theme="dark"] .account-menu button>span:first-child{background:#1a3554;color:#a8c9f6}
+@media(max-width:700px){.topbar-user{padding:5px}.topbar-user-copy{display:none}.account-chevron{margin-left:0}.account-menu{right:0}}
