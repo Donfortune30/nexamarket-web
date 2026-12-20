@@ -43,20 +43,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
 
     const stores: StoreItem[] = [];
-    const storeBase = getApiBaseUrl();
-    const firstStoresUrl = new URL('/api/v1/vendors?page=1&limit=50', storeBase);
-    const firstStoresResponse = await fetch(firstStoresUrl, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(8000) });
-    if (firstStoresResponse.ok) {
-      const firstStores = await firstStoresResponse.json() as StorePage;
-      stores.push(...(firstStores.items ?? []));
-      const storePages = Math.min(Math.max(Number(firstStores.pages) || 1, 1), 100);
-      for (let storePage = 2; storePage <= storePages; storePage++) {
-        const url = new URL(`/api/v1/vendors?page=${storePage}&limit=50`, storeBase);
-        const response = await fetch(url, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(8000) });
-        if (!response.ok) break;
-        const payload = await response.json() as StorePage;
-        stores.push(...(payload.items ?? []));
+    try {
+      const storeBase = getApiBaseUrl();
+      const firstStoresUrl = new URL('/api/v1/vendors?page=1&limit=50', storeBase);
+      const firstStoresResponse = await fetch(firstStoresUrl, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(8000) });
+      if (firstStoresResponse.ok) {
+        const firstStores = await firstStoresResponse.json() as StorePage;
+        stores.push(...(firstStores.items ?? []));
+        const storePages = Math.min(Math.max(Number(firstStores.pages) || 1, 1), 100);
+        for (let storePage = 2; storePage <= storePages; storePage++) {
+          const url = new URL(`/api/v1/vendors?page=${storePage}&limit=50`, storeBase);
+          const response = await fetch(url, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(8000) });
+          if (!response.ok) break;
+          const payload = await response.json() as StorePage;
+          stores.push(...(payload.items ?? []));
+        }
       }
+    } catch {
+      // Keep product URLs in the sitemap if the vendor directory is temporarily unavailable.
     }
 
     return [
