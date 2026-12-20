@@ -806,7 +806,7 @@
   function renderFlashSales(items) {
     const rows=Array.isArray(items)?items:[];
     $('flash-sale-count').textContent=rows.length+' campaign(s)';
-    $('flash-sale-list').innerHTML=rows.length?rows.map(sale=>'<article class="record-card merchandising-record"><div class="record-main"><strong>'+escapeHtml(sale.title)+'</strong><span>'+((sale.items||[]).length)+' product(s) · '+(sale.items||[]).map(item=>escapeHtml(item.product?.name||'Product')).join(', ')+'</span><small>'+date(sale.startsAt)+' → '+date(sale.endsAt)+' · '+(sale.history?.length||0)+' audit event(s)</small></div><div class="record-actions"><span class="status-pill '+(sale.isActive?'status-active':'status-archived')+'">'+(sale.isActive?'Enabled':'Draft / disabled')+'</span></div></article>').join(''):'<div class="empty-state">No flash-sale campaigns configured yet.</div>';
+    $('flash-sale-list').innerHTML=rows.length?rows.map(sale=>'<article class="record-card merchandising-record"><div class="record-main"><strong>'+escapeHtml(sale.title)+'</strong><span>'+((sale.items||[]).length)+' product(s) · '+(sale.items||[]).map(item=>escapeHtml(item.product?.name||'Product')).join(', ')+'</span><small>'+date(sale.startsAt)+' → '+date(sale.endsAt)+' · '+(sale.history?.length||0)+' audit event(s)</small></div><div class="record-actions"><span class="status-pill '+(sale.isActive?'status-active':'status-archived')+'">'+(sale.isActive?'Enabled':'Draft / disabled')+'</span><button class="secondary-button" type="button" data-flash-toggle="'+escapeHtml(sale.id)+'" data-enabled="'+String(sale.isActive)+'">'+(sale.isActive?'Disable':'Enable')+'</button></div></article>').join(''):'<div class="empty-state">No flash-sale campaigns configured yet.</div>';
   }
   $('featured-placement-form').addEventListener('submit',async event=>{
     event.preventDefault();
@@ -824,7 +824,7 @@
     try {
       const startsAt=new Date($('flash-start').value),endsAt=new Date($('flash-end').value);
       await api('/merchandising/admin/flash-sales',{method:'POST',body:JSON.stringify({title:$('flash-title').value.trim(),description:$('flash-description').value.trim(),startsAt:startsAt.toISOString(),endsAt:endsAt.toISOString(),isActive:false,items:[{productId:$('flash-product').value,salePrice:$('flash-price').value,quantityLimit:Number($('flash-quantity').value)}]})});
-      event.currentTarget.reset();showMessage('Flash-sale campaign saved as a draft. It will not be shown to customers until checkout price and stock enforcement is released.');await loadMerchandising();
+      event.currentTarget.reset();showMessage('Flash-sale campaign saved as a draft. Enable it when you are ready to run the scheduled promotion.');await loadMerchandising();
     } catch(error){showMessage(error.message,true);}
     finally{button.disabled=false;}
   });
@@ -833,6 +833,14 @@
     button.disabled=true;
     try{await api('/merchandising/admin/featured/'+encodeURIComponent(button.dataset.featuredToggle),{method:'PATCH',body:JSON.stringify({isActive:button.dataset.enabled!=='true'})});showMessage('Featured placement updated.');await loadMerchandising();}
     catch(error){showMessage(error.message,true);button.disabled=false;}
+  });
+  $('flash-sale-list').addEventListener('click',async event=>{
+    const button=event.target.closest('[data-flash-toggle]');if(!button)return;
+    button.disabled=true;
+    try{
+      await api('/merchandising/admin/flash-sales/'+encodeURIComponent(button.dataset.flashToggle),{method:'PATCH',body:JSON.stringify({isActive:button.dataset.enabled!=='true'})});
+      showMessage('Flash-sale campaign updated.');await loadMerchandising();
+    }catch(error){showMessage(error.message,true);button.disabled=false;}
   });
   $('refresh-merchandising').addEventListener('click',loadMerchandising);
 

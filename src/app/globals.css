@@ -882,3 +882,15 @@ button{touch-action:manipulation}
 .order-transfer-form label{font-size:12px;font-weight:800;color:#334155}
 .order-transfer-form input{min-height:44px;padding:0 12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;font-size:14px}
 .payment-settings-divider{display:grid;gap:4px;padding-top:12px;border-top:1px solid #e2e8f0}
+
+
+/* Customer merchandising sections */
+.flash-sale-section{display:grid;gap:22px}
+.flash-sale-campaign{min-width:0}
+.flash-sale-description{margin:7px 0 0;color:#64748b;font-size:13px;line-height:1.55}
+.flash-sale-expiry{margin:6px 0 0;color:#a33a32;font-size:12px;font-weight:750}
+.flash-sale-card .product-image{position:relative}
+.flash-sale-badge{position:absolute;top:10px;left:10px;padding:5px 8px;border-radius:6px;background:#b42318;color:#fff;font-size:10px;font-weight:850;letter-spacing:.04em}
+.flash-sale-original{display:block;margin-top:4px;color:#718096;font-size:11px;text-decoration:line-through}
+.flash-sale-card .product-availability{color:#a33a32;font-weight:750}
+@media(max-width:640px){.flash-sale-section{gap:16px}.flash-sale-badge{top:7px;left:7px;font-size:9px}.flash-sale-description{font-size:12px}}
