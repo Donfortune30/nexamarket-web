@@ -52,6 +52,7 @@
         <button class="nav-link active" data-page="overview"><span class="nav-icon">◫</span> Overview</button>
         <button class="nav-link" data-page="customers"><span class="nav-icon">♧</span> Customers</button>
         <button class="nav-link" data-page="products"><span class="nav-icon">▧</span> Products</button>
+        <button class="nav-link" data-page="reviews"><span class="nav-icon">★</span> Reviews</button>
         <button class="nav-link" data-page="vendors"><span class="nav-icon">♙</span> Vendors <span id="pending-count" class="nav-count">0</span></button>
         <button class="nav-link" data-page="orders"><span class="nav-icon">▤</span> Orders</button>
         <button class="nav-link" data-page="support"><span class="nav-icon">✉</span> Support</button>
@@ -107,6 +108,12 @@
         <div class="toolbar"><label>Status<select id="product-status"><option value="ALL">All listings</option><option value="ACTIVE">Published</option><option value="DRAFT">Draft</option><option value="ARCHIVED">Archived</option></select></label><label class="search-field">Search<input id="product-search" type="search" placeholder="Product, seller or seller email"></label></div>
         <div id="product-list" class="record-list"><div class="loading-state">Loading product listings…</div></div>
         <div class="page-intro" style="margin-top:16px"><span id="product-page-info" class="muted">Page 1</span><div class="action-buttons"><button id="product-prev" class="secondary-button" disabled>Previous</button><button id="product-next" class="secondary-button" disabled>Next</button></div></div>
+      </section>
+      <section id="page-reviews" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">CUSTOMER TRUST & QUALITY</div><h2>Product reviews</h2><p>Moderate public reviews, investigate reported content and retain a decision history.</p></div><button id="refresh-reviews" class="secondary-button">↻ Refresh</button></div>
+        <div class="toolbar"><label>Status<select id="review-status"><option value="ALL">All reviews</option><option value="APPROVED">Public</option><option value="HIDDEN">Hidden</option></select></label><label class="search-field">Search<input id="review-search" type="search" placeholder="Review, product or customer" maxlength="100"></label></div>
+        <div id="review-list" class="record-list"><div class="loading-state">Loading product reviews…</div></div>
+        <div class="page-intro" style="margin-top:16px"><span id="review-page-info" class="muted">Page 1</span><div class="action-buttons"><button id="review-prev" class="secondary-button" disabled>Previous</button><button id="review-next" class="secondary-button" disabled>Next</button></div></div>
       </section>
       <section id="page-orders" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">MARKETPLACE OPERATIONS</div><h2>Order oversight</h2><p>Inspect orders across customers and vendors. This module is read-only.</p></div><button id="refresh-orders" class="secondary-button">↻ Refresh</button></div>
