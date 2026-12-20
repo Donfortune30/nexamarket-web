@@ -56,6 +56,7 @@
         <button class="nav-link" data-page="vendors"><span class="nav-icon">♙</span> Vendors <span id="pending-count" class="nav-count">0</span></button>
         <button class="nav-link" data-page="orders"><span class="nav-icon">▤</span> Orders</button>
         <button class="nav-link" data-page="payments"><span class="nav-icon">₦</span> Manual payments</button>
+        <button class="nav-link" data-page="ledger"><span class="nav-icon">▥</span> Financial ledger</button>
         <button class="nav-link" data-page="support"><span class="nav-icon">✉</span> Support</button>
         <button class="nav-link" data-page="newsletter"><span class="nav-icon">✉</span> Newsletter</button>
         <button class="nav-link" data-page="store-settings"><span class="nav-icon">⚙</span> Store settings</button>
@@ -156,6 +157,18 @@
         <div id="manual-payment-list" class="record-list"><div class="loading-state">Loading manual payments…</div></div>
         <div class="page-intro refund-section-heading"><div><div class="eyebrow">REFUND OPERATIONS</div><h2>Refund requests</h2><p>Track full refunds. Process the refund through the bank or payment provider first, then record the external settlement reference here.</p></div><button id="refresh-refunds" class="secondary-button" type="button">↻ Refresh refunds</button></div>
         <div id="refund-request-list" class="record-list"><div class="loading-state">Loading refund requests…</div></div>
+      </section>
+      <section id="page-ledger" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">FINANCIAL CONTROLS</div><h2>Seller ledger register</h2><p>Read-only audit view of immutable seller ledger entries. This workspace does not create credits, calculate payouts or move money.</p></div><button id="refresh-ledger" class="secondary-button" type="button">↻ Refresh</button></div>
+        <div id="ledger-summary" class="metric-grid"><div class="loading-state">Loading ledger summary…</div></div>
+        <div class="toolbar">
+          <label>Entry type<select id="ledger-entry-type"><option value="">All entry types</option><option value="SELLER_CREDIT">Seller credit</option><option value="MARKETPLACE_COMMISSION">Marketplace commission</option><option value="ADJUSTMENT_CREDIT">Adjustment credit</option><option value="ADJUSTMENT_DEBIT">Adjustment debit</option><option value="REFUND_REVERSAL">Refund reversal</option></select></label>
+          <label class="search-field">Vendor ID<input id="ledger-vendor-id" type="search" maxlength="128" placeholder="Filter by vendor ID"></label>
+          <button id="filter-ledger" class="secondary-button" type="button">Apply filters</button>
+        </div>
+        <div id="ledger-list" class="record-list"><div class="loading-state">Loading ledger entries…</div></div>
+        <div class="page-intro" style="margin-top:16px"><span id="ledger-page-info" class="muted">Page 1</span><div class="action-buttons"><button id="ledger-prev" class="secondary-button" disabled>Previous</button><button id="ledger-next" class="secondary-button" disabled>Next</button></div></div>
+        <p class="settings-help">Ledger entries are append-only. A zero-entry ledger means no posting rules have been activated; gross sales are not seller payable balances. Commission, refund allocation and payout policy must be approved before financial postings are enabled.</p>
       </section>
       <section id="page-store-settings" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">MARKETPLACE CONFIGURATION</div><h2>Storefront settings</h2><p>Manage the public marketplace identity and customer-facing contact details.</p></div><button id="refresh-store-settings" class="secondary-button" type="button">↻ Refresh</button></div>
