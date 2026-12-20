@@ -55,6 +55,7 @@
         <button class="nav-link" data-page="vendors"><span class="nav-icon">♙</span> Vendors <span id="pending-count" class="nav-count">0</span></button>
         <button class="nav-link" data-page="orders"><span class="nav-icon">▤</span> Orders</button>
         <button class="nav-link" data-page="support"><span class="nav-icon">✉</span> Support</button>
+        <button class="nav-link" data-page="newsletter"><span class="nav-icon">✉</span> Newsletter</button>
       </nav>
       <div class="sidebar-spacer"></div>
       <div class="sidebar-security"><span class="secure-dot"></span><span><strong>Secure workspace</strong><small>Administrator session</small></span></div>
@@ -122,6 +123,12 @@
         <div class="toolbar"><label>Status<select id="support-status"><option value="ALL">All tickets</option><option value="OPEN">Open</option><option value="IN_PROGRESS">In progress</option><option value="RESOLVED">Resolved</option><option value="CLOSED">Closed</option></select></label><label class="search-field">Search<input id="support-search" type="search" placeholder="Ticket, customer or email"></label></div>
         <div id="support-list" class="record-list"><div class="loading-state">Loading support tickets…</div></div>
         <div class="page-intro" style="margin-top:16px"><span id="support-page-info" class="muted">Page 1</span><div class="action-buttons"><button id="support-prev" class="secondary-button" disabled>Previous</button><button id="support-next" class="secondary-button" disabled>Next</button></div></div>
+      </section>
+      <section id="page-newsletter" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">CUSTOMER ENGAGEMENT</div><h2>Newsletter subscriptions</h2><p>Manage marketing consent, subscriber status and subscription history.</p></div><div class="action-buttons"><button id="export-newsletter" class="secondary-button">Export CSV</button><button id="refresh-newsletter" class="secondary-button">↻ Refresh</button></div></div>
+        <div class="toolbar"><label>Status<select id="newsletter-status"><option value="">All subscriptions</option><option value="SUBSCRIBED">Subscribed</option><option value="UNSUBSCRIBED">Unsubscribed</option></select></label><label class="search-field">Search<input id="newsletter-search" type="search" placeholder="Email or first name" maxlength="100"></label></div>
+        <div id="newsletter-list" class="record-list"><div class="loading-state">Loading newsletter subscriptions…</div></div>
+        <div class="page-intro" style="margin-top:16px"><span id="newsletter-page-info" class="muted">Page 1</span><div class="action-buttons"><button id="newsletter-prev" class="secondary-button" disabled>Previous</button><button id="newsletter-next" class="secondary-button" disabled>Next</button></div></div>
       </section>
       <footer class="app-footer">NexaMarket Admin Console <span>·</span> Secure platform operations</footer>
     </main>
