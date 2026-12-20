@@ -8,6 +8,10 @@
   let customerPage = 1;
   let customerPages = 1;
   let products = [];
+  let reviews = [];
+  let reviewPage = 1;
+  let reviewPages = 1;
+  let reviewSearchTimer;
   let productPage = 1;
   let productPages = 1;
   let supportTickets = [];
@@ -51,14 +55,15 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','vendors','customers','products','orders','support'].includes(page)) page='overview';
+    if(!['overview','vendors','customers','products','reviews','orders','support'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='support'?'Support inbox':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='reviews'?'Product reviews':page==='support'?'Support inbox':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='vendors') loadVendors();
     if(page==='customers') {customerPage=1;loadCustomers();}
     if(page==='products') {productPage=1;loadProducts();}
+    if(page==='reviews') {reviewPage=1;loadReviews();}
     if(page==='orders') {orderPage=1;loadOrders();}
     if(page==='support') {supportPage=1;loadSupport();}
   }
@@ -316,6 +321,40 @@
     } catch(error){showMessage(error.message,true);if(button)button.disabled=false;}
   }
 
+
+  async function loadReviews() {
+    const list=$('review-list');list.innerHTML='<div class="loading-state">Loading product reviews…</div>';
+    try {
+      const params=new URLSearchParams({page:String(reviewPage),limit:'25',status:$('review-status').value});
+      if($('review-search').value.trim())params.set('q',$('review-search').value.trim());
+      const data=await api('/products/admin/reviews?'+params.toString());
+      reviews=data.items||[];reviewPages=data.pages||1;
+      $('review-page-info').textContent='Page '+(data.page||1)+' of '+reviewPages+' · '+(data.total||0)+' reviews';
+      $('review-prev').disabled=reviewPage<=1;$('review-next').disabled=reviewPage>=reviewPages;
+      renderReviews();
+    } catch(error){list.innerHTML='<div class="empty-state"><strong>Unable to load reviews</strong>'+escapeHtml(error.message)+'</div>';}
+  }
+  function renderReviews() {
+    if(!reviews.length){$('review-list').innerHTML='<div class="empty-state"><strong>No reviews found</strong>Customer reviews will appear here after they are submitted.</div>';return;}
+    $('review-list').innerHTML=reviews.map(review=>{
+      const customer=review.user||{},product=review.product||{};
+      const history=(review.moderationHistory||[]).map(event=>'<li><strong>'+escapeHtml(event.fromStatus)+' → '+escapeHtml(event.toStatus)+'</strong><time>'+escapeHtml(date(event.createdAt))+'</time>'+(event.note?'<p>'+escapeHtml(event.note)+'</p>':'')+'</li>').join('');
+      const action=review.status==='APPROVED'?'Hide review':'Restore review';
+      const next=review.status==='APPROVED'?'hide':'restore';
+      return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(product.name||'Product review')+'</h3><p>'+escapeHtml([customer.firstName,customer.lastName].filter(Boolean).join(' ')||'Customer')+' · '+escapeHtml(customer.email||'')+' · '+escapeHtml(date(review.createdAt))+'</p></div><span class="status-pill '+(review.status==='APPROVED'?'status-approved':'status-suspended')+'">'+escapeHtml(review.status)+'</span></div><div class="review-rating" aria-label="'+escapeHtml(review.rating)+' out of 5 stars">'+('★'.repeat(Math.max(0,Math.min(5,Number(review.rating)||0))))+('☆'.repeat(5-Math.max(0,Math.min(5,Number(review.rating)||0))))+' <span>'+escapeHtml(review.rating)+'/5</span></div>'+(review.title?'<h4>'+escapeHtml(review.title)+'</h4>':'')+'<p class="review-comment">'+escapeHtml(review.comment||'No written comment.')+'</p><div class="detail-grid"><div><span>Verified purchase</span><strong>'+(review.verifiedPurchase?'Yes':'No')+'</strong></div><div><span>Customer</span><strong>'+escapeHtml(customer.email||'—')+'</strong></div><div><span>Product ID</span><strong>'+escapeHtml(product.id||'—')+'</strong></div></div><div class="record-actions"><label>Moderation note<textarea rows="2" data-review-note="'+escapeHtml(review.id)+'" placeholder="Explain this moderation decision"></textarea></label><div class="action-buttons"><button class="action-button '+(next==='hide'?'danger':'')+'" data-review-action="'+next+'" data-id="'+escapeHtml(review.id)+'">'+action+'</button></div></div>'+(history?'<details class="history"><summary>Moderation history ('+(review.moderationHistory||[]).length+')</summary><ol>'+history+'</ol></details>':'<p class="history">No moderation decisions recorded.</p>')+'</article>';
+    }).join('');
+  }
+  async function moderateReview(id,action) {
+    const button=document.querySelector('[data-review-action][data-id="'+CSS.escape(id)+'"]');
+    const note=$('[data-review-note="'+CSS.escape(id)+'"]')?.value.trim();
+    if(button)button.disabled=true;
+    try {
+      await api('/products/admin/reviews/'+encodeURIComponent(id)+'/status',{method:'PATCH',body:JSON.stringify({status:action==='hide'?'HIDDEN':'APPROVED',note:note||undefined})});
+      showMessage(action==='hide'?'Review hidden from public view.':'Review restored to public view.');
+      await loadReviews();
+    } catch(error){showMessage(error.message,true);if(button)button.disabled=false;}
+  }
+
   $('login-form').addEventListener('submit',login);
   $('setup-form').addEventListener('submit',bootstrapAdmin);
   $('toggle-setup').addEventListener('click',()=>{$('setup-form').hidden=!$('setup-form').hidden;$('setup-success').hidden=true;$('setup-error').hidden=true;});
@@ -328,6 +367,12 @@
   $('product-prev').addEventListener('click',()=>{if(productPage>1){productPage--;loadProducts();}});
   $('product-next').addEventListener('click',()=>{if(productPage<productPages){productPage++;loadProducts();}});
   $('product-list').addEventListener('click',event=>{const button=event.target.closest('[data-product-action]');if(button)productAction(button.dataset.id,button.dataset.productAction);});
+  $('review-status').addEventListener('change',()=>{reviewPage=1;loadReviews();});
+  $('review-search').addEventListener('input',()=>{clearTimeout(reviewSearchTimer);reviewSearchTimer=setTimeout(()=>{reviewPage=1;loadReviews();},350);});
+  $('refresh-reviews').addEventListener('click',loadReviews);
+  $('review-prev').addEventListener('click',()=>{if(reviewPage>1){reviewPage--;loadReviews();}});
+  $('review-next').addEventListener('click',()=>{if(reviewPage<reviewPages){reviewPage++;loadReviews();}});
+  $('review-list').addEventListener('click',event=>{const button=event.target.closest('[data-review-action]');if(button)moderateReview(button.dataset.id,button.dataset.reviewAction);});
   $('customer-status').addEventListener('change',()=>{customerPage=1;loadCustomers();});
   $('customer-search').addEventListener('input',()=>{customerPage=1;loadCustomers();});
   $('refresh-customers').addEventListener('click',loadCustomers);
