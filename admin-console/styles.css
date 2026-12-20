@@ -14,3 +14,6 @@
 #page-newsletter .record-actions select{display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}
 #page-newsletter .record-actions label{flex:1;min-width:180px}
 @media(max-width:700px){#page-newsletter .page-intro .action-buttons{width:100%}#page-newsletter .page-intro .action-buttons button{flex:1}}
+
+.review-rating{margin:14px 0 6px;color:#b77b13;font-size:18px;letter-spacing:2px}.review-rating span{font-size:11px;letter-spacing:0;color:#718096}.review-comment{font-size:13px;line-height:1.65;color:#526174;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
+@media(max-width:700px){#page-reviews .record-actions{align-items:stretch;flex-direction:column}#page-reviews .record-actions label{min-width:0}}
