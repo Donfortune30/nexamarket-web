@@ -11,7 +11,6 @@ export const metadata: Metadata = {
   title: { default: 'NexaMarket | Discover stores and shop products', template: '%s | NexaMarket' },
   description: 'Discover products from independent stores, compare prices and shop across the NexaMarket marketplace.',
   applicationName: 'NexaMarket',
-  alternates: { canonical: '/' },
   openGraph: {
     type: 'website', siteName: 'NexaMarket', url: siteUrl,
     title: 'NexaMarket | Discover stores and shop products',
