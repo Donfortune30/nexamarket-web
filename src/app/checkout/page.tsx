@@ -35,6 +35,8 @@ export default function CheckoutPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();setError('');
     if (!stockValid) {setError('One or more products have changed stock availability. Return to your cart and update the quantities.');return;}
+    setBusy(true);
+    try {
     // Hash the complete checkout intent so address changes cannot reuse an old
     // order key, while raw delivery PII is never written to browser storage.
     const fingerprintBytes = new TextEncoder().encode(checkoutFingerprint);
@@ -47,8 +49,6 @@ export default function CheckoutPage() {
       requestKey = crypto.randomUUID();
       try { window.localStorage.setItem(idempotencyStorageKey, requestKey); } catch { /* continue with an in-memory request key */ }
     }
-    setBusy(true);
-    try {
       const response = await fetch('/api/orders', {method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':requestKey},body:JSON.stringify({shippingAddress:address,paymentMethod,...(selectedAddress?{addressId:selectedAddress}:{})})});
       const data = await response.json();
       if (!response.ok) {if(response.status===401)setError('Please sign in before placing your order.');else setError(typeof data.message==='string'?data.message:'We could not place your order. Please review your cart and try again.');return;}
