@@ -143,8 +143,27 @@
   async function restoreSession() {
     $('year').textContent=new Date().getFullYear();
     if(!token) return;
-    try { const me=await api('/auth/me'); if(me.role!=='ADMIN') throw new Error('Administrator permission required.'); openApp(me); }
-    catch { sessionStorage.removeItem('nexa_admin_token');token=''; }
+    try {
+      const response=await fetch(API+'/auth/me',{headers:authHeaders(),cache:'no-store'});
+      if(response.status===401||response.status===403) {
+        signOut('Your administrator session has expired or is no longer authorised. Please sign in again.');
+        return;
+      }
+      if(!response.ok) {
+        $('login-error').textContent='We could not verify your administrator session because the service is temporarily unavailable. Your session has been retained; please retry.';
+        $('login-error').hidden=false;
+        return;
+      }
+      const me=await response.json().catch(()=>null);
+      if(!me||me.role!=='ADMIN') {
+        signOut('Administrator permission could not be verified. Please sign in again.');
+        return;
+      }
+      openApp(me);
+    } catch {
+      $('login-error').textContent='Unable to reach NexaMarket securely. Check your connection and retry; your administrator session has been retained.';
+      $('login-error').hidden=false;
+    }
   }
   async function loadOverview() {
     try {
