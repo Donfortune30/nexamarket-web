@@ -4,6 +4,7 @@ import { getApiBaseUrl } from '../lib/api-url';
 import AddToCartButton from './components/add-to-cart-button';
 import WishlistToggle from './components/wishlist-toggle';
 import MoneyDisplay from './components/money-display';
+import NewsletterSignup from './components/newsletter-signup';
 
 const categories = [
   { name: 'Phones & electronics', detail: 'Smartphones, accessories and gadgets', icon: '📱' },
@@ -162,6 +163,7 @@ export default async function Home() {
         </section>
       </main>
 
+      <NewsletterSignup />
       <footer className="footer site-footer">
         <Link className="brand footer-brand" href="/">NEXA<span>MARKET</span></Link>
         <p>One marketplace. Thousands of possibilities.</p>
