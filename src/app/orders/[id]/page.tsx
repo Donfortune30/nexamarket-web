@@ -47,16 +47,41 @@ export default function OrderDetailPage() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/store-settings',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{if(active&&data)setStoreSettings(data);}).catch(()=>undefined);
-    fetch(`/api/orders/${encodeURIComponent(params.id)}`, { cache: 'no-store' })
-      .then(async response => {
+    let inFlight = false;
+    const loadOrder = async (initial = false) => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const response = await fetch(`/api/orders/${encodeURIComponent(params.id)}`, { cache: 'no-store' });
         const data = await response.json();
         if (!response.ok) throw new Error(response.status === 401 ? 'Sign in to view this order.' : data.message || 'Order not found.');
-        if (active) setOrder(data);
-      })
-      .catch(error => { if (active) setError(error.message || 'Unable to load order.'); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+        if (active) {
+          setOrder(data);
+          setError('');
+        }
+      } catch (error) {
+        if (active && initial) setError(error instanceof Error ? error.message : 'Unable to load order.');
+      } finally {
+        inFlight = false;
+        if (active && initial) setLoading(false);
+      }
+    };
+    fetch('/api/store-settings',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{if(active&&data)setStoreSettings(data);}).catch(()=>undefined);
+    void loadOrder(true);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void loadOrder();
+    }, 30000);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void loadOrder();
+    };
+    window.addEventListener('focus', refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener('focus', refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
   }, [params.id]);
 
   if (loading) return <main className="orders-page"><p role="status">Loading order…</p></main>;
@@ -112,6 +137,7 @@ export default function OrderDetailPage() {
   const delivered = order.vendorOrders.length > 0 && order.vendorOrders.every(group => group.status === 'DELIVERED');
   return <main className="orders-page">
     <Link href="/orders" className="cart-back-link">← All orders</Link>
+    <p className="muted" role="status" aria-live="polite">Order status refreshes automatically while this page is open.</p>
     <header className="orders-heading">
       <p className="eyebrow">ORDER TRACKING</p>
       <h1>{order.orderNumber}</h1>
