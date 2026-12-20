@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import AddToCartButton from './add-to-cart-button';
 
 type Product = {
   id: string; name: string; price: string | number; stock: number; images: string[];
-  vendor: { name: string }; category?: { name: string } | null;
+  vendor: { name: string; slug?: string }; category?: { name: string } | null;
 };
 type Saved = { savedAt: string; product: Product };
 const money = (value: string | number) => new Intl.NumberFormat('en-NG', {
@@ -66,6 +67,7 @@ export default function WishlistContent() {
           </div>
         </Link>
         <div className="wishlist-card-actions">
+          <AddToCartButton product={{ id: product.id, name: product.name, price: Number(product.price), stock: product.stock, image: product.images?.[0] ?? null, vendorName: product.vendor.name, vendorSlug: product.vendor.slug ?? '' }} />
           <Link className="text-link" href={`/products/${product.id}`}>View product</Link>
           <button className="wishlist-remove" type="button" disabled={removing === product.id} onClick={() => void remove(product.id)}>{removing === product.id ? 'Removing…' : 'Remove'}</button>
         </div>

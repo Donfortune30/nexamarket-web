@@ -6,14 +6,18 @@ import WishlistToggle from './components/wishlist-toggle';
 import MoneyDisplay from './components/money-display';
 import NewsletterSignup from './components/newsletter-signup';
 
-const categories = [
-  { name: 'Phones & electronics', detail: 'Smartphones, accessories and gadgets', icon: '📱' },
-  { name: 'Fashion', detail: 'Clothing, shoes and everyday style', icon: '👕' },
-  { name: 'Home & living', detail: 'Furniture, kitchen and home essentials', icon: '🏠' },
-  { name: 'Beauty & care', detail: 'Beauty, skincare and personal care', icon: '✨' },
-  { name: 'Groceries', detail: 'Everyday essentials for your home', icon: '🛍️' },
-  { name: 'Sports & outdoors', detail: 'Fitness, recreation and outdoor gear', icon: '⚽' },
-];
+type MarketplaceCategory = { id: string; name: string; slug: string; parentId?: string | null };
+
+function categoryIcon(name: string) {
+  const value = name.toLowerCase();
+  if (/phone|electronic|computer|tech|gadget/.test(value)) return '📱';
+  if (/fashion|cloth|shoe|wear/.test(value)) return '👕';
+  if (/home|furniture|kitchen|living/.test(value)) return '🏠';
+  if (/beauty|care|health|cosmetic/.test(value)) return '✨';
+  if (/grocery|food|drink|market/.test(value)) return '🛍️';
+  if (/sport|outdoor|fitness/.test(value)) return '⚽';
+  return '🛒';
+}
 
 
 type FeaturedProduct = { id: string; name: string; description?: string | null; price: string | number; stock: number; images: string[]; vendor: { name: string; slug: string }; category?: { name: string; slug: string } | null };
@@ -53,6 +57,14 @@ export default async function Home() {
     const settingsResponse = await fetch(`${getApiBaseUrl()}/api/v1/store-settings`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(5000) });
     if (settingsResponse.ok) storeSettings = { ...storeSettings, ...(await settingsResponse.json()) };
   } catch { /* Keep safe marketplace defaults if settings are temporarily unavailable. */ }
+  let categories: MarketplaceCategory[] = [];
+  try {
+    const response = await fetch(`${getApiBaseUrl()}/api/v1/categories`, { next: { revalidate: 300 }, signal: AbortSignal.timeout(5000) });
+    if (response.ok) {
+      const data = await response.json();
+      if (Array.isArray(data)) categories = data.filter((item: MarketplaceCategory) => !item.parentId);
+    }
+  } catch { /* Category navigation remains empty rather than linking to guessed category slugs. */ }
   let featuredProducts: FeaturedProduct[] = [];
   try {
     const response = await fetch(`/api/products?limit=8&sort=newest`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
@@ -141,12 +153,13 @@ export default async function Home() {
           </div>
           <div className="category-grid">
             {categories.map((category) => (
-              <Link className="category-card" href="/products" key={category.name}>
-                <span className="category-icon" aria-hidden="true">{category.icon}</span>
-                <span className="category-copy"><strong>{category.name}</strong><small>{category.detail}</small></span>
+              <Link className="category-card" href={`/products?category=${encodeURIComponent(category.slug)}`} key={category.id}>
+                <span className="category-icon" aria-hidden="true">{categoryIcon(category.name)}</span>
+                <span className="category-copy"><strong>{category.name}</strong><small>Browse products in this category</small></span>
                 <span className="category-arrow" aria-hidden="true">↗</span>
               </Link>
             ))}
+            {categories.length === 0 && <p className="catalog-state">Categories will appear here when the marketplace catalogue is available.</p>}
           </div>
         </section>
 
