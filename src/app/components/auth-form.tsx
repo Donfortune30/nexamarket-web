@@ -21,6 +21,8 @@ export default function AuthForm({ mode }: AuthFormProps) {
           lastName: String(form.get('lastName') || ''),
           email: String(form.get('email') || ''),
           password: String(form.get('password') || ''),
+          acceptTerms: form.get('acceptTerms') === 'on',
+          acceptPrivacy: form.get('acceptPrivacy') === 'on',
         }
       : {
           email: String(form.get('email') || ''),
@@ -55,7 +57,11 @@ export default function AuthForm({ mode }: AuthFormProps) {
       <input id="email" name="email" type="email" autoComplete="email" required maxLength={254} />
       <label className="field-required" htmlFor="password">Password</label>
       <input id="password" name="password" type="password" autoComplete={isRegister ? 'new-password' : 'current-password'} required minLength={isRegister ? 10 : 1} />
-      {isRegister && <p className="form-hint">Use at least 10 characters with uppercase and lowercase letters, a number and a symbol.</p>}
+      {isRegister && <>
+        <p className="form-hint">Use at least 10 characters with uppercase and lowercase letters, a number and a symbol.</p>
+        <label className="consent-check"><input type="checkbox" name="acceptTerms" required /> <span>I have read and agree to the <Link href="/terms" target="_blank">Terms of Service</Link>.</span></label>
+        <label className="consent-check"><input type="checkbox" name="acceptPrivacy" required /> <span>I have read the <Link href="/privacy" target="_blank">Privacy Policy</Link> and acknowledge how my information is handled.</span></label>
+      </>}
       {error && <p className="error" role="alert">{error}</p>}
       <button type="submit" disabled={busy}>{busy ? 'Please wait…' : isRegister ? 'Create customer account' : 'Sign in securely'}</button>
       <p className="form-switch">{isRegister ? 'Already have an account? ' : 'New to NexaMarket? '}<Link href={isRegister ? '/login' : '/register'}>{isRegister ? 'Sign in' : 'Create an account'}</Link></p>

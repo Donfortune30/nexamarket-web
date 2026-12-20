@@ -853,3 +853,16 @@ button{touch-action:manipulation}
 
 .newsletter-signup{width:min(1160px,calc(100% - 40px));margin:38px auto 0;padding:28px;border:1px solid #e3eaf2;border-radius:18px;background:#f5f8fc;display:grid;grid-template-columns:1fr 1.2fr;gap:24px;align-items:center}
 .newsletter-signup h2{font-size:clamp(20px,3vw,28px);margin:5px 0 8px;color:#10243d}.newsletter-signup p{color:#718096;line-height:1.55}.newsletter-fields{display:grid;grid-template-columns:1fr 1.5fr auto;gap:9px}.newsletter-fields input{min-width:0;border:1px solid #dce3ec;border-radius:9px;padding:12px;background:#fff;color:#17263b}.newsletter-fields button{border:0;border-radius:9px;padding:12px 18px;background:#2459a6;color:#fff;font-weight:700}.newsletter-fields button:disabled{opacity:.5}.newsletter-consent{display:flex;gap:8px;align-items:flex-start;margin-top:12px;color:#65758a;font-size:11px;line-height:1.5}.newsletter-consent input{margin-top:2px}.newsletter-consent a{color:#2459a6;text-decoration:underline}.newsletter-message{font-size:12px;font-weight:700;margin:8px 0 0}@media(max-width:760px){.newsletter-signup{grid-template-columns:1fr;padding:20px}.newsletter-fields{grid-template-columns:1fr}.newsletter-fields button{min-height:44px}}
+
+
+.consent-check{display:flex!important;align-items:flex-start;gap:10px;font-weight:500!important;line-height:1.5;margin:14px 0!important}
+.consent-check input{width:18px!important;height:18px;flex:0 0 18px;margin:2px 0 0;accent-color:#12866c}
+.consent-check a{color:#087f68;text-decoration:underline;font-weight:800}
+.legal-page{max-width:860px;margin:32px auto;padding:clamp(22px,5vw,48px);background:#fff;border:1px solid #e5eaf2;border-radius:18px;color:#24324a;line-height:1.75}
+.legal-page h1{font-size:clamp(28px,5vw,38px);line-height:1.2;color:#101c3a;margin:8px 0 14px}
+.legal-page h2{font-size:20px;color:#101c3a;margin:28px 0 8px}
+.legal-page p,.legal-page li{font-size:15px}
+.legal-page a{color:#087f68;font-weight:700}
+.legal-meta{font-size:13px;color:#64748b}
+.legal-back{display:inline-block;margin-bottom:16px}
+@media(max-width:650px){.legal-page{margin:18px 12px;padding:22px;border-radius:14px}}

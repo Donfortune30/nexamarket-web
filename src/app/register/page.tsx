@@ -15,6 +15,6 @@ export default function RegisterPage() {
         <Link href="/vendor">Already have an account? Sign in and apply to become a vendor →</Link>
       </div>
     </section>
-    <p className="auth-foot">By continuing, you agree to use NexaMarket responsibly.</p>
+    <p className="auth-foot">Terms and privacy acceptance are required to create an account. Marketing updates are optional and handled separately.</p>
   </main>;
 }
