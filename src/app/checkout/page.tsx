@@ -28,7 +28,7 @@ export default function CheckoutPage() {
   // Keep the same request key across refreshes/retries for an unchanged cart.
   // The cart fingerprint prevents a previous checkout attempt from being reused
   // after the customer changes products or quantities.
-  const checkoutFingerprint = JSON.stringify({paymentMethod,address,selectedAddress,items:items.map(line => [line.product.id, line.quantity]).sort(([a], [b]) => String(a).localeCompare(String(b)))});
+  const checkoutFingerprint = JSON.stringify({paymentMethod,items:items.map(line => [line.product.id, line.quantity]).sort(([a], [b]) => String(a).localeCompare(String(b)))});
   const idempotencyStorageKey = `nexamarket_checkout:${checkoutFingerprint}`;
   const stockValid = items.every(line => line.product.stock >= line.quantity && line.product.stock > 0);
   function update(field: keyof typeof address, value: string) { setSelectedAddress('');setAddress(current => ({ ...current, [field]: value })); }
