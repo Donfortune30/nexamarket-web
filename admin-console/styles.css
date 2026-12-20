@@ -82,3 +82,11 @@ body[data-theme="dark"] .account-menu button>span:first-child{background:#1a3554
 .refund-reason-label{margin:12px 0}
 body[data-theme="dark"] .refund-actions input,body[data-theme="dark"] .refund-actions textarea,body[data-theme="dark"] .refund-reason-label textarea{background:#10243b;border-color:var(--line);color:var(--ink)}
 @media(max-width:700px){.refund-section-heading{align-items:stretch}.refund-section-heading>button{width:100%}.refund-actions .action-buttons{flex-direction:column}.refund-actions .action-buttons button{width:100%}}
+
+
+/* Financial ledger workspace */
+#page-ledger .metric-grid{margin-top:18px}
+#page-ledger .metric-card{min-height:125px}
+#page-ledger .metric-card>strong{font-size:24px}
+#page-ledger .settings-help{display:block;line-height:1.6;margin-top:16px}
+@media(max-width:700px){#page-ledger .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#page-ledger .toolbar{align-items:stretch}}

@@ -36,6 +36,10 @@
   let pendingManualConfirmId = null;
   let shippingRates = [];
   let editingShippingRateId = null;
+  let ledgerPage = 1;
+  let ledgerPages = 1;
+  let ledgerEntries = [];
+  let ledgerTotals = [];
 
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const money = (value) => new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:2}).format(Number(value || 0));
@@ -69,10 +73,10 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','vendors','customers','products','reviews','orders','payments','support','newsletter','store-settings','shipping-rates','profile'].includes(page)) page='overview';
+    if(!['overview','vendors','customers','products','reviews','orders','payments','ledger','support','newsletter','store-settings','shipping-rates','profile'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='shipping-rates'?'Shipping zones & rates':page==='profile'?'Admin profile & settings':page==='payments'?'Manual payment verification':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='shipping-rates'?'Shipping zones & rates':page==='profile'?'Admin profile & settings':page==='payments'?'Manual payment verification':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='vendors') loadVendors();
     if(page==='customers') {customerPage=1;loadCustomers();}
@@ -80,6 +84,7 @@
     if(page==='reviews') {reviewPage=1;loadReviews();}
     if(page==='orders') {orderPage=1;loadOrders();}
     if(page==='payments') {loadManualPayments();loadRefundRequests();}
+    if(page==='ledger') {ledgerPage=1;loadAdminLedger();}
     if(page==='support') {supportPage=1;loadSupport();}
     if(page==='newsletter') {newsletterPage=1;loadNewsletter();}
     if(page==='store-settings') loadStoreSettings();
@@ -607,6 +612,49 @@
     } catch(error){list.innerHTML='<div class="empty-state"><strong>Unable to load manual payments</strong>'+escapeHtml(error.message)+'</div>';}
   }
 
+  async function loadAdminLedger() {
+    const list=$('ledger-list'), summary=$('ledger-summary');
+    if(!list||!summary)return;
+    list.innerHTML='<div class="loading-state">Loading immutable ledger entries…</div>';
+    summary.innerHTML='<div class="loading-state">Loading ledger totals…</div>';
+    const params=new URLSearchParams({page:String(ledgerPage),limit:'25'});
+    const entryType=$('ledger-entry-type').value;
+    const vendorId=$('ledger-vendor-id').value.trim();
+    if(entryType)params.set('entryType',entryType);
+    if(vendorId)params.set('vendorId',vendorId);
+    try {
+      const data=await api('/vendors/admin/ledger?'+params.toString());
+      ledgerEntries=Array.isArray(data.items)?data.items:[];
+      ledgerTotals=Array.isArray(data.totalsByType)?data.totalsByType:[];
+      ledgerPages=Math.max(1,Number(data.pages||1));
+      const countByType=new Map(ledgerTotals.map(item=>[item.entryType,item]));
+      const types=['SELLER_CREDIT','MARKETPLACE_COMMISSION','ADJUSTMENT_CREDIT','ADJUSTMENT_DEBIT','REFUND_REVERSAL'];
+      summary.innerHTML=types.map(type=>{
+        const item=countByType.get(type)||{amount:0,count:0};
+        const label=type.replaceAll('_',' ').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+        return '<article class="metric-card"><span>'+escapeHtml(label)+'</span><strong>'+money(item.amount)+'</strong><small>'+Number(item.count||0)+' immutable entries</small></article>';
+      }).join('');
+      $('ledger-page-info').textContent='Page '+ledgerPage+' of '+ledgerPages+' · '+Number(data.total||0)+' entries';
+      $('ledger-prev').disabled=ledgerPage<=1;
+      $('ledger-next').disabled=ledgerPage>=ledgerPages;
+      renderAdminLedger(data.note||'');
+    } catch(error) {
+      summary.innerHTML='<div class="empty-state"><strong>Unable to load ledger totals</strong>'+escapeHtml(error.message)+'</div>';
+      list.innerHTML='<div class="empty-state"><strong>Unable to load ledger entries</strong>'+escapeHtml(error.message)+'</div>';
+    }
+  }
+  function renderAdminLedger(note) {
+    const list=$('ledger-list');
+    if(!ledgerEntries.length) {
+      list.innerHTML='<div class="empty-state"><strong>No ledger entries recorded</strong>No seller credits, commissions or adjustments have been posted. The ledger foundation is ready, but settlement rules remain inactive.</div>';
+      return;
+    }
+    list.innerHTML=ledgerEntries.map(entry=>{
+      const payment=entry.payment||{}, vendor=entry.vendor||{}, order=entry.order||{};
+      return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(vendor.name||'Seller')+'</h3><p>'+escapeHtml(order.orderNumber||'Order unavailable')+' · '+escapeHtml(date(entry.createdAt))+'</p></div><span class="status-pill">'+escapeHtml(entry.entryType.replaceAll('_',' '))+'</span></div><div class="detail-grid"><div><span>Amount</span><strong>'+money(entry.amount)+' '+escapeHtml(entry.currency||'NGN')+'</strong></div><div><span>Payment provider</span><strong>'+escapeHtml(payment.provider||'—')+'</strong></div><div><span>Payment reference</span><strong>'+escapeHtml(payment.providerRef||'—')+'</strong></div><div><span>Vendor ID</span><strong>'+escapeHtml(vendor.id||'—')+'</strong></div><div><span>Fulfilment</span><strong>'+escapeHtml(entry.vendorOrder?.status||'—')+'</strong></div><div><span>Entry ID</span><strong>'+escapeHtml(entry.id)+'</strong></div></div>'+(entry.description?'<p class="settings-help">'+escapeHtml(entry.description)+'</p>':'')+'</article>';
+    }).join('');
+  }
+
   async function loadRefundRequests() {
     const list=$('refund-request-list');
     if(!list)return;
@@ -712,6 +760,11 @@
   $('admin-profile-form').addEventListener('submit',saveAdminProfile);
   $('store-settings-form').addEventListener('submit',saveStoreSettings);
   $('refresh-manual-payments').addEventListener('click',loadManualPayments);
+  $('refresh-ledger').addEventListener('click',loadAdminLedger);
+  $('filter-ledger').addEventListener('click',()=>{ledgerPage=1;loadAdminLedger();});
+  $('ledger-prev').addEventListener('click',()=>{if(ledgerPage>1){ledgerPage--;loadAdminLedger();}});
+  $('ledger-next').addEventListener('click',()=>{if(ledgerPage<ledgerPages){ledgerPage++;loadAdminLedger();}});
+
   $('manual-payment-list').addEventListener('click',event=>{const button=event.target.closest('[data-manual-payment-confirm]');if(button)confirmManualPayment(button.dataset.manualPaymentConfirm);});
   $('refresh-refunds').addEventListener('click',loadRefundRequests);
   $('refund-request-list').addEventListener('click',event=>{const button=event.target.closest('[data-refund-update]');if(button)updateRefundRequest(button.dataset.refundUpdate,button.dataset.refundStatus);});
