@@ -4,6 +4,8 @@ import WishlistToggle from '../../components/wishlist-toggle';
 import AddToCartButton from '../../components/add-to-cart-button';
 import MoneyDisplay from '../../components/money-display';
 import ProductReviewSection from '../../components/product-review-section';
+import ProductDiscoverySection, { type DiscoveryProduct } from '../../components/product-discovery-section';
+import { getApiBaseUrl } from '../../../lib/api-url';
 
 export const dynamic = 'force-dynamic';
 
@@ -55,6 +57,23 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   const product = await loadProduct(id);
   if (!product) notFound();
 
+  let similarProducts: DiscoveryProduct[] = [];
+  if (product.category?.slug) {
+    try {
+      const url = new URL('/api/v1/products', getApiBaseUrl());
+      url.searchParams.set('category', product.category.slug);
+      url.searchParams.set('limit', '9');
+      url.searchParams.set('sort', 'newest');
+      const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      if (response.ok) {
+        const data = await response.json();
+        similarProducts = Array.isArray(data?.items)
+          ? data.items.filter((item: DiscoveryProduct) => item.id !== product.id && item.stock > 0).slice(0, 8)
+          : [];
+      }
+    } catch { similarProducts = []; }
+  }
+
   return <main className="catalog-page">\n    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'Product',
@@ -89,5 +108,11 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
       </section>
     </div>
     <ProductReviewSection productId={product.id} />
+    <ProductDiscoverySection
+      title="Similar products"
+      eyebrow="MORE TO EXPLORE"
+      description={product.category?.name ? `More products in ${product.category.name}.` : 'More products you may like.'}
+      products={similarProducts}
+    />
   </main>;
 }
