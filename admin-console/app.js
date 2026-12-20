@@ -32,6 +32,7 @@
   let noticeTimer;
   let storeSettings = null;
   let manualPayments = [];
+  let refundRequests = [];
   let pendingManualConfirmId = null;
   let shippingRates = [];
   let editingShippingRateId = null;
@@ -78,7 +79,7 @@
     if(page==='products') {productPage=1;loadProducts();}
     if(page==='reviews') {reviewPage=1;loadReviews();}
     if(page==='orders') {orderPage=1;loadOrders();}
-    if(page==='payments') loadManualPayments();
+    if(page==='payments') {loadManualPayments();loadRefundRequests();}
     if(page==='support') {supportPage=1;loadSupport();}
     if(page==='newsletter') {newsletterPage=1;loadNewsletter();}
     if(page==='store-settings') loadStoreSettings();
@@ -218,7 +219,8 @@
       const addressText=[address.fullName,address.phone,address.addressLine1,address.addressLine2,address.city,address.state,address.postalCode,address.country].filter(Boolean).join(', ');
       const groups=(order.vendorOrders||[]).map(group=>'<div class="order-vendor"><strong>'+escapeHtml(group.vendor?.name||'Vendor')+'</strong><span class="status-pill '+statusClass(group.status)+'">'+escapeHtml(group.status)+'</span><p>'+(group.items||[]).map(item=>escapeHtml(item.product?.name)+' × '+escapeHtml(item.quantity)).join(' · ')+'</p><strong>'+money(group.subtotal)+'</strong></div>').join('');
       const payment=order.payment?escapeHtml(order.payment.status)+(order.payment.provider?' · '+escapeHtml(order.payment.provider):''):'Not initiated';
-      return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(order.orderNumber)+'</h3><p>'+escapeHtml(customer)+' · '+escapeHtml(date(order.createdAt))+'</p></div><div><span class="status-pill '+statusClass(order.status)+'">'+escapeHtml(order.status)+'</span><p class="eyebrow">PAYMENT: '+payment+'</p></div></div>'+groups+'<div class="order-total"><span>Customer order total</span><strong>'+money(order.total??order.subtotal)+'</strong></div><details class="history"><summary>Delivery and order details</summary><div class="detail-grid"><div><span>Delivery contact</span><strong>'+escapeHtml(address.fullName||'—')+'</strong></div><div><span>Delivery phone</span><strong>'+escapeHtml(address.phone||'—')+'</strong></div><div><span>Delivery address</span><strong>'+escapeHtml(addressText||'Not provided')+'</strong></div><div><span>Order reference</span><strong>'+escapeHtml(order.orderNumber)+'</strong></div><div><span>Delivery fee</span><strong>'+money(order.deliveryFee)+'</strong></div><div><span>Currency</span><strong>'+escapeHtml(order.currency||'NGN')+'</strong></div></div></details></article>';
+      const refundPanel=order.payment?.status==='SUCCESS'&&order.status!=='REFUNDED'?'<details class="history"><summary>Open refund review</summary><label class="refund-reason-label">Full refund reason<textarea rows="2" maxlength="500" data-refund-reason="'+escapeHtml(order.payment.id)+'" placeholder="Describe why this order requires a full refund"></textarea></label><button class="action-button" type="button" data-refund-request="'+escapeHtml(order.payment.id)+'">Open refund review</button></details>':'';
+      return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(order.orderNumber)+'</h3><p>'+escapeHtml(customer)+' · '+escapeHtml(date(order.createdAt))+'</p></div><div><span class="status-pill '+statusClass(order.status)+'">'+escapeHtml(order.status)+'</span><p class="eyebrow">PAYMENT: '+payment+'</p></div></div>'+groups+'<div class="order-total"><span>Customer order total</span><strong>'+money(order.total??order.subtotal)+'</strong></div><details class="history"><summary>Delivery and order details</summary><div class="detail-grid"><div><span>Delivery contact</span><strong>'+escapeHtml(address.fullName||'—')+'</strong></div><div><span>Delivery phone</span><strong>'+escapeHtml(address.phone||'—')+'</strong></div><div><span>Delivery address</span><strong>'+escapeHtml(addressText||'Not provided')+'</strong></div><div><span>Order reference</span><strong>'+escapeHtml(order.orderNumber)+'</strong></div><div><span>Delivery fee</span><strong>'+money(order.deliveryFee)+'</strong></div><div><span>Currency</span><strong>'+escapeHtml(order.currency||'NGN')+'</strong></div></div></details>'+refundPanel+'</article>';
     }).join('');
   }
   function listEmptyOrders() {
@@ -604,6 +606,50 @@
       }).join('');
     } catch(error){list.innerHTML='<div class="empty-state"><strong>Unable to load manual payments</strong>'+escapeHtml(error.message)+'</div>';}
   }
+
+  async function loadRefundRequests() {
+    const list=$('refund-request-list');
+    if(!list)return;
+    list.innerHTML='<div class="loading-state">Loading refund requests…</div>';
+    try { refundRequests=await api('/payments/admin/refunds'); renderRefundRequests(); }
+    catch(error){list.innerHTML='<div class="empty-state"><strong>Unable to load refund requests</strong>'+escapeHtml(error.message)+'</div>';}
+  }
+  function renderRefundRequests() {
+    const list=$('refund-request-list');
+    if(!list)return;
+    if(!refundRequests.length){list.innerHTML='<div class="empty-state"><strong>No refund requests</strong>Open a refund review from a successfully paid order.</div>';return;}
+    list.innerHTML=refundRequests.map(refund=>{
+      const payment=refund.payment||{},order=payment.order||{},customer=order.customer||{};
+      const name=[customer.firstName,customer.lastName].filter(Boolean).join(' ')||'Customer';
+      let actions='';
+      if(refund.status==='REQUESTED') actions='<div class="refund-actions"><label>Resolution note<textarea rows="2" data-refund-note="'+escapeHtml(refund.id)+'" placeholder="Reason if rejecting, or notes for processing"></textarea></label><div class="action-buttons"><button class="action-button" data-refund-update="'+escapeHtml(refund.id)+'" data-refund-status="PROCESSING">Mark processing</button><button class="action-button danger" data-refund-update="'+escapeHtml(refund.id)+'" data-refund-status="REJECTED">Reject</button></div></div>';
+      else if(refund.status==='PROCESSING') actions='<div class="refund-actions"><label>External refund reference<input data-refund-reference="'+escapeHtml(refund.id)+'" maxlength="120" placeholder="Bank / provider refund reference"></label><label>Resolution note<textarea rows="2" data-refund-note="'+escapeHtml(refund.id)+'" placeholder="Optional settlement details"></textarea></label><div class="action-buttons"><button class="action-button" data-refund-update="'+escapeHtml(refund.id)+'" data-refund-status="COMPLETED">Confirm refund sent</button><button class="action-button danger" data-refund-update="'+escapeHtml(refund.id)+'" data-refund-status="REJECTED">Reject</button></div><small class="settings-help">Confirm only after the funds have actually been returned.</small></div>';
+      else if(refund.externalReference) actions='<p class="settings-help">Settlement reference: <strong>'+escapeHtml(refund.externalReference)+'</strong></p>';
+      return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(order.orderNumber||'Order refund')+'</h3><p>'+escapeHtml(name)+' · '+escapeHtml(customer.email||'')+' · Requested '+escapeHtml(date(refund.requestedAt))+'</p></div><span class="status-pill '+(refund.status==='COMPLETED'?'status-approved':refund.status==='REJECTED'?'status-rejected':refund.status==='PROCESSING'?'status-processing':'status-pending')+'">'+escapeHtml(refund.status)+'</span></div><div class="detail-grid"><div><span>Provider</span><strong>'+escapeHtml(payment.provider||'—')+'</strong></div><div><span>Payment reference</span><strong>'+escapeHtml(payment.providerRef||'—')+'</strong></div><div><span>Refund amount</span><strong>'+money(refund.amount)+' '+escapeHtml(refund.currency||'NGN')+'</strong></div><div><span>Reason</span><strong>'+escapeHtml(refund.reason)+'</strong></div><div><span>Requested by</span><strong>'+escapeHtml(refund.requestedById)+'</strong></div><div><span>Processed at</span><strong>'+escapeHtml(date(refund.processedAt))+'</strong></div></div>'+(refund.resolutionNote?'<p class="settings-help">Resolution: '+escapeHtml(refund.resolutionNote)+'</p>':'')+actions+'</article>';
+    }).join('');
+  }
+  async function requestRefund(paymentId) {
+    const reason=document.querySelector('[data-refund-reason="'+CSS.escape(paymentId)+'"]')?.value.trim()||'';
+    const button=document.querySelector('[data-refund-request="'+CSS.escape(paymentId)+'"]');
+    if(button)button.disabled=true;
+    try {
+      await api('/payments/admin/'+encodeURIComponent(paymentId)+'/refund',{method:'POST',body:JSON.stringify({reason})});
+      showMessage('Refund review opened. This action does not move money.');
+      await loadRefundRequests(); await loadOrders();
+    } catch(error){showMessage(error.message,true);if(button)button.disabled=false;}
+  }
+  async function updateRefundRequest(id,status) {
+    const note=document.querySelector('[data-refund-note="'+CSS.escape(id)+'"]')?.value.trim()||'';
+    const reference=document.querySelector('[data-refund-reference="'+CSS.escape(id)+'"]')?.value.trim()||'';
+    const button=document.querySelector('[data-refund-update="'+CSS.escape(id)+'"][data-refund-status="'+CSS.escape(status)+'"]');
+    if(button)button.disabled=true;
+    try {
+      await api('/payments/admin/refunds/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({status,externalReference:reference||undefined,resolutionNote:note||undefined})});
+      showMessage(status==='COMPLETED'?'Refund settlement recorded.':status==='PROCESSING'?'Refund marked as processing.':'Refund request rejected.');
+      await loadRefundRequests(); await loadOrders();
+    } catch(error){showMessage(error.message,true);if(button)button.disabled=false;}
+  }
+
   async function confirmManualPayment(id) {
     if(pendingManualConfirmId!==id){pendingManualConfirmId=id;loadManualPayments();showMessage('Review the order and click the confirmation button once more only after verifying receipt.');return;}
     pendingManualConfirmId=null;
@@ -667,6 +713,9 @@
   $('store-settings-form').addEventListener('submit',saveStoreSettings);
   $('refresh-manual-payments').addEventListener('click',loadManualPayments);
   $('manual-payment-list').addEventListener('click',event=>{const button=event.target.closest('[data-manual-payment-confirm]');if(button)confirmManualPayment(button.dataset.manualPaymentConfirm);});
+  $('refresh-refunds').addEventListener('click',loadRefundRequests);
+  $('refund-request-list').addEventListener('click',event=>{const button=event.target.closest('[data-refund-update]');if(button)updateRefundRequest(button.dataset.refundUpdate,button.dataset.refundStatus);});
+  $('order-list').addEventListener('click',event=>{const button=event.target.closest('[data-refund-request]');if(button)requestRefund(button.dataset.refundRequest);});
   $('shipping-rate-form').addEventListener('submit',saveShippingRate);
   $('refresh-shipping-rates').addEventListener('click',loadShippingRates);
   $('cancel-shipping-edit').addEventListener('click',resetShippingForm);
