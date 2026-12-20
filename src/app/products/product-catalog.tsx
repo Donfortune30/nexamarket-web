@@ -36,9 +36,16 @@ export default function ProductCatalog() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    let active = true;
     fetch('/api/categories').then(r => r.json()).then(data => {
-      if (Array.isArray(data)) setCategories(data);
-    }).catch(() => setCategories([]));
+      if (!active || !Array.isArray(data)) return;
+      setCategories(data);
+      const requestedCategory = new URLSearchParams(window.location.search).get('category') || '';
+      if (requestedCategory && data.some((item: Category) => item.slug === requestedCategory)) {
+        setCategory(requestedCategory);
+      }
+    }).catch(() => { if (active) setCategories([]); });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
