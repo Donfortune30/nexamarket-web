@@ -31,6 +31,8 @@
   let orderRequestSequence = 0;
   let noticeTimer;
   let storeSettings = null;
+  let manualPayments = [];
+  let pendingManualConfirmId = null;
   let shippingRates = [];
   let editingShippingRateId = null;
 
@@ -66,16 +68,17 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','vendors','customers','products','reviews','orders','support','newsletter','store-settings','shipping-rates','profile'].includes(page)) page='overview';
+    if(!['overview','vendors','customers','products','reviews','orders','payments','support','newsletter','store-settings','shipping-rates','profile'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='shipping-rates'?'Shipping zones & rates':page==='profile'?'Admin profile & settings':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='shipping-rates'?'Shipping zones & rates':page==='profile'?'Admin profile & settings':page==='payments'?'Manual payment verification':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='vendors') loadVendors();
     if(page==='customers') {customerPage=1;loadCustomers();}
     if(page==='products') {productPage=1;loadProducts();}
     if(page==='reviews') {reviewPage=1;loadReviews();}
     if(page==='orders') {orderPage=1;loadOrders();}
+    if(page==='payments') loadManualPayments();
     if(page==='support') {supportPage=1;loadSupport();}
     if(page==='newsletter') {newsletterPage=1;loadNewsletter();}
     if(page==='store-settings') loadStoreSettings();
@@ -565,6 +568,10 @@
       $('store-support-phone').value=settings.supportPhone||'';
       $('store-logo-url').value=settings.logoUrl||'';
       $('store-announcement').value=settings.announcement||'';
+      $('store-bank-name').value=settings.bankName||'';
+      $('store-bank-account-name').value=settings.bankAccountName||'';
+      $('store-bank-account-number').value=settings.bankAccountNumber||'';
+      $('store-bank-instructions').value=settings.bankTransferInstructions||'';
       $('store-settings-updated').textContent=settings.updatedAt?'Last updated '+date(settings.updatedAt):'Settings have not been customised yet.';
     } catch(error) { showMessage(error.message,true); }
   }
@@ -572,7 +579,7 @@
     event.preventDefault();
     const button=$('save-store-settings'); button.disabled=true;
     try {
-      const payload={storeName:$('store-name').value.trim(),tagline:$('store-tagline').value.trim(),description:$('store-description').value.trim()||null,supportEmail:$('store-support-email').value.trim()||null,supportPhone:$('store-support-phone').value.trim()||null,logoUrl:$('store-logo-url').value.trim()||null,announcement:$('store-announcement').value.trim()||null};
+      const payload={storeName:$('store-name').value.trim(),tagline:$('store-tagline').value.trim(),description:$('store-description').value.trim()||null,supportEmail:$('store-support-email').value.trim()||null,supportPhone:$('store-support-phone').value.trim()||null,logoUrl:$('store-logo-url').value.trim()||null,announcement:$('store-announcement').value.trim()||null,bankName:$('store-bank-name').value.trim()||null,bankAccountName:$('store-bank-account-name').value.trim()||null,bankAccountNumber:$('store-bank-account-number').value.trim()||null,bankTransferInstructions:$('store-bank-instructions').value.trim()||null};
       if(payload.storeName.length<2) throw new Error('Store name must contain at least 2 characters.');
       if(payload.logoUrl && new URL(payload.logoUrl).protocol!=='https:') throw new Error('The store logo URL must use HTTPS.');
       const settings=await api('/store-settings/admin',{method:'PATCH',body:JSON.stringify(payload)});
@@ -581,6 +588,29 @@
     } catch(error) { showMessage(error.message||'Unable to save storefront settings.',true); }
     finally { button.disabled=false; }
   }
+
+  async function loadManualPayments() {
+    const list=$('manual-payment-list'); list.innerHTML='<div class="loading-state">Loading manual payments…</div>';
+    try {
+      manualPayments=await api('/payments/admin/manual');
+      if(!Array.isArray(manualPayments)||!manualPayments.length){list.innerHTML='<div class="empty-state"><strong>No manual payments awaiting review</strong>New bank transfer references and COD orders awaiting cash confirmation will appear here.</div>';return;}
+      list.innerHTML=manualPayments.map(payment=>{
+        const order=payment.order||{}, customer=order.customer||{};
+        const name=[customer.firstName,customer.lastName].filter(Boolean).join(' ')||'Customer';
+        const bank=payment.provider==='BANK_TRANSFER';
+        const details=bank?'<div class="detail-grid"><div><span>Transfer reference</span><strong>'+escapeHtml(payment.transferReference||'Not submitted')+'</strong></div><div><span>Verification state</span><strong>Awaiting independent bank confirmation</strong></div></div>':'<div class="detail-grid"><div><span>Cash collection</span><strong>Awaiting delivery and admin confirmation</strong></div><div><span>Verification rule</span><strong>All seller groups must be marked delivered</strong></div></div>';
+        const canConfirm=bank?Boolean(payment.transferReference):Boolean(order.vendorOrders?.length)&&order.vendorOrders.every(group=>group.status==='DELIVERED');
+        return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(order.orderNumber||'Order')+'</h3><p>'+escapeHtml(name)+' · '+escapeHtml(customer.email||'')+' · '+escapeHtml(date(payment.createdAt))+'</p></div><span class="status-pill status-pending">'+escapeHtml(payment.provider)+'</span></div><div class="order-total"><span>Order amount</span><strong>'+money(payment.amount)+'</strong></div>'+details+'<div class="action-buttons"><button class="primary-button" type="button" data-manual-payment-confirm="'+escapeHtml(payment.id)+'" '+(canConfirm?'':'disabled')+'>'+ (pendingManualConfirmId===payment.id?'Click again to confirm receipt':bank?'Review & confirm bank transfer':'Review & confirm cash collected') +'</button></div></article>';
+      }).join('');
+    } catch(error){list.innerHTML='<div class="empty-state"><strong>Unable to load manual payments</strong>'+escapeHtml(error.message)+'</div>';}
+  }
+  async function confirmManualPayment(id) {
+    if(pendingManualConfirmId!==id){pendingManualConfirmId=id;loadManualPayments();showMessage('Review the order and click the confirmation button once more only after verifying receipt.');return;}
+    pendingManualConfirmId=null;
+    try { await api('/payments/admin/manual/'+encodeURIComponent(id)+'/confirm',{method:'POST'}); showMessage('Payment confirmation saved.'); loadManualPayments(); }
+    catch(error){showMessage(error.message,true);}
+  }
+
   function applyAppearance() {
     const theme=localStorage.getItem('nexa_admin_theme')||'light';
     const density=localStorage.getItem('nexa_admin_density')||'comfortable';
@@ -635,6 +665,8 @@
   $('login-form').addEventListener('submit',login);
   $('admin-profile-form').addEventListener('submit',saveAdminProfile);
   $('store-settings-form').addEventListener('submit',saveStoreSettings);
+  $('refresh-manual-payments').addEventListener('click',loadManualPayments);
+  $('manual-payment-list').addEventListener('click',event=>{const button=event.target.closest('[data-manual-payment-confirm]');if(button)confirmManualPayment(button.dataset.manualPaymentConfirm);});
   $('shipping-rate-form').addEventListener('submit',saveShippingRate);
   $('refresh-shipping-rates').addEventListener('click',loadShippingRates);
   $('cancel-shipping-edit').addEventListener('click',resetShippingForm);

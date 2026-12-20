@@ -7,6 +7,7 @@ import { useCart } from '../components/cart-context';
 import MoneyDisplay from '../components/money-display';
 import { useMarketplacePreferences } from '../components/marketplace-preferences';
 
+type StoreSettings = { bankName?: string | null; bankAccountName?: string | null; bankAccountNumber?: string | null; bankTransferInstructions?: string | null };
 type SavedAddress = { id:string; label:string; fullName:string; phone:string; addressLine1:string; addressLine2?:string|null; city:string; state:string; postalCode?:string|null; country:string; deliveryInstructions?:string|null; isDefault:boolean };
 
 export default function CheckoutPage() {
@@ -16,16 +17,18 @@ export default function CheckoutPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [savedAddresses,setSavedAddresses]=useState<SavedAddress[]>([]);
+  const [storeSettings,setStoreSettings]=useState<StoreSettings>({});
+  const [paymentMethod,setPaymentMethod]=useState<'PAYSTACK'|'BANK_TRANSFER'|'CASH_ON_DELIVERY'>('PAYSTACK');
   const [selectedAddress,setSelectedAddress]=useState('');
   const [address, setAddress] = useState({
     fullName: '', phone: '', addressLine1: '', addressLine2: '', city: '', state: '', postalCode: '', country: 'Nigeria', deliveryInstructions: '',
   });
-  useEffect(()=>{let active=true;fetch('/api/addresses',{cache:'no-store'}).then(async response=>{if(!response.ok)return[];return response.json();}).then((data:SavedAddress[])=>{if(!active||!Array.isArray(data))return;setSavedAddresses(data);const preferred=data.find(item=>item.isDefault)||data[0];if(preferred){setSelectedAddress(preferred.id);setAddress({fullName:preferred.fullName,phone:preferred.phone,addressLine1:preferred.addressLine1,addressLine2:preferred.addressLine2||'',city:preferred.city,state:preferred.state,postalCode:preferred.postalCode||'',country:preferred.country,deliveryInstructions:preferred.deliveryInstructions||''});}}).catch(()=>undefined);return()=>{active=false;};},[]);
+  useEffect(()=>{let active=true;fetch('/api/store-settings',{cache:'no-store'}).then(r=>r.ok?r.json():null).then((data:StoreSettings|null)=>{if(active&&data)setStoreSettings(data);}).catch(()=>undefined);fetch('/api/addresses',{cache:'no-store'}).then(async response=>{if(!response.ok)return[];return response.json();}).then((data:SavedAddress[])=>{if(!active||!Array.isArray(data))return;setSavedAddresses(data);const preferred=data.find(item=>item.isDefault)||data[0];if(preferred){setSelectedAddress(preferred.id);setAddress({fullName:preferred.fullName,phone:preferred.phone,addressLine1:preferred.addressLine1,addressLine2:preferred.addressLine2||'',city:preferred.city,state:preferred.state,postalCode:preferred.postalCode||'',country:preferred.country,deliveryInstructions:preferred.deliveryInstructions||''});}}).catch(()=>undefined);return()=>{active=false;};},[]);
   const subtotal = items.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
   // Keep the same request key across refreshes/retries for an unchanged cart.
   // The cart fingerprint prevents a previous checkout attempt from being reused
   // after the customer changes products or quantities.
-  const checkoutFingerprint = JSON.stringify(items.map(line => [line.product.id, line.quantity]).sort(([a], [b]) => String(a).localeCompare(String(b))));
+  const checkoutFingerprint = JSON.stringify({paymentMethod,items:items.map(line => [line.product.id, line.quantity]).sort(([a], [b]) => String(a).localeCompare(String(b)))});
   const idempotencyStorageKey = `nexamarket_checkout:${checkoutFingerprint}`;
   const stockValid = items.every(line => line.product.stock >= line.quantity && line.product.stock > 0);
   function update(field: keyof typeof address, value: string) { setSelectedAddress('');setAddress(current => ({ ...current, [field]: value })); }
@@ -41,7 +44,7 @@ export default function CheckoutPage() {
     }
     setBusy(true);
     try {
-      const response = await fetch('/api/orders', {method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':requestKey},body:JSON.stringify({shippingAddress:address,...(selectedAddress?{addressId:selectedAddress}:{})})});
+      const response = await fetch('/api/orders', {method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':requestKey},body:JSON.stringify({shippingAddress:address,paymentMethod,...(selectedAddress?{addressId:selectedAddress}:{})})});
       const data = await response.json();
       if (!response.ok) {if(response.status===401)setError('Please sign in before placing your order.');else setError(typeof data.message==='string'?data.message:'We could not place your order. Please review your cart and try again.');return;}
       try { window.localStorage.removeItem(idempotencyStorageKey); } catch { /* order creation already succeeded */ }
@@ -69,11 +72,17 @@ export default function CheckoutPage() {
           <label className="field-required">Country<input required maxLength={80} autoComplete="country-name" value={address.country} onChange={e=>update('country',e.target.value)} /></label>
           <label className="field-optional checkout-field-wide">Delivery instructions<textarea maxLength={300} value={address.deliveryInstructions} onChange={e=>update('deliveryInstructions',e.target.value)} /></label>
         </div>
-        <div className="checkout-notice"><strong>Payment is not collected yet.</strong><span>This step creates your order and seller fulfilment records only. Delivery fees and payment will be added after the relevant services are configured.</span></div>
+        <section className="checkout-payment-methods" aria-labelledby="payment-method-heading">
+          <h2 id="payment-method-heading">Payment method</h2>
+          <label className="checkout-payment-option"><input type="radio" name="paymentMethod" value="PAYSTACK" checked={paymentMethod==='PAYSTACK'} onChange={()=>setPaymentMethod('PAYSTACK')} /><span><strong>Pay online with Paystack</strong><small>Secure online payment. Your order is released after payment verification.</small></span></label>
+          {storeSettings.bankName&&storeSettings.bankAccountName&&storeSettings.bankAccountNumber&&<label className="checkout-payment-option"><input type="radio" name="paymentMethod" value="BANK_TRANSFER" checked={paymentMethod==='BANK_TRANSFER'} onChange={()=>setPaymentMethod('BANK_TRANSFER')} /><span><strong>Direct bank transfer</strong><small>Transfer to the marketplace account and submit your bank reference. Admin verification is required before seller fulfilment.</small></span></label>}
+          <label className="checkout-payment-option"><input type="radio" name="paymentMethod" value="CASH_ON_DELIVERY" checked={paymentMethod==='CASH_ON_DELIVERY'} onChange={()=>setPaymentMethod('CASH_ON_DELIVERY')} /><span><strong>Cash on delivery (COD)</strong><small>Pay when your order is delivered.</small></span></label>
+        </section>
+        <div className="checkout-notice"><strong>{paymentMethod==='PAYSTACK'?'Pay securely online':paymentMethod==='BANK_TRANSFER'?'Bank transfer requires verification':'Pay when your order arrives'}</strong><span>{paymentMethod==='PAYSTACK'?'You will complete payment through Paystack after placing your order.':paymentMethod==='BANK_TRANSFER'?'Your order will remain on hold until the marketplace verifies the funds. Do not transfer to any account other than the details shown on your order page.':'The seller can prepare and deliver your order. Cash collection is confirmed separately by marketplace administration.'}</span></div>
         {error && <p className="checkout-error" role="alert">{error} {error.includes('sign in') && <Link href="/login">Sign in</Link>}</p>}
         <button className="checkout-submit" type="submit" disabled={busy || !stockValid}>{busy ? 'Submitting request…' : t('submitOrder')}</button>
       </form>
-      <aside className="checkout-summary"><h2>{t('orderSummary')}</h2><p>{count} {count === 1 ? 'item' : 'items'} from {new Set(items.map(item=>item.product.vendorSlug)).size} seller(s)</p>{items.map(({product,quantity})=><div className="checkout-summary-item" key={product.id}><span>{product.name} × {quantity}</span><strong><MoneyDisplay amount={product.price*quantity} /></strong></div>)}<div className="checkout-summary-total"><span>Items subtotal</span><strong><MoneyDisplay amount={subtotal} /></strong></div><small>Delivery charge: not calculated yet</small></aside>
+      <aside className="checkout-summary"><h2>{t('orderSummary')}</h2><p>{count} {count === 1 ? 'item' : 'items'} from {new Set(items.map(item=>item.product.vendorSlug)).size} seller(s)</p>{items.map(({product,quantity})=><div className="checkout-summary-item" key={product.id}><span>{product.name} × {quantity}</span><strong><MoneyDisplay amount={product.price*quantity} /></strong></div>)}<div className="checkout-summary-total"><span>Items subtotal</span><strong><MoneyDisplay amount={subtotal} /></strong></div><small>Delivery fee is calculated from your delivery address when the order is placed.</small></aside>
     </div>
   </main>;
 }

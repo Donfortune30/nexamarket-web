@@ -866,3 +866,19 @@ button{touch-action:manipulation}
 .legal-meta{font-size:13px;color:#64748b}
 .legal-back{display:inline-block;margin-bottom:16px}
 @media(max-width:650px){.legal-page{margin:18px 12px;padding:22px;border-radius:14px}}
+
+.checkout-payment-methods{display:grid;gap:10px;margin:18px 0}
+.checkout-payment-methods h2{margin:0;color:#172033;font-size:16px}
+.checkout-payment-option{display:flex;align-items:flex-start;gap:11px;padding:13px;border:1px solid #dbe3ed;border-radius:11px;background:#fff;cursor:pointer}
+.checkout-payment-option:has(input:checked){border-color:#0b8d73;background:#f1faf7}
+.checkout-payment-option input{width:18px;height:18px;margin:2px 0 0;accent-color:#087f68;flex-shrink:0}
+.checkout-payment-option span{display:grid;gap:4px}
+.checkout-payment-option strong{color:#172033;font-size:13px}
+.checkout-payment-option small{color:#64748b;font-size:11px;line-height:1.5}
+.order-bank-details{display:grid;gap:7px;margin-top:13px;padding:13px;border:1px solid #dce8e4;border-radius:10px;background:#f4faf8}
+.order-bank-details p{display:flex;justify-content:space-between;gap:12px;margin:0;color:#526174;font-size:12px}
+.order-bank-details strong{color:#172033;text-align:right;overflow-wrap:anywhere}
+.order-transfer-form{display:grid;gap:8px;width:100%;max-width:440px;margin-top:14px}
+.order-transfer-form label{font-size:12px;font-weight:800;color:#334155}
+.order-transfer-form input{min-height:44px;padding:0 12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;font-size:14px}
+.payment-settings-divider{display:grid;gap:4px;padding-top:12px;border-top:1px solid #e2e8f0}
