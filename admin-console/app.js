@@ -8,6 +8,9 @@
   let customerPage = 1;
   let customerPages = 1;
   let products = [];
+  let productCategories = [];
+  let productVendors = [];
+  let productOptionsLoaded = false;
   let reviews = [];
   let reviewPage = 1;
   let reviewPages = 1;
@@ -254,7 +257,55 @@
   }
 
 
+  async function loadProductOptions() {
+    if(productOptionsLoaded)return;
+    try {
+      const [categories,vendorData]=await Promise.all([api('/categories'),api('/vendors/admin/applications?status=APPROVED')]);
+      productCategories=categories||[]; productVendors=vendorData.items||[];
+      $('new-product-category').innerHTML='<option value="">Uncategorised</option>'+productCategories.map(item=>'<option value="'+escapeHtml(item.id)+'">'+escapeHtml(item.name)+'</option>').join('');
+      $('new-product-vendor').innerHTML='<option value="">Select approved seller</option>'+productVendors.map(item=>'<option value="'+escapeHtml(item.id)+'">'+escapeHtml(item.name)+'</option>').join('');
+      $('create-admin-product').disabled=productVendors.length===0;
+      if(!productVendors.length)$('product-create-help').textContent='Approve a seller account before creating products for that store.';
+      productOptionsLoaded=true;
+    } catch(error) { showMessage('Product form options could not be loaded: '+error.message,true); }
+  }
+  function productCategoryOptions(selected) {
+    return '<option value="">Uncategorised</option>'+productCategories.map(item=>'<option value="'+escapeHtml(item.id)+'"'+(item.id===selected?' selected':'')+'>'+escapeHtml(item.name)+'</option>').join('');
+  }
+  async function createAdminProduct(event) {
+    event.preventDefault();
+    const button=$('create-admin-product'); button.disabled=true;
+    try {
+      const imageText=$('new-product-images').value.trim();
+      const images=imageText?imageText.split('\n').map(value=>value.trim()).filter(Boolean):[];
+      if(images.length>5)throw new Error('A product can have up to 5 images.');
+      if(images.some(value=>{try{return new URL(value).protocol!=='https:';}catch{return true;}}))throw new Error('Product image URLs must use HTTPS.');
+      const payload={vendorId:$('new-product-vendor').value,name:$('new-product-name').value.trim(),description:$('new-product-description').value.trim()||undefined,categoryId:$('new-product-category').value||undefined,price:Number($('new-product-price').value),stock:Number($('new-product-stock').value),images,status:$('new-product-status').value};
+      if(!payload.vendorId)throw new Error('Select an approved seller.');
+      await api('/products/admin',{method:'POST',body:JSON.stringify(payload)});
+      $('product-create-form').reset();
+      showMessage('Product created successfully.');
+      productPage=1; await loadProducts();
+    } catch(error) { showMessage(error.message,true); }
+    finally { button.disabled=productVendors.length===0; }
+  }
+  async function saveAdminProduct(event) {
+    event.preventDefault();
+    const form=event.target.closest('[data-product-edit-form]'); if(!form)return;
+    const id=form.dataset.productEditForm;
+    const button=form.querySelector('button[type="submit"]'); if(button)button.disabled=true;
+    try {
+      const images=form.querySelector('[name="images"]').value.trim();
+      const imageList=images?images.split('\n').map(value=>value.trim()).filter(Boolean):[];
+      if(imageList.length>5)throw new Error('A product can have up to 5 images.');
+      if(imageList.some(value=>{try{return new URL(value).protocol!=='https:';}catch{return true;}}))throw new Error('Product image URLs must use HTTPS.');
+      const payload={name:form.querySelector('[name="name"]').value.trim(),description:form.querySelector('[name="description"]').value.trim()||null,categoryId:form.querySelector('[name="categoryId"]').value||null,price:Number(form.querySelector('[name="price"]').value),stock:Number(form.querySelector('[name="stock"]').value),images:imageList};
+      await api('/products/admin/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify(payload)});
+      showMessage('Product details and inventory updated.'); await loadProducts();
+    } catch(error) { showMessage(error.message,true); if(button)button.disabled=false; }
+  }
   async function loadProducts() {
+    await loadProductOptions();
     const list=$('product-list'); list.innerHTML='<div class="loading-state">Loading product listings…</div>';
     try {
       const params=new URLSearchParams({page:String(productPage),limit:'25'});
@@ -281,7 +332,8 @@
       const image=Array.isArray(product.images)&&product.images[0]&&/^https:\/\//i.test(product.images[0])
         ? '<img src="'+escapeHtml(product.images[0])+'" alt="" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:9px;border:1px solid #e5eaf0">'
         : '<span class="module-icon" aria-hidden="true">▧</span>';
-      return '<article class="record-card"><div class="record-head"><div style="display:flex;gap:12px;align-items:center">'+image+'<div><h3>'+escapeHtml(product.name)+'</h3><p>'+escapeHtml(vendor.name||'Unknown seller')+' · Listed '+escapeHtml(date(product.createdAt))+'</p></div></div><span class="status-pill '+statusClass(product.status)+'">'+escapeHtml(product.status)+'</span></div><div class="detail-grid">'+details.map(([label,value])=>'<div><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value??'—')+'</strong></div>').join('')+'</div>'+(product.description?'<p class="history">'+escapeHtml(product.description)+'</p>':'')+action+(history?'<details class="history"><summary>Moderation history ('+product.moderationHistory.length+')</summary><ol>'+history+'</ol></details>':'<p class="history">No moderation decisions recorded.</p>')+'</article>';
+      const editor='<details class="history product-editor"><summary>Edit product and inventory</summary><form data-product-edit-form="'+escapeHtml(product.id)+'"><div class="product-editor-grid"><label>Product name<input name="name" required minlength="2" maxlength="140" value="'+escapeHtml(product.name)+'"></label><label>Price (NGN)<input name="price" type="number" min="0.01" max="999999999999.99" step="0.01" required value="'+escapeHtml(product.price)+'"></label><label>Available stock<input name="stock" type="number" min="0" max="10000000" step="1" required value="'+escapeHtml(product.stock)+'"></label><label>Category<select name="categoryId">'+productCategoryOptions(product.categoryId)+'</select></label><label class="product-editor-wide">Description<textarea name="description" rows="3" maxlength="4000">'+escapeHtml(product.description||'')+'</textarea></label><label class="product-editor-wide">Image URLs (one HTTPS URL per line)<textarea name="images" rows="3">'+escapeHtml((product.images||[]).join('\n'))+'</textarea></label></div><div class="action-buttons"><button class="action-button" type="submit">Save product changes</button></div></form></details>';
+      return '<article class="record-card"><div class="record-head"><div style="display:flex;gap:12px;align-items:center">'+image+'<div><h3>'+escapeHtml(product.name)+'</h3><p>'+escapeHtml(vendor.name||'Unknown seller')+' · Listed '+escapeHtml(date(product.createdAt))+'</p></div></div><span class="status-pill '+statusClass(product.status)+'">'+escapeHtml(product.status)+'</span></div><div class="detail-grid">'+details.map(([label,value])=>'<div><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value??'—')+'</strong></div>').join('')+'</div>'+(product.description?'<p class="history">'+escapeHtml(product.description)+'</p>':'')+editor+action+(history?'<details class="history"><summary>Moderation history ('+product.moderationHistory.length+')</summary><ol>'+history+'</ol></details>':'<p class="history">No moderation decisions recorded.</p>')+'</article>';
     }).join('');
   }
   async function productAction(id,action) {
@@ -523,6 +575,8 @@
     if(button.closest('#admin-account-menu'))closeAccountMenu();
     navigate(button.dataset.page);
   }));
+  $('product-create-form').addEventListener('submit',createAdminProduct);
+  $('product-list').addEventListener('submit',saveAdminProduct);
   $('product-status').addEventListener('change',()=>{productPage=1;loadProducts();});
   $('product-search').addEventListener('input',()=>{productPage=1;loadProducts();});
   $('refresh-products').addEventListener('click',loadProducts);
