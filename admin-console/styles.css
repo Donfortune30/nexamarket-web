@@ -8,3 +8,6 @@
 @media(max-width:360px){.metric-grid{grid-template-columns:1fr}.detail-grid{grid-template-columns:1fr}.topbar .eyebrow{font-size:8px}}
 
 .ticket-thread{margin:14px 0 16px;padding:4px 14px;border-left:2px solid #dce7f5;background:#f8faff;border-radius:0 9px 9px 0}.ticket-thread .history{border-top:0;margin:0;padding:10px 0}.ticket-thread .history p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:7px 0 0}.record-actions select{display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px solid #dce3ec;border-radius:9px;background:#fff;color:var(--ink)}@media(max-width:700px){.ticket-thread{padding-left:10px}.record-actions select{min-height:44px}}
+
+.review-rating{margin:14px 0 6px;color:#b77b13;font-size:18px;letter-spacing:2px}.review-rating span{font-size:11px;letter-spacing:0;color:#718096}.review-comment{font-size:13px;line-height:1.65;color:#526174;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
+@media(max-width:700px){#page-reviews .record-actions{align-items:stretch;flex-direction:column}#page-reviews .record-actions label{min-width:0}}
