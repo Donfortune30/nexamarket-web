@@ -60,7 +60,7 @@ export default function OrderDetailPage() {
           setError('');
         }
       } catch (error) {
-        if (active && (initial || !order)) setError(error instanceof Error ? error.message : 'Unable to load order.');
+        if (active && initial) setError(error instanceof Error ? error.message : 'Unable to load order.');
       } finally {
         inFlight = false;
         if (active && initial) setLoading(false);
