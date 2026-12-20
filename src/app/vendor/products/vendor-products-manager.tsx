@@ -247,7 +247,7 @@ export default function VendorProductsManager() {
             <label className="field-optional" htmlFor={`edit-image-${product.id}`}>Replace product image</label>
             <input id={`edit-image-${product.id}`} name="imageFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif" />
             <p className="muted">JPG, PNG, WebP or AVIF · Maximum 5 MB. Leave empty to keep the current image.</p>
-            {product.images?.length > 0 && <label><input type="checkbox" name="removeImage" /> Remove current product image</label>}
+            {(product.images?.length ?? 0) > 0 && <label><input type="checkbox" name="removeImage" /> Remove current product image</label>}
             <button type="submit" disabled={editSaving}>{editSaving ? 'Saving changes…' : 'Save product changes'}</button>
           </form>}
         </article>)}
