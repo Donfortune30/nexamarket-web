@@ -1,8 +1,9 @@
 'use client';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-export default function PaymentCallbackPage() {
+function PaymentCallbackContent() {
   const params = useSearchParams();
   const reference = params.get('reference') || '';
   const [status, setStatus] = useState<'checking'|'success'|'pending'|'error'>('checking');
@@ -28,4 +29,8 @@ export default function PaymentCallbackPage() {
     {status === 'checking' && <p>Keep this page open while we confirm the transaction.</p>}
     <Link className="button" href="/orders">View my orders</Link>
   </section></main>;
+}
+
+export default function PaymentCallbackPage() {
+  return <Suspense fallback={<main className="orders-page"><p role="status">Preparing payment verification…</p></main>}><PaymentCallbackContent /></Suspense>;
 }
