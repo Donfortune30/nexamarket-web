@@ -15,7 +15,8 @@ export default function NewsletterSignup() {
     if (!consent) { setMessage('Please confirm that you agree to receive marketplace updates.'); return; }
     setBusy(true);
     try {
-      const base = (process.env.NEXT_PUBLIC_API_BASE_URL || 'https://nexamarket-api.onrender.com/api/v1').replace(/\\/$/, '');
+      const rawBase = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://nexamarket-api.onrender.com/api/v1';
+      const base = rawBase.endsWith('/') ? rawBase.slice(0, -1) : rawBase;
       const response = await fetch(base + '/newsletter/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
