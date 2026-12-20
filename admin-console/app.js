@@ -55,14 +55,15 @@
     const fullName=[user.firstName,user.lastName].filter(Boolean).join(' ') || 'Administrator';
     $('user-name').textContent=fullName; $('welcome-name').textContent=user.firstName || 'Administrator';
     $('user-avatar').textContent=(user.firstName || 'A').slice(0,1).toUpperCase();
+    applyAppearance();
     $('year').textContent=new Date().getFullYear();
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','vendors','customers','products','reviews','orders','support','newsletter'].includes(page)) page='overview';
+    if(!['overview','vendors','customers','products','reviews','orders','support','newsletter','profile'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='profile'?'Admin profile & settings':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='vendors') loadVendors();
     if(page==='customers') {customerPage=1;loadCustomers();}
@@ -71,6 +72,7 @@
     if(page==='orders') {orderPage=1;loadOrders();}
     if(page==='support') {supportPage=1;loadSupport();}
     if(page==='newsletter') {newsletterPage=1;loadNewsletter();}
+    if(page==='profile') loadAdminProfile();
   }
   async function login(event) {
     event.preventDefault(); $('login-error').hidden=true;
@@ -406,7 +408,64 @@
     } catch(error){showMessage(error.message,true);if(button)button.disabled=false;}
   }
 
+
+  function applyAppearance() {
+    const theme=localStorage.getItem('nexa_admin_theme')||'light';
+    const density=localStorage.getItem('nexa_admin_density')||'comfortable';
+    document.body.dataset.theme=theme;
+    document.body.dataset.density=density;
+    if($('admin-theme'))$('admin-theme').value=theme;
+    if($('admin-density'))$('admin-density').value=density;
+  }
+  async function loadAdminProfile() {
+    try {
+      const profile=await api('/auth/me');
+      if(profile.role!=='ADMIN')throw new Error('Administrator access is required.');
+      currentUser=profile;
+      $('admin-first-name').value=profile.firstName||'';
+      $('admin-last-name').value=profile.lastName||'';
+      $('admin-email').value=profile.email||'';
+      $('user-name').textContent=[profile.firstName,profile.lastName].filter(Boolean).join(' ')||'Administrator';
+      $('welcome-name').textContent=profile.firstName||'Administrator';
+      $('user-avatar').textContent=(profile.firstName||'A').slice(0,1).toUpperCase();
+      applyAppearance();
+    } catch(error){showMessage(error.message,true);}
+  }
+  async function saveAdminProfile(event) {
+    event.preventDefault();
+    const button=$('save-admin-profile');button.disabled=true;
+    try {
+      const firstName=$('admin-first-name').value.trim(),lastName=$('admin-last-name').value.trim();
+      if(!firstName||!lastName)throw new Error('Enter both first and last name.');
+      const profile=await api('/auth/admin/profile',{method:'PATCH',body:JSON.stringify({firstName,lastName})});
+      currentUser=profile;
+      $('user-name').textContent=firstName+' '+lastName;$('welcome-name').textContent=firstName;
+      $('user-avatar').textContent=firstName.slice(0,1).toUpperCase();
+      showMessage('Administrator profile updated.');
+    } catch(error){showMessage(error.message,true);}
+    finally{button.disabled=false;}
+  }
+  async function changeAdminPassword(event) {
+    event.preventDefault();
+    const button=$('change-admin-password');button.disabled=true;
+    try {
+      const currentPassword=$('admin-current-password').value;
+      const newPassword=$('admin-new-password').value;
+      if(newPassword!==$('admin-confirm-password').value)throw new Error('The new password confirmation does not match.');
+      if(newPassword.length<12)throw new Error('The new password must contain at least 12 characters.');
+      await api('/auth/admin/password',{method:'PATCH',body:JSON.stringify({currentPassword,newPassword})});
+      $('admin-password-form').reset();
+      showMessage('Password updated successfully. Sign in again with your new password after your current session expires.');
+    } catch(error){showMessage(error.message,true);}
+    finally{button.disabled=false;}
+  }
+
   $('login-form').addEventListener('submit',login);
+  $('admin-profile-form').addEventListener('submit',saveAdminProfile);
+  $('admin-password-form').addEventListener('submit',changeAdminPassword);
+  $('refresh-admin-profile').addEventListener('click',loadAdminProfile);
+  $('admin-theme').addEventListener('change',()=>{localStorage.setItem('nexa_admin_theme',$('admin-theme').value);applyAppearance();});
+  $('admin-density').addEventListener('change',()=>{localStorage.setItem('nexa_admin_density',$('admin-density').value);applyAppearance();});
   $('setup-form').addEventListener('submit',bootstrapAdmin);
   $('toggle-setup').addEventListener('click',()=>{$('setup-form').hidden=!$('setup-form').hidden;$('setup-success').hidden=true;$('setup-error').hidden=true;});
   $('cancel-setup').addEventListener('click',()=>{$('setup-form').hidden=true;});

@@ -57,6 +57,7 @@
         <button class="nav-link" data-page="orders"><span class="nav-icon">▤</span> Orders</button>
         <button class="nav-link" data-page="support"><span class="nav-icon">✉</span> Support</button>
         <button class="nav-link" data-page="newsletter"><span class="nav-icon">✉</span> Newsletter</button>
+        <button class="nav-link" data-page="profile"><span class="nav-icon">⚙</span> Admin profile & settings</button>
       </nav>
       <div class="sidebar-spacer"></div>
       <div class="sidebar-security"><span class="secure-dot"></span><span><strong>Secure workspace</strong><small>Administrator session</small></span></div>
@@ -136,6 +137,32 @@
         <div class="toolbar"><label>Status<select id="newsletter-status"><option value="">All subscriptions</option><option value="SUBSCRIBED">Subscribed</option><option value="UNSUBSCRIBED">Unsubscribed</option></select></label><label class="search-field">Search<input id="newsletter-search" type="search" placeholder="Email or first name" maxlength="100"></label></div>
         <div id="newsletter-list" class="record-list"><div class="loading-state">Loading newsletter subscriptions…</div></div>
         <div class="page-intro" style="margin-top:16px"><span id="newsletter-page-info" class="muted">Page 1</span><div class="action-buttons"><button id="newsletter-prev" class="secondary-button" disabled>Previous</button><button id="newsletter-next" class="secondary-button" disabled>Next</button></div></div>
+      </section>
+      <section id="page-profile" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">ACCOUNT & WORKSPACE PREFERENCES</div><h2>Admin profile & settings</h2><p>Manage administrator identity, account security and this console’s appearance.</p></div><button id="refresh-admin-profile" class="secondary-button">↻ Refresh</button></div>
+        <div class="settings-grid">
+          <form id="admin-profile-form" class="content-card settings-card">
+            <div class="section-heading"><div><div class="eyebrow">PERSONAL DETAILS</div><h2>Administrator profile</h2></div></div>
+            <label>First name<input id="admin-first-name" name="firstName" required maxlength="80"></label>
+            <label>Last name<input id="admin-last-name" name="lastName" required maxlength="80"></label>
+            <label>Email address<input id="admin-email" type="email" readonly disabled></label>
+            <button class="primary-button" type="submit" id="save-admin-profile">Save profile</button>
+          </form>
+          <form id="admin-password-form" class="content-card settings-card">
+            <div class="section-heading"><div><div class="eyebrow">ACCOUNT SECURITY</div><h2>Change password</h2></div></div>
+            <label>Current password<input id="admin-current-password" type="password" autocomplete="current-password" required maxlength="128"></label>
+            <label>New password<input id="admin-new-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>
+            <label>Confirm new password<input id="admin-confirm-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>
+            <p class="settings-help">Use at least 12 characters. Your current password is verified before the change is saved.</p>
+            <button class="primary-button" type="submit" id="change-admin-password">Update password</button>
+          </form>
+          <div class="content-card settings-card">
+            <div class="section-heading"><div><div class="eyebrow">DISPLAY PREFERENCES</div><h2>Appearance</h2></div></div>
+            <label>Colour theme<select id="admin-theme"><option value="light">Light</option><option value="dark">Dark navy</option></select></label>
+            <label>Interface density<select id="admin-density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
+            <p class="settings-help">Appearance preferences are saved in this browser and do not affect customer storefronts.</p>
+          </div>
+        </div>
       </section>
       <footer class="app-footer">NexaMarket Admin Console <span>·</span> Secure platform operations</footer>
     </main>
