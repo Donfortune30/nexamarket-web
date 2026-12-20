@@ -1,0 +1,31 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+export default function PaymentCallbackPage() {
+  const params = useSearchParams();
+  const reference = params.get('reference') || '';
+  const [status, setStatus] = useState<'checking'|'success'|'pending'|'error'>('checking');
+  const [message, setMessage] = useState('Confirming your payment securely with Paystack…');
+  useEffect(() => {
+    let active = true;
+    if (!reference) { setStatus('error'); setMessage('The payment reference is missing. Check your order status before trying again.'); return; }
+    fetch('/api/payments/verify/' + encodeURIComponent(reference), { method: 'POST', cache: 'no-store' })
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || 'We could not verify this payment.');
+        if (!active) return;
+        if (data.status === 'success') { setStatus('success'); setMessage('Your payment has been verified. Your order is now marked as paid.'); }
+        else { setStatus('pending'); setMessage('Paystack has not confirmed this payment yet. Do not pay again until you check your order status.'); }
+      })
+      .catch(error => { if (active) { setStatus('error'); setMessage(error instanceof Error ? error.message : 'Payment verification failed.'); } });
+    return () => { active = false; };
+  }, [reference]);
+  return <main className="orders-page"><section className="orders-empty" style={{ maxWidth: 620, margin: '48px auto' }}>
+    <p className="eyebrow">PAYSTACK CHECKOUT</p>
+    <h1>{status === 'success' ? 'Payment confirmed' : status === 'checking' ? 'Verifying payment' : status === 'pending' ? 'Payment pending' : 'Verification needs attention'}</h1>
+    <p role="status">{message}</p>
+    {status === 'checking' && <p>Keep this page open while we confirm the transaction.</p>}
+    <Link className="button" href="/orders">View my orders</Link>
+  </section></main>;
+}
