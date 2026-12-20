@@ -113,18 +113,40 @@ export default function VendorProductsManager() {
     event.preventDefault();
     setError(''); setMessage(''); setEditSaving(true);
     const data = new FormData(event.currentTarget);
-    const payload = {
+    const payload: { name: string; description: string; categoryId: string; price: number; images?: string[] } = {
       name: String(data.get('name') || '').trim(),
       description: String(data.get('description') || ''),
       categoryId: String(data.get('categoryId') || ''),
       price: Number(data.get('price')),
     };
+    const imageFile = data.get('imageFile');
+    const removeImage = data.get('removeImage') === 'on';
     if (payload.name.length < 2 || !Number.isFinite(payload.price) || payload.price <= 0) {
       setError('Enter a product name and a valid price greater than zero.');
       setEditSaving(false);
       return;
     }
     try {
+      if (imageFile instanceof File && imageFile.size > 0) {
+        if (!allowedImageTypes.includes(imageFile.type)) throw new Error('Choose a JPG, PNG, WebP or AVIF image.');
+        if (imageFile.size > maxImageSize) throw new Error('Product images must be 5 MB or smaller.');
+        const signingResponse = await fetch('/api/vendor/product-image-upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contentType: imageFile.type, size: imageFile.size }),
+        });
+        const signing = await signingResponse.json();
+        if (!signingResponse.ok) throw new Error(signing.message || 'Unable to prepare the image upload.');
+        const uploadResponse = await fetch(signing.signedUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': imageFile.type, 'x-upsert': 'false' },
+          body: imageFile,
+        });
+        if (!uploadResponse.ok) throw new Error('Image upload failed. Check your connection and try again.');
+        payload.images = [signing.publicUrl];
+      } else if (removeImage) {
+        payload.images = [];
+      }
       const response = await fetch(`/api/vendor/products/${encodeURIComponent(product.id)}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
       });
@@ -222,6 +244,10 @@ export default function VendorProductsManager() {
             </select>
             <label className="field-required" htmlFor={`edit-price-${product.id}`}>Price (NGN)</label>
             <input id={`edit-price-${product.id}`} name="price" type="number" required min="0.01" step="0.01" defaultValue={Number(product.price)} />
+            <label className="field-optional" htmlFor={`edit-image-${product.id}`}>Replace product image</label>
+            <input id={`edit-image-${product.id}`} name="imageFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif" />
+            <p className="muted">JPG, PNG, WebP or AVIF · Maximum 5 MB. Leave empty to keep the current image.</p>
+            {product.images?.length > 0 && <label><input type="checkbox" name="removeImage" /> Remove current product image</label>}
             <button type="submit" disabled={editSaving}>{editSaving ? 'Saving changes…' : 'Save product changes'}</button>
           </form>}
         </article>)}
