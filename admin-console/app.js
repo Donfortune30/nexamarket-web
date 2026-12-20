@@ -824,7 +824,7 @@
     try {
       const startsAt=new Date($('flash-start').value),endsAt=new Date($('flash-end').value);
       await api('/merchandising/admin/flash-sales',{method:'POST',body:JSON.stringify({title:$('flash-title').value.trim(),description:$('flash-description').value.trim(),startsAt:startsAt.toISOString(),endsAt:endsAt.toISOString(),isActive:false,items:[{productId:$('flash-product').value,salePrice:$('flash-price').value,quantityLimit:Number($('flash-quantity').value)}]})});
-      event.currentTarget.reset();showMessage('Flash-sale campaign saved as a draft. It will not be shown to customers until checkout price and stock enforcement is released.');await loadMerchandising();
+      event.currentTarget.reset();showMessage('Flash-sale campaign saved as a draft. Enable it when you are ready to run the scheduled promotion.');await loadMerchandising();
     } catch(error){showMessage(error.message,true);}
     finally{button.disabled=false;}
   });
@@ -833,6 +833,14 @@
     button.disabled=true;
     try{await api('/merchandising/admin/featured/'+encodeURIComponent(button.dataset.featuredToggle),{method:'PATCH',body:JSON.stringify({isActive:button.dataset.enabled!=='true'})});showMessage('Featured placement updated.');await loadMerchandising();}
     catch(error){showMessage(error.message,true);button.disabled=false;}
+  });
+  $('flash-sale-list').addEventListener('click',async event=>{
+    const button=event.target.closest('[data-flash-toggle]');if(!button)return;
+    button.disabled=true;
+    try{
+      await api('/merchandising/admin/flash-sales/'+encodeURIComponent(button.dataset.flashToggle),{method:'PATCH',body:JSON.stringify({isActive:button.dataset.enabled!=='true'})});
+      showMessage('Flash-sale campaign updated.');await loadMerchandising();
+    }catch(error){showMessage(error.message,true);button.disabled=false;}
   });
   $('refresh-merchandising').addEventListener('click',loadMerchandising);
 
