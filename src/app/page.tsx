@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { getApiBaseUrl } from '../lib/api-url';
 import NewsletterSignup from './components/newsletter-signup';
 import ProductDiscoverySection, { type DiscoveryProduct } from './components/product-discovery-section';
+import FlashSaleSection from './components/flash-sale-section';
 
 type MarketplaceCategory = { id: string; name: string; slug: string; parentId?: string | null };
 
@@ -65,17 +66,36 @@ export default async function Home() {
   } catch { /* Category navigation remains empty rather than linking to guessed category slugs. */ }
   let featuredProducts: FeaturedProduct[] = [];
   let topDealProducts: DiscoveryProduct[] = [];
+  let recommendedProducts: DiscoveryProduct[] = [];
+  let flashSaleCampaigns: Array<{ id: string; title: string; description?: string | null; endsAt: string; items: Array<{ id: string; salePrice: string | number; quantityRemaining: number; product: FeaturedProduct }> }> = [];
   try {
-    const url = new URL('/api/v1/products', getApiBaseUrl());
-    url.searchParams.set('limit', '8');
-    url.searchParams.set('sort', 'newest');
-    const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    const response = await fetch(`${getApiBaseUrl()}/api/v1/merchandising/featured`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
     if (response.ok) {
       const data = await response.json();
-      featuredProducts = Array.isArray(data?.items) ? data.items.slice(0, 8) : [];
+      featuredProducts = Array.isArray(data) ? data.map((placement: { product?: FeaturedProduct }) => placement.product).filter((product: FeaturedProduct | undefined): product is FeaturedProduct => Boolean(product)).slice(0, 8) : [];
     }
   } catch {
     featuredProducts = [];
+  }
+  try {
+    const response = await fetch(`${getApiBaseUrl()}/api/v1/merchandising/flash-sales`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    if (response.ok) {
+      const data = await response.json();
+      flashSaleCampaigns = Array.isArray(data) ? data : [];
+    }
+  } catch { flashSaleCampaigns = []; }
+  if (signedIn && token) {
+    try {
+      const response = await fetch(`${getApiBaseUrl()}/api/v1/merchandising/recommendations`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(8000),
+      });
+      if (response.ok) {
+        const data = await response.json();
+        recommendedProducts = Array.isArray(data?.items) ? data.items.slice(0, 8) : [];
+      }
+    } catch { recommendedProducts = []; }
   }
   try {
     const url = new URL('/api/v1/products', getApiBaseUrl());
@@ -135,6 +155,13 @@ export default async function Home() {
           eyebrow="DISCOVER SOMETHING NEW"
           description="Fresh listings from approved marketplace sellers."
           products={featuredProducts}
+        />
+        <FlashSaleSection campaigns={flashSaleCampaigns} />
+        <ProductDiscoverySection
+          title="Recommended for you"
+          eyebrow="BASED ON YOUR SHOPPING ACTIVITY"
+          description="Products from categories you have purchased, with popular marketplace picks when needed."
+          products={recommendedProducts}
         />
         <ProductDiscoverySection
           title="Top deals"
