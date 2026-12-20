@@ -5,6 +5,7 @@ import AddToCartButton from './components/add-to-cart-button';
 import WishlistToggle from './components/wishlist-toggle';
 import MoneyDisplay from './components/money-display';
 import NewsletterSignup from './components/newsletter-signup';
+import ProductDiscoverySection, { type DiscoveryProduct } from './components/product-discovery-section';
 
 type MarketplaceCategory = { id: string; name: string; slug: string; parentId?: string | null };
 
@@ -66,6 +67,7 @@ export default async function Home() {
     }
   } catch { /* Category navigation remains empty rather than linking to guessed category slugs. */ }
   let featuredProducts: FeaturedProduct[] = [];
+  let topDealProducts: DiscoveryProduct[] = [];
   try {
     const response = await fetch(`/api/products?limit=8&sort=newest`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
     if (response.ok) {
@@ -75,6 +77,15 @@ export default async function Home() {
   } catch {
     featuredProducts = [];
   }
+  try {
+    const response = await fetch(`/api/products?limit=8&sort=price_asc`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    if (response.ok) {
+      const data = await response.json();
+      topDealProducts = Array.isArray(data?.items) ? data.items.filter((item: DiscoveryProduct) => item.stock > 0).slice(0, 8) : [];
+    }
+  } catch { topDealProducts = []; }
+  const featuredIds = new Set(featuredProducts.map(product => product.id));
+  topDealProducts = topDealProducts.filter(product => !featuredIds.has(product.id));
   return (
     <>
       <header className="topbar site-header">
@@ -116,35 +127,18 @@ export default async function Home() {
           <div className="hero-note"><span aria-hidden="true">✓</span> A simpler way to discover and shop from multiple sellers</div>
         </section>
 
-        {featuredProducts.length > 0 && <section className="home-section" aria-labelledby="featured-heading">
-          <div className="section-heading">
-            <div><p className="eyebrow">DISCOVER SOMETHING NEW</p><h2 id="featured-heading">Featured products</h2><p style={{ margin: '7px 0 0', color: '#718096', fontSize: 13 }}>Explore products currently listed by marketplace stores.</p></div>
-            <Link className="text-link" href="/products">View all products <span aria-hidden="true">→</span></Link>
-          </div>
-          <div className="product-grid">
-            {featuredProducts.map(product => {
-              const isDemo = product.description?.startsWith('DEMO LISTING');
-              return <article className="product-card" key={product.id}>
-                <Link className="product-card-main" href={`/products/${product.id}`}>
-                  <div className="product-image">{product.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" /> : <span>Product image</span>}</div>
-                  <div className="product-card-body">
-                    {product.category && <span className="product-category">{product.category.name}</span>}
-                    {isDemo && <span style={{ fontSize: 10, fontWeight: 800, color: '#805b16', background: '#fff5d9', borderRadius: 20, padding: '4px 8px' }}>DEMO LISTING</span>}
-                    <h2>{product.name}</h2>
-                    <p className="product-store">{product.vendor?.name}</p>
-                    <strong className="product-price"><MoneyDisplay amount={product.price} /></strong>
-                    <span className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? 'In stock' : 'Out of stock'}</span>
-                  </div>
-                </Link>
-                <div className="product-card-actions">
-                  <AddToCartButton product={{ id: product.id, name: product.name, price: Number(product.price), stock: product.stock, image: product.images?.[0] ?? null, vendorName: product.vendor?.name ?? 'Marketplace seller', vendorSlug: product.vendor?.slug ?? '' }} />
-                  <WishlistToggle productId={product.id} />
-                </div>
-              </article>;
-            })}
-          </div>
-          {featuredProducts.every(product => product.description?.startsWith('DEMO LISTING')) && <p style={{ margin: '12px 0 0', color: '#718096', fontSize: 11, lineHeight: 1.5 }}>These are sample listings for marketplace preview only. Prices and availability are illustrative, not real offers.</p>}
-        </section>}
+        <ProductDiscoverySection
+          title="Featured products"
+          eyebrow="DISCOVER SOMETHING NEW"
+          description="Fresh listings from approved marketplace sellers."
+          products={featuredProducts}
+        />
+        <ProductDiscoverySection
+          title="Top deals"
+          eyebrow="GREAT VALUE FINDS"
+          description="Browse lower-priced products currently available from marketplace sellers."
+          products={topDealProducts}
+        />
 
         <section className="home-section" aria-labelledby="category-heading">
           <div className="section-heading">
