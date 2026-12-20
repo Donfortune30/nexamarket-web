@@ -58,6 +58,7 @@
         <button class="nav-link" data-page="support"><span class="nav-icon">✉</span> Support</button>
         <button class="nav-link" data-page="newsletter"><span class="nav-icon">✉</span> Newsletter</button>
         <button class="nav-link" data-page="store-settings"><span class="nav-icon">⚙</span> Store settings</button>
+        <button class="nav-link" data-page="shipping-rates"><span class="nav-icon">⇢</span> Shipping rates</button>
       </nav>
       <div class="sidebar-spacer"></div>
       <div class="sidebar-security"><span class="secure-dot"></span><span><strong>Secure workspace</strong><small>Administrator session</small></span></div>
@@ -163,6 +164,25 @@
           </div>
           <div class="store-settings-footer"><span id="store-settings-updated" class="settings-help">Loading saved settings…</span><button id="save-store-settings" class="primary-button" type="submit">Save storefront settings</button></div>
         </form>
+      </section>
+      <section id="page-shipping-rates" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">DELIVERY CONFIGURATION</div><h2>Shipping zones & rates</h2><p>Configure delivery coverage by country, state and optional city. Only active configured destinations are available at checkout.</p></div><button id="refresh-shipping-rates" class="secondary-button" type="button">↻ Refresh</button></div>
+        <form id="shipping-rate-form" class="content-card store-settings-form">
+          <div class="product-create-heading"><h3 id="shipping-form-title">Add a delivery rate</h3><p>Use one rate per destination and delivery method. City-specific rates take precedence over state-wide rates.</p></div>
+          <div class="product-create-grid">
+            <label>Country<input id="shipping-country" required minlength="2" maxlength="80" value="Nigeria"></label>
+            <label>State / region<input id="shipping-state" required minlength="2" maxlength="100" placeholder="e.g. Rivers"></label>
+            <label>City (optional)<input id="shipping-city" maxlength="100" placeholder="Leave blank for entire state"></label>
+            <label>Delivery method<input id="shipping-method" required minlength="2" maxlength="80" placeholder="e.g. Standard delivery"></label>
+            <label>Delivery fee<input id="shipping-fee" type="number" min="0" max="999999999999.99" step="0.01" required></label>
+            <label>Currency<select id="shipping-currency"><option value="NGN">NGN — Nigerian naira</option><option value="USD">USD — US dollar</option><option value="GBP">GBP — Pound sterling</option><option value="EUR">EUR — Euro</option></select></label>
+            <label>Minimum delivery days<input id="shipping-min-days" type="number" min="1" max="60" value="1" required></label>
+            <label>Maximum delivery days<input id="shipping-max-days" type="number" min="1" max="90" value="5" required></label>
+          </div>
+          <div class="store-settings-footer"><span id="shipping-form-help" class="settings-help">No delivery zones are preconfigured. Add only destinations your delivery operation can serve.</span><div class="action-buttons"><button id="cancel-shipping-edit" class="secondary-button" type="button" hidden>Cancel edit</button><button id="save-shipping-rate" class="primary-button" type="submit">Save delivery rate</button></div></div>
+        </form>
+        <div class="section-heading" style="margin-top:24px"><h2>Configured delivery rates</h2><span id="shipping-rate-count">Loading…</span></div>
+        <div id="shipping-rate-list" class="record-list"><div class="loading-state">Loading delivery rates…</div></div>
       </section>
       <section id="page-profile" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">ACCOUNT & WORKSPACE PREFERENCES</div><h2>Admin profile & settings</h2><p>Manage administrator identity, account security and this console’s appearance.</p></div><button id="refresh-admin-profile" class="secondary-button">↻ Refresh</button></div>
