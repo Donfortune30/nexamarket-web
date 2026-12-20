@@ -90,3 +90,18 @@ body[data-theme="dark"] .refund-actions input,body[data-theme="dark"] .refund-ac
 #page-ledger .metric-card>strong{font-size:24px}
 #page-ledger .settings-help{display:block;line-height:1.6;margin-top:16px}
 @media(max-width:700px){#page-ledger .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#page-ledger .toolbar{align-items:stretch}}
+
+
+/* Merchandising workspace */
+.merchandising-grid{align-items:start;margin-bottom:22px}
+.merchandising-grid .settings-card{min-width:0}
+.merchandising-grid .settings-card label{display:grid;gap:7px;margin:14px 0;color:var(--muted);font-size:13px;font-weight:650}
+.merchandising-grid input,.merchandising-grid select{width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit}
+.merchandising-list-card{margin-top:20px;padding:20px}
+.merchandising-record{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 0;border-bottom:1px solid var(--line)}
+.merchandising-record:last-child{border-bottom:0}
+.merchandising-record .record-main{display:grid;gap:5px;min-width:0}
+.merchandising-record .record-main strong{color:var(--ink)}
+.merchandising-record .record-main span,.merchandising-record .record-main small{color:var(--muted);overflow-wrap:anywhere}
+.merchandising-record .record-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+@media(max-width:700px){.merchandising-grid{grid-template-columns:minmax(0,1fr)}.merchandising-record{align-items:flex-start;flex-direction:column}.merchandising-record .record-actions{width:100%;justify-content:space-between}.merchandising-list-card{padding:14px}}
