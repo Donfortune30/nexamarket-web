@@ -73,10 +73,10 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','vendors','customers','products','reviews','orders','payments','ledger','support','newsletter','store-settings','shipping-rates','profile'].includes(page)) page='overview';
+    if(!['overview','vendors','customers','products','reviews','orders','payments','ledger','support','newsletter','store-settings','shipping-rates','merchandising','profile'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='shipping-rates'?'Shipping zones & rates':page==='profile'?'Admin profile & settings':page==='payments'?'Manual payment verification':page==='ledger'?'Financial ledger':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='profile'?'Admin profile & settings':page==='payments'?'Manual payment verification':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='vendors') loadVendors();
     if(page==='customers') {customerPage=1;loadCustomers();}
@@ -89,6 +89,7 @@
     if(page==='newsletter') {newsletterPage=1;loadNewsletter();}
     if(page==='store-settings') loadStoreSettings();
     if(page==='shipping-rates') loadShippingRates();
+    if(page==='merchandising') loadMerchandising();
     if(page==='profile') loadAdminProfile();
   }
   async function login(event) {
@@ -774,6 +775,66 @@
     } catch(error){showMessage(error.message,true);}
     finally{button.disabled=false;}
   }
+
+  let merchandisingProducts = [];
+  async function loadMerchandising() {
+    $('featured-placement-list').innerHTML='<div class="loading-state">Loading featured placements…</div>';
+    $('flash-sale-list').innerHTML='<div class="loading-state">Loading flash sales…</div>';
+    try {
+      const [catalogue,featured,sales]=await Promise.all([
+        fetch(API+'/products?limit=50&sort=newest').then(async r=>{if(!r.ok)throw new Error('Product catalogue could not be loaded.');return r.json();}),
+        api('/merchandising/admin/featured'),
+        api('/merchandising/admin/flash-sales')
+      ]);
+      merchandisingProducts=Array.isArray(catalogue.items)?catalogue.items:[];
+      const options='<option value="">Choose an approved product</option>'+merchandisingProducts.map(p=>'<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+' · '+money(p.price)+' · stock '+Number(p.stock||0)+'</option>').join('');
+      $('featured-product').innerHTML=options;
+      $('flash-product').innerHTML=options;
+      renderFeaturedPlacements(featured);
+      renderFlashSales(sales);
+    } catch(error) {
+      $('featured-placement-list').innerHTML='<div class="empty-state">'+escapeHtml(error.message)+'</div>';
+      $('flash-sale-list').innerHTML='<div class="empty-state">'+escapeHtml(error.message)+'</div>';
+      showMessage(error.message,true);
+    }
+  }
+  function renderFeaturedPlacements(items) {
+    const rows=Array.isArray(items)?items:[];
+    $('featured-count').textContent=rows.length+' placement(s)';
+    $('featured-placement-list').innerHTML=rows.length?rows.map(item=>'<article class="record-card merchandising-record"><div class="record-main"><strong>'+escapeHtml(item.title)+'</strong><span>'+escapeHtml(item.product?.name||'Product unavailable')+' · Position '+Number(item.position)+'</span><small>'+date(item.startsAt)+' → '+(item.endsAt?date(item.endsAt):'No end date')+' · '+(item.history?.length||0)+' audit event(s)</small></div><div class="record-actions"><span class="status-pill '+(item.isActive?'status-active':'status-archived')+'">'+(item.isActive?'Enabled':'Disabled')+'</span><button class="secondary-button" type="button" data-featured-toggle="'+escapeHtml(item.id)+'" data-enabled="'+String(item.isActive)+'">'+(item.isActive?'Disable':'Enable')+'</button></div></article>').join(''):'<div class="empty-state">No featured placements configured yet.</div>';
+  }
+  function renderFlashSales(items) {
+    const rows=Array.isArray(items)?items:[];
+    $('flash-sale-count').textContent=rows.length+' campaign(s)';
+    $('flash-sale-list').innerHTML=rows.length?rows.map(sale=>'<article class="record-card merchandising-record"><div class="record-main"><strong>'+escapeHtml(sale.title)+'</strong><span>'+((sale.items||[]).length)+' product(s) · '+(sale.items||[]).map(item=>escapeHtml(item.product?.name||'Product')).join(', ')+'</span><small>'+date(sale.startsAt)+' → '+date(sale.endsAt)+' · '+(sale.history?.length||0)+' audit event(s)</small></div><div class="record-actions"><span class="status-pill '+(sale.isActive?'status-active':'status-archived')+'">'+(sale.isActive?'Enabled':'Draft / disabled')+'</span></div></article>').join(''):'<div class="empty-state">No flash-sale campaigns configured yet.</div>';
+  }
+  $('featured-placement-form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;
+    try {
+      const startsAt=new Date($('featured-start').value),endsRaw=$('featured-end').value;
+      await api('/merchandising/admin/featured',{method:'POST',body:JSON.stringify({title:$('featured-title').value.trim(),productId:$('featured-product').value,startsAt:startsAt.toISOString(),endsAt:endsRaw?new Date(endsRaw).toISOString():null,position:Number($('featured-position').value),isActive:true})});
+      event.currentTarget.reset();$('featured-position').value='0';showMessage('Featured placement saved.');await loadMerchandising();
+    } catch(error){showMessage(error.message,true);}
+    finally{button.disabled=false;}
+  });
+  $('flash-sale-form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;
+    try {
+      const startsAt=new Date($('flash-start').value),endsAt=new Date($('flash-end').value);
+      await api('/merchandising/admin/flash-sales',{method:'POST',body:JSON.stringify({title:$('flash-title').value.trim(),description:$('flash-description').value.trim(),startsAt:startsAt.toISOString(),endsAt:endsAt.toISOString(),isActive:false,items:[{productId:$('flash-product').value,salePrice:$('flash-price').value,quantityLimit:Number($('flash-quantity').value)}]})});
+      event.currentTarget.reset();showMessage('Flash-sale campaign saved as a draft. It will not be shown to customers until checkout price and stock enforcement is released.');await loadMerchandising();
+    } catch(error){showMessage(error.message,true);}
+    finally{button.disabled=false;}
+  });
+  $('featured-placement-list').addEventListener('click',async event=>{
+    const button=event.target.closest('[data-featured-toggle]');if(!button)return;
+    button.disabled=true;
+    try{await api('/merchandising/admin/featured/'+encodeURIComponent(button.dataset.featuredToggle),{method:'PATCH',body:JSON.stringify({isActive:button.dataset.enabled!=='true'})});showMessage('Featured placement updated.');await loadMerchandising();}
+    catch(error){showMessage(error.message,true);button.disabled=false;}
+  });
+  $('refresh-merchandising').addEventListener('click',loadMerchandising);
 
   $('login-form').addEventListener('submit',login);
   $('admin-profile-form').addEventListener('submit',saveAdminProfile);
