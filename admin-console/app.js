@@ -277,9 +277,9 @@
     const button=$('create-admin-product'); button.disabled=true;
     try {
       const imageText=$('new-product-images').value.trim();
-      const images=imageText?imageText.split(/\\r?\\n/).map(value=>value.trim()).filter(Boolean):[];
+      const images=imageText?imageText.split('\n').map(value=>value.trim()).filter(Boolean):[];
       if(images.length>5)throw new Error('A product can have up to 5 images.');
-      if(images.some(value=>!/^https:\\/\\//i.test(value)))throw new Error('Product image URLs must use HTTPS.');
+      if(images.some(value=>{try{return new URL(value).protocol!=='https:';}catch{return true;}}))throw new Error('Product image URLs must use HTTPS.');
       const payload={vendorId:$('new-product-vendor').value,name:$('new-product-name').value.trim(),description:$('new-product-description').value.trim()||undefined,categoryId:$('new-product-category').value||undefined,price:Number($('new-product-price').value),stock:Number($('new-product-stock').value),images,status:$('new-product-status').value};
       if(!payload.vendorId)throw new Error('Select an approved seller.');
       await api('/products/admin',{method:'POST',body:JSON.stringify(payload)});
@@ -296,9 +296,9 @@
     const button=form.querySelector('button[type="submit"]'); if(button)button.disabled=true;
     try {
       const images=form.querySelector('[name="images"]').value.trim();
-      const imageList=images?images.split(/\\r?\\n/).map(value=>value.trim()).filter(Boolean):[];
+      const imageList=images?images.split('\n').map(value=>value.trim()).filter(Boolean):[];
       if(imageList.length>5)throw new Error('A product can have up to 5 images.');
-      if(imageList.some(value=>!/^https:\\/\\//i.test(value)))throw new Error('Product image URLs must use HTTPS.');
+      if(imageList.some(value=>{try{return new URL(value).protocol!=='https:';}catch{return true;}}))throw new Error('Product image URLs must use HTTPS.');
       const payload={name:form.querySelector('[name="name"]').value.trim(),description:form.querySelector('[name="description"]').value.trim()||null,categoryId:form.querySelector('[name="categoryId"]').value||null,price:Number(form.querySelector('[name="price"]').value),stock:Number(form.querySelector('[name="stock"]').value),images:imageList};
       await api('/products/admin/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify(payload)});
       showMessage('Product details and inventory updated.'); await loadProducts();
