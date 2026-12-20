@@ -6,7 +6,8 @@ import { useParams } from 'next/navigation';
 
 type OrderItem = { id: string; quantity: number; unitPrice: string | number; lineTotal: string | number; product: { name: string; images: string[] }; vendor: { name: string } };
 type VendorGroup = { id: string; status: string; subtotal: string | number; vendor: { name: string }; items: Array<{ id: string; quantity: number; product: { name: string } }> };
-type OrderData = { id: string; orderNumber: string; status: string; subtotal: string | number; deliveryFee: string | number; total: string | number; createdAt: string; shippingAddress: Record<string, string>; items: OrderItem[]; vendorOrders: VendorGroup[]; payment?: { status: string; provider?: string; providerRef?: string | null } | null };
+type StoreSettings = { bankName?: string|null; bankAccountName?: string|null; bankAccountNumber?: string|null; bankTransferInstructions?: string|null };
+type OrderData = { id: string; paymentMethod?: string; orderNumber: string; status: string; subtotal: string | number; deliveryFee: string | number; total: string | number; createdAt: string; shippingAddress: Record<string, string>; items: OrderItem[]; vendorOrders: VendorGroup[]; payment?: { status: string; provider?: string; providerRef?: string | null; transferReference?: string|null } | null };
 const money = (value: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(value);
 const stages = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED'];
 const stageLabels = ['Order received', 'Being prepared', 'Shipped', 'Delivered'];
@@ -40,9 +41,13 @@ export default function OrderDetailPage() {
   const [actionMessage, setActionMessage] = useState('');
   const [actionError, setActionError] = useState('');
   const [startingPayment, setStartingPayment] = useState(false);
+  const [storeSettings, setStoreSettings] = useState<StoreSettings>({});
+  const [transferReference, setTransferReference] = useState('');
+  const [submittingTransfer, setSubmittingTransfer] = useState(false);
 
   useEffect(() => {
     let active = true;
+    fetch('/api/store-settings',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{if(active&&data)setStoreSettings(data);}).catch(()=>undefined);
     fetch(`/api/orders/${encodeURIComponent(params.id)}`, { cache: 'no-store' })
       .then(async response => {
         const data = await response.json();
@@ -68,6 +73,19 @@ export default function OrderDetailPage() {
       setActionError(error instanceof Error ? error.message : 'Unable to start payment.');
       setStartingPayment(false);
     }
+  }
+
+  async function submitTransferReference() {
+    if (!order) return;
+    setSubmittingTransfer(true); setActionError('');
+    try {
+      const response = await fetch('/api/payments/orders/' + encodeURIComponent(order.id) + '/bank-transfer-reference', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({reference:transferReference}) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Unable to submit transfer reference.');
+      setOrder(current => current ? {...current,payment:current.payment?{...current.payment,transferReference:data.transferReference}:current.payment} : current);
+      setActionMessage('Transfer reference submitted. Your order will remain on hold until the marketplace verifies the funds.');
+    } catch (error) { setActionError(error instanceof Error ? error.message : 'Unable to submit transfer reference.'); }
+    finally { setSubmittingTransfer(false); }
   }
 
   async function cancelOrder() {
@@ -101,7 +119,14 @@ export default function OrderDetailPage() {
       <span className="order-status">{delivered ? 'Delivered' : pretty(order.status)}</span>
     </header>
 
-    {order.payment?.status === 'SUCCESS' || order.status === 'PAID' ? <section className="order-cancel-panel"><strong>Payment confirmed</strong><p>Your Paystack payment has been verified. Sellers can now access the order for fulfilment.</p></section> : <section className="order-cancel-panel"><div><strong>{order.payment?.status === 'PENDING' ? 'Payment awaiting confirmation' : 'Complete your payment'}</strong><p>Pay securely with Paystack. Your order will only be marked paid after the payment is independently verified.</p></div><button type="button" className="checkout-submit" disabled={startingPayment} onClick={startPayment}>{startingPayment ? 'Connecting to Paystack…' : 'Pay securely with Paystack'}</button>{actionError && <p className="order-cancel-error" role="alert">{actionError}</p>}</section>}
+    {order.payment?.status === 'SUCCESS' || order.status === 'PAID' ? <section className="order-cancel-panel"><strong>Payment confirmed</strong><p>{order.payment?.provider === 'BANK_TRANSFER' ? 'Your bank transfer was verified by marketplace administration.' : order.payment?.provider === 'CASH_ON_DELIVERY' ? 'Cash collection has been confirmed by marketplace administration.' : 'Your Paystack payment has been verified.'} Sellers can now access the order for fulfilment.</p></section>
+    : order.payment?.provider === 'BANK_TRANSFER' ? <section className="order-cancel-panel"><strong>Direct bank transfer — awaiting verification</strong><p>Transfer the exact order total to the marketplace account below. Your order will not be sent to sellers until an administrator confirms receipt.</p>
+      {storeSettings.bankName&&storeSettings.bankAccountName&&storeSettings.bankAccountNumber ? <div className="order-bank-details"><p><span>Bank</span><strong>{storeSettings.bankName}</strong></p><p><span>Account name</span><strong>{storeSettings.bankAccountName}</strong></p><p><span>Account number</span><strong>{storeSettings.bankAccountNumber}</strong></p>{storeSettings.bankTransferInstructions&&<p>{storeSettings.bankTransferInstructions}</p>}</div> : <p role="alert">Bank transfer details are not currently available. Contact marketplace support before making a transfer.</p>}
+      {order.payment?.transferReference ? <p role="status">Transfer reference submitted: <strong>{order.payment.transferReference}</strong>. Awaiting admin verification.</p> : <div className="order-transfer-form"><label htmlFor="transfer-reference">Bank transfer reference</label><input id="transfer-reference" value={transferReference} maxLength={100} onChange={event=>setTransferReference(event.target.value)} placeholder="Enter the transaction reference" /><button type="button" className="checkout-submit" disabled={submittingTransfer||transferReference.trim().length<5} onClick={submitTransferReference}>{submittingTransfer?'Submitting…':'Submit transfer reference'}</button></div>}
+      {actionError&&<p className="order-cancel-error" role="alert">{actionError}</p>}{actionMessage&&<p className="order-cancel-success" role="status">{actionMessage}</p>}
+    </section>
+    : order.payment?.provider === 'CASH_ON_DELIVERY' ? <section className="order-cancel-panel"><strong>Cash on delivery selected</strong><p>Your order can be prepared and delivered. Pay the seller on delivery. Marketplace administration will confirm cash collection after delivery; this order is not yet marked paid.</p></section>
+    : <section className="order-cancel-panel"><div><strong>{order.payment?.status === 'PENDING' ? 'Payment awaiting confirmation' : 'Complete your payment'}</strong><p>Pay securely with Paystack. Your order will only be marked paid after the payment is independently verified.</p></div><button type="button" className="checkout-submit" disabled={startingPayment} onClick={startPayment}>{startingPayment ? 'Connecting to Paystack…' : 'Pay securely with Paystack'}</button>{actionError && <p className="order-cancel-error" role="alert">{actionError}</p>}</section>}
 
     {order.status === 'PENDING' && !order.payment && <section className="order-cancel-panel">
       <div><strong>Changed your mind?</strong><p>This order has not been paid for or started by the sellers. You can cancel it here.</p></div>
@@ -144,7 +169,7 @@ export default function OrderDetailPage() {
         <div className="order-total-row"><span>Items subtotal</span><strong>{money(Number(order.subtotal))}</strong></div>
         <div className="order-total-row"><span>Delivery fee</span><strong>{money(Number(order.deliveryFee))}</strong></div>
         <div className="order-total-row"><strong>Current order total</strong><strong>{money(Number(order.total))}</strong></div>
-        <p className="order-payment-note">{order.payment?.status === 'SUCCESS' ? 'Paystack has verified this payment.' : 'Payment remains pending until Paystack confirms the transaction. Do not share your card details outside Paystack checkout.'}</p>
+        <p className="order-payment-note">{order.payment?.status === 'SUCCESS' ? 'Marketplace payment has been verified.' : order.payment?.provider === 'BANK_TRANSFER' ? 'Bank transfer is awaiting manual verification. Do not pay a different account.' : order.payment?.provider === 'CASH_ON_DELIVERY' ? 'Payment is due when the order is delivered.' : 'Payment remains pending until Paystack confirms the transaction. Do not share your card details outside Paystack checkout.'}</p>
       </aside>
     </div>
     <p style={{ margin: '18px 0 0', color: '#718096', fontSize: 11, lineHeight: 1.6 }}>Order status is updated by the seller handling each part of your purchase. If an update looks incorrect, contact marketplace support before making another order.</p>
