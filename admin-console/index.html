@@ -57,6 +57,7 @@
         <button class="nav-link" data-page="orders"><span class="nav-icon">▤</span> Orders</button>
         <button class="nav-link" data-page="support"><span class="nav-icon">✉</span> Support</button>
         <button class="nav-link" data-page="newsletter"><span class="nav-icon">✉</span> Newsletter</button>
+        <button class="nav-link" data-page="store-settings"><span class="nav-icon">⚙</span> Store settings</button>
       </nav>
       <div class="sidebar-spacer"></div>
       <div class="sidebar-security"><span class="secure-dot"></span><span><strong>Secure workspace</strong><small>Administrator session</small></span></div>
@@ -146,6 +147,21 @@
         <div class="toolbar"><label>Status<select id="newsletter-status"><option value="">All subscriptions</option><option value="SUBSCRIBED">Subscribed</option><option value="UNSUBSCRIBED">Unsubscribed</option></select></label><label class="search-field">Search<input id="newsletter-search" type="search" placeholder="Email or first name" maxlength="100"></label></div>
         <div id="newsletter-list" class="record-list"><div class="loading-state">Loading newsletter subscriptions…</div></div>
         <div class="page-intro" style="margin-top:16px"><span id="newsletter-page-info" class="muted">Page 1</span><div class="action-buttons"><button id="newsletter-prev" class="secondary-button" disabled>Previous</button><button id="newsletter-next" class="secondary-button" disabled>Next</button></div></div>
+      </section>
+      <section id="page-store-settings" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">MARKETPLACE CONFIGURATION</div><h2>Storefront settings</h2><p>Manage the public marketplace identity and customer-facing contact details.</p></div><button id="refresh-store-settings" class="secondary-button" type="button">↻ Refresh</button></div>
+        <form id="store-settings-form" class="content-card store-settings-form">
+          <div class="settings-grid">
+            <label>Store name<input id="store-name" required minlength="2" maxlength="100" autocomplete="organization"></label>
+            <label>Tagline<input id="store-tagline" required maxlength="120"></label>
+            <label>Support email<input id="store-support-email" type="email" maxlength="254" autocomplete="email"></label>
+            <label>Support phone<input id="store-support-phone" type="tel" maxlength="40" autocomplete="tel"></label>
+            <label class="store-wide">Logo image URL<input id="store-logo-url" type="url" maxlength="2048" placeholder="https://example.com/logo.png"><small class="settings-help">Use a secure HTTPS image URL. File uploads will be added after storage permissions are configured.</small></label>
+            <label class="store-wide">Store description<textarea id="store-description" rows="4" maxlength="1000" placeholder="A short description of the marketplace"></textarea></label>
+            <label class="store-wide">Announcement banner<input id="store-announcement" maxlength="240" placeholder="Optional message shown to shoppers"></label>
+          </div>
+          <div class="store-settings-footer"><span id="store-settings-updated" class="settings-help">Loading saved settings…</span><button id="save-store-settings" class="primary-button" type="submit">Save storefront settings</button></div>
+        </form>
       </section>
       <section id="page-profile" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">ACCOUNT & WORKSPACE PREFERENCES</div><h2>Admin profile & settings</h2><p>Manage administrator identity, account security and this console’s appearance.</p></div><button id="refresh-admin-profile" class="secondary-button">↻ Refresh</button></div>
