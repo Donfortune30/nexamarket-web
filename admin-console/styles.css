@@ -8,3 +8,9 @@
 @media(max-width:360px){.metric-grid{grid-template-columns:1fr}.detail-grid{grid-template-columns:1fr}.topbar .eyebrow{font-size:8px}}
 
 .ticket-thread{margin:14px 0 16px;padding:4px 14px;border-left:2px solid #dce7f5;background:#f8faff;border-radius:0 9px 9px 0}.ticket-thread .history{border-top:0;margin:0;padding:10px 0}.ticket-thread .history p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:7px 0 0}.record-actions select{display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px solid #dce3ec;border-radius:9px;background:#fff;color:var(--ink)}@media(max-width:700px){.ticket-thread{padding-left:10px}.record-actions select{min-height:44px}}
+
+/* Newsletter administration */
+#page-newsletter .record-actions{align-items:end}
+#page-newsletter .record-actions select{display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}
+#page-newsletter .record-actions label{flex:1;min-width:180px}
+@media(max-width:700px){#page-newsletter .page-intro .action-buttons{width:100%}#page-newsletter .page-intro .action-buttons button{flex:1}}
