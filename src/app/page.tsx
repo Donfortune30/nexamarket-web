@@ -48,6 +48,11 @@ export default async function Home() {
     signedIn = Boolean(accountResponse?.ok);
     if (notificationResponse?.ok) { const data = await notificationResponse.json().catch(() => null); unreadCount = Number(data?.unreadCount || 0); }
   }
+  let storeSettings = { storeName: 'NexaMarket', tagline: 'Discover products from independent sellers', description: null as string | null, logoUrl: null as string | null, announcement: null as string | null };
+  try {
+    const settingsResponse = await fetch(`${getApiBaseUrl()}/api/v1/store-settings`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(5000) });
+    if (settingsResponse.ok) storeSettings = { ...storeSettings, ...(await settingsResponse.json()) };
+  } catch { /* Keep safe marketplace defaults if settings are temporarily unavailable. */ }
   let featuredProducts: FeaturedProduct[] = [];
   try {
     const response = await fetch(`/api/products?limit=8&sort=newest`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
@@ -61,7 +66,7 @@ export default async function Home() {
   return (
     <>
       <header className="topbar site-header">
-        <Link className="brand" href="/" aria-label="NexaMarket home">NEXA<span>MARKET</span></Link>
+        <Link className="brand" href="/" aria-label={`${storeSettings.storeName} home`}>{storeSettings.storeName}</Link>
         <nav className="nav site-nav" aria-label="Main navigation">
           <Link href="/products" aria-label="Shop products" title="Shop"><NavIcon name="shop" /><span className="nav-label">Shop</span></Link>
           <Link href="/stores" aria-label="Browse stores" title="Stores"><NavIcon name="stores" /><span className="nav-label">Stores</span></Link>
@@ -88,9 +93,10 @@ export default async function Home() {
 
       <main className="shell home-shell">
         <section className="hero home-hero">
+          {storeSettings.announcement && <p className="hero-kicker">{storeSettings.announcement}</p>}
           <p className="hero-kicker">ONE MARKETPLACE. MANY POSSIBILITIES.</p>
           <h1>Good finds. Great stores. All in one place.</h1>
-          <p>Discover products from independent Nigerian businesses, explore different stores and shop with confidence.</p>
+          <p>{storeSettings.description || storeSettings.tagline || "Discover products from independent Nigerian businesses, explore different stores and shop with confidence."}</p>
           <div className="hero-actions">
             <Link className="button" href="/products">Explore marketplace</Link>
             <Link className="hero-secondary" href="/vendor">Start selling <span aria-hidden="true">→</span></Link>
@@ -166,7 +172,7 @@ export default async function Home() {
       <NewsletterSignup />
       <footer className="footer site-footer">
         <Link className="brand footer-brand" href="/">NEXA<span>MARKET</span></Link>
-        <p>One marketplace. Thousands of possibilities.</p>
+        <p>{storeSettings.tagline || "One marketplace. Thousands of possibilities."}</p>
         <div className="footer-links"><Link href="/products">Shop</Link><Link href="/vendor">Become a seller</Link><Link href="/login">Sign in</Link></div>
         <small>© {new Date().getFullYear()} NexaMarket. All rights reserved.</small>
       </footer>

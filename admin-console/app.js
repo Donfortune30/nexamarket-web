@@ -27,6 +27,7 @@
   let orderSearchTimer;
   let orderRequestSequence = 0;
   let noticeTimer;
+  let storeSettings = null;
 
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const money = (value) => new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:2}).format(Number(value || 0));
@@ -60,10 +61,10 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','vendors','customers','products','reviews','orders','support','newsletter','profile'].includes(page)) page='overview';
+    if(!['overview','vendors','customers','products','reviews','orders','support','newsletter','store-settings','profile'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='profile'?'Admin profile & settings':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='profile'?'Admin profile & settings':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='vendors') loadVendors();
     if(page==='customers') {customerPage=1;loadCustomers();}
@@ -72,6 +73,7 @@
     if(page==='orders') {orderPage=1;loadOrders();}
     if(page==='support') {supportPage=1;loadSupport();}
     if(page==='newsletter') {newsletterPage=1;loadNewsletter();}
+    if(page==='store-settings') loadStoreSettings();
     if(page==='profile') loadAdminProfile();
   }
   async function login(event) {
@@ -409,6 +411,33 @@
   }
 
 
+  async function loadStoreSettings() {
+    try {
+      const settings=await api('/store-settings/admin');
+      storeSettings=settings;
+      $('store-name').value=settings.storeName||'NexaMarket';
+      $('store-tagline').value=settings.tagline||'';
+      $('store-description').value=settings.description||'';
+      $('store-support-email').value=settings.supportEmail||'';
+      $('store-support-phone').value=settings.supportPhone||'';
+      $('store-logo-url').value=settings.logoUrl||'';
+      $('store-announcement').value=settings.announcement||'';
+      $('store-settings-updated').textContent=settings.updatedAt?'Last updated '+date(settings.updatedAt):'Settings have not been customised yet.';
+    } catch(error) { showMessage(error.message,true); }
+  }
+  async function saveStoreSettings(event) {
+    event.preventDefault();
+    const button=$('save-store-settings'); button.disabled=true;
+    try {
+      const payload={storeName:$('store-name').value.trim(),tagline:$('store-tagline').value.trim(),description:$('store-description').value.trim()||null,supportEmail:$('store-support-email').value.trim()||null,supportPhone:$('store-support-phone').value.trim()||null,logoUrl:$('store-logo-url').value.trim()||null,announcement:$('store-announcement').value.trim()||null};
+      if(payload.storeName.length<2) throw new Error('Store name must contain at least 2 characters.');
+      if(payload.logoUrl && new URL(payload.logoUrl).protocol!=='https:') throw new Error('The store logo URL must use HTTPS.');
+      const settings=await api('/store-settings/admin',{method:'PATCH',body:JSON.stringify(payload)});
+      storeSettings=settings; $('store-settings-updated').textContent='Last updated '+date(settings.updatedAt);
+      showMessage('Storefront settings saved successfully.');
+    } catch(error) { showMessage(error.message||'Unable to save storefront settings.',true); }
+    finally { button.disabled=false; }
+  }
   function applyAppearance() {
     const theme=localStorage.getItem('nexa_admin_theme')||'light';
     const density=localStorage.getItem('nexa_admin_density')||'comfortable';
@@ -462,8 +491,10 @@
 
   $('login-form').addEventListener('submit',login);
   $('admin-profile-form').addEventListener('submit',saveAdminProfile);
+  $('store-settings-form').addEventListener('submit',saveStoreSettings);
   $('admin-password-form').addEventListener('submit',changeAdminPassword);
   $('refresh-admin-profile').addEventListener('click',loadAdminProfile);
+  $('refresh-store-settings').addEventListener('click',loadStoreSettings);
   $('admin-theme').addEventListener('change',()=>{localStorage.setItem('nexa_admin_theme',$('admin-theme').value);applyAppearance();});
   $('admin-density').addEventListener('change',()=>{localStorage.setItem('nexa_admin_density',$('admin-density').value);applyAppearance();});
   $('setup-form').addEventListener('submit',bootstrapAdmin);
