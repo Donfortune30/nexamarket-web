@@ -31,6 +31,8 @@
   let orderRequestSequence = 0;
   let noticeTimer;
   let storeSettings = null;
+  let shippingRates = [];
+  let editingShippingRateId = null;
 
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const money = (value) => new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:2}).format(Number(value || 0));
@@ -64,10 +66,10 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','vendors','customers','products','reviews','orders','support','newsletter','store-settings','profile'].includes(page)) page='overview';
+    if(!['overview','vendors','customers','products','reviews','orders','support','newsletter','store-settings','shipping-rates','profile'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='profile'?'Admin profile & settings':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='shipping-rates'?'Shipping zones & rates':page==='profile'?'Admin profile & settings':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='vendors') loadVendors();
     if(page==='customers') {customerPage=1;loadCustomers();}
@@ -77,6 +79,7 @@
     if(page==='support') {supportPage=1;loadSupport();}
     if(page==='newsletter') {newsletterPage=1;loadNewsletter();}
     if(page==='store-settings') loadStoreSettings();
+    if(page==='shipping-rates') loadShippingRates();
     if(page==='profile') loadAdminProfile();
   }
   async function login(event) {
@@ -500,6 +503,57 @@
   }
 
 
+  async function loadShippingRates() {
+    $('shipping-rate-list').innerHTML='<div class="loading-state">Loading delivery rates…</div>';
+    try {
+      shippingRates=await api('/shipping/admin/rates');
+      $('shipping-rate-count').textContent=shippingRates.length+' configured rate(s)';
+      if(!shippingRates.length){$('shipping-rate-list').innerHTML='<div class="empty-state"><strong>No delivery zones configured</strong>Add a country and state with a delivery method and fee. Checkout will remain unavailable for destinations without an active rate.</div>';return;}
+      $('shipping-rate-list').innerHTML=shippingRates.map(rate=>{
+        const destination=[rate.city,rate.state,rate.country].filter(Boolean).join(', ');
+        return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(destination)+'</h3><p>'+escapeHtml(rate.methodName)+' · '+escapeHtml(rate.minDeliveryDays)+'–'+escapeHtml(rate.maxDeliveryDays)+' delivery days</p></div><span class="status-pill '+(rate.isActive?'status-active':'status-suspended')+'">'+(rate.isActive?'ACTIVE':'INACTIVE')+'</span></div><div class="detail-grid"><div><span>Delivery fee</span><strong>'+escapeHtml(rate.currency)+' '+Number(rate.fee).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+'</strong></div><div><span>Coverage</span><strong>'+(rate.city?'City-specific':'Entire state')+'</strong></div><div><span>Updated</span><strong>'+escapeHtml(date(rate.updatedAt))+'</strong></div></div><div class="record-actions"><div class="action-buttons"><button class="secondary-button" type="button" data-shipping-edit="'+escapeHtml(rate.id)+'">Edit</button>'+(rate.isActive?'<button class="action-button danger" type="button" data-shipping-deactivate="'+escapeHtml(rate.id)+'">Deactivate</button>':'<button class="action-button" type="button" data-shipping-reactivate="'+escapeHtml(rate.id)+'">Reactivate</button>')+'</div></div></article>';
+      }).join('');
+    } catch(error) { $('shipping-rate-list').innerHTML='<div class="empty-state"><strong>Could not load delivery rates</strong>'+escapeHtml(error.message)+'</div>'; }
+  }
+  function resetShippingForm() {
+    editingShippingRateId=null;
+    $('shipping-rate-form').reset();
+    $('shipping-country').value='Nigeria';$('shipping-min-days').value='1';$('shipping-max-days').value='5';$('shipping-currency').value='NGN';
+    $('shipping-form-title').textContent='Add a delivery rate';
+    $('save-shipping-rate').textContent='Save delivery rate';
+    $('cancel-shipping-edit').hidden=true;
+  }
+  function editShippingRate(id) {
+    const rate=shippingRates.find(item=>item.id===id);if(!rate)return;
+    editingShippingRateId=id;
+    $('shipping-country').value=rate.country;$('shipping-state').value=rate.state;$('shipping-city').value=rate.city||'';
+    $('shipping-method').value=rate.methodName;$('shipping-fee').value=rate.fee;$('shipping-currency').value=rate.currency;
+    $('shipping-min-days').value=rate.minDeliveryDays;$('shipping-max-days').value=rate.maxDeliveryDays;
+    $('shipping-form-title').textContent='Edit delivery rate';$('save-shipping-rate').textContent='Update delivery rate';$('cancel-shipping-edit').hidden=false;
+    $('shipping-rate-form').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  async function saveShippingRate(event) {
+    event.preventDefault();
+    const button=$('save-shipping-rate');button.disabled=true;
+    try {
+      const payload={country:$('shipping-country').value.trim(),state:$('shipping-state').value.trim(),city:$('shipping-city').value.trim()||undefined,methodName:$('shipping-method').value.trim(),fee:Number($('shipping-fee').value),currency:$('shipping-currency').value,minDeliveryDays:Number($('shipping-min-days').value),maxDeliveryDays:Number($('shipping-max-days').value),isActive:true};
+      if(payload.minDeliveryDays>payload.maxDeliveryDays)throw new Error('Maximum delivery days must be greater than or equal to minimum delivery days.');
+      const editing=editingShippingRateId;
+      await api(editing?'/shipping/admin/rates/'+encodeURIComponent(editing):'/shipping/admin/rates',{method:editing?'PATCH':'POST',body:JSON.stringify(payload)});
+      showMessage(editing?'Delivery rate updated.':'Delivery rate created.');
+      resetShippingForm();await loadShippingRates();
+    } catch(error){showMessage(error.message,true);}
+    finally{button.disabled=false;}
+  }
+  async function deactivateShippingRate(id,reactivate=false) {
+    const rate=shippingRates.find(item=>item.id===id);if(!rate)return;
+    try {
+      if(!reactivate && !window.confirm('Deactivate delivery for '+[rate.city,rate.state,rate.country].filter(Boolean).join(', ')+'? New checkouts will no longer be able to use this rate.'))return;
+      const payload={country:rate.country,state:rate.state,city:rate.city||undefined,methodName:rate.methodName,fee:Number(rate.fee),currency:rate.currency,minDeliveryDays:rate.minDeliveryDays,maxDeliveryDays:rate.maxDeliveryDays,isActive:reactivate};
+      await api('/shipping/admin/rates/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify(payload)});
+      showMessage(reactivate?'Delivery rate reactivated.':'Delivery rate deactivated.');await loadShippingRates();
+    } catch(error){showMessage(error.message,true);}
+  }
   async function loadStoreSettings() {
     try {
       const settings=await api('/store-settings/admin');
@@ -581,6 +635,14 @@
   $('login-form').addEventListener('submit',login);
   $('admin-profile-form').addEventListener('submit',saveAdminProfile);
   $('store-settings-form').addEventListener('submit',saveStoreSettings);
+  $('shipping-rate-form').addEventListener('submit',saveShippingRate);
+  $('refresh-shipping-rates').addEventListener('click',loadShippingRates);
+  $('cancel-shipping-edit').addEventListener('click',resetShippingForm);
+  $('shipping-rate-list').addEventListener('click',event=>{
+    const edit=event.target.closest('[data-shipping-edit]');if(edit){editShippingRate(edit.dataset.shippingEdit);return;}
+    const off=event.target.closest('[data-shipping-deactivate]');if(off){deactivateShippingRate(off.dataset.shippingDeactivate,false);return;}
+    const on=event.target.closest('[data-shipping-reactivate]');if(on)deactivateShippingRate(on.dataset.shippingReactivate,true);
+  });
   $('admin-password-form').addEventListener('submit',changeAdminPassword);
   $('refresh-admin-profile').addEventListener('click',loadAdminProfile);
   $('refresh-store-settings').addEventListener('click',loadStoreSettings);
