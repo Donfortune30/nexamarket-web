@@ -102,7 +102,7 @@ export default function VendorProductsManager() {
       const result = await response.json();
       if (!response.ok) throw new Error(Array.isArray(result.message) ? result.message.join(' ') : result.message || 'Unable to create product.');
       form.reset();
-      setMessage('Product saved as a draft. Activate it when it is ready for customers.');
+      setMessage('Product saved as a draft. It will become visible after marketplace administrator approval.');
       await loadProducts();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to create product.');
@@ -131,7 +131,7 @@ export default function VendorProductsManager() {
       const result = await response.json();
       if (!response.ok) throw new Error(Array.isArray(result.message) ? result.message.join(' ') : result.message || 'Unable to save product changes.');
       setEditingProductId(null);
-      setMessage('Product details updated.');
+      setMessage('Product details updated. Changes to listing content return it to draft for administrator review.');
       await loadProducts();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save product changes.');
@@ -153,19 +153,6 @@ export default function VendorProductsManager() {
     } catch (err) { setError(err instanceof Error ? err.message : 'Unable to update stock.'); }
   }
 
-  async function setStatus(product: Product, status: 'DRAFT' | 'ACTIVE') {
-    setError(''); setMessage('');
-    try {
-      const response = await fetch(`/api/vendor/products/${product.id}`, {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message || 'Unable to update product status.');
-      setMessage(status === 'ACTIVE' ? 'Product is now visible in the marketplace.' : 'Product moved to draft.');
-      await loadProducts();
-    } catch (err) { setError(err instanceof Error ? err.message : 'Unable to update product status.'); }
-  }
-
   async function archive(product: Product) {
     setError(''); setMessage('');
     try {
@@ -179,7 +166,7 @@ export default function VendorProductsManager() {
 
   return <div className="vendor-products-layout">
     <section className="vendor-form-panel">
-      <div className="vendor-form-heading"><p className="auth-form-audience">Vendor product listing form</p><h2>Add a product</h2><p className="form-legend">Fields marked with a red * are required. Other fields are Optional.</p><p>New products start as drafts and are not visible until activated.</p></div>
+      <div className="vendor-form-heading"><p className="auth-form-audience">Vendor product listing form</p><h2>Add a product</h2><p className="form-legend">Fields marked with a red * are required. Other fields are Optional.</p><p>New products are saved as drafts. Marketplace administrators review and approve listings before they become visible to customers.</p></div>
       <form className="vendor-form" onSubmit={createProduct}>
         <label className="field-required" htmlFor="product-name">Product name</label>
         <input id="product-name" name="name" required minLength={2} maxLength={140} placeholder="Product name" />
@@ -220,7 +207,7 @@ export default function VendorProductsManager() {
           </div>
           <div className="vendor-product-actions">
             <button type="button" className="button-secondary" aria-expanded={editingProductId === product.id} onClick={() => setEditingProductId(current => current === product.id ? null : product.id)}>{editingProductId === product.id ? 'Close editor' : 'Edit details'}</button>
-            {product.status === 'ACTIVE' ? <button type="button" className="button-secondary" onClick={() => setStatus(product, 'DRAFT')}>Move to draft</button> : product.status === 'DRAFT' ? <button type="button" onClick={() => setStatus(product, 'ACTIVE')}>Publish product</button> : null}
+            {product.status === 'DRAFT' && <span className="muted">Awaiting administrator approval</span>}
             {product.status !== 'ARCHIVED' && <button type="button" className="button-danger" onClick={() => archive(product)}>Archive</button>}
           </div>
           {editingProductId === product.id && <form className="vendor-product-edit" onSubmit={event => void saveProductEdits(event, product)}>
