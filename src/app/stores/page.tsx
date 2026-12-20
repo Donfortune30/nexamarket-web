@@ -2,6 +2,7 @@ import Link from 'next/link';
 import StoreDirectory from './store-directory';
 
 export const metadata = {
+  alternates: { canonical: '/stores' },
   title: 'Stores | NexaMarket',
   description: 'Discover verified stores and independent sellers on NexaMarket.',
 };
