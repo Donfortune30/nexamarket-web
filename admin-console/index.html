@@ -61,6 +61,7 @@
         <button class="nav-link" data-page="newsletter"><span class="nav-icon">✉</span> Newsletter</button>
         <button class="nav-link" data-page="store-settings"><span class="nav-icon">⚙</span> Store settings</button>
         <button class="nav-link" data-page="shipping-rates"><span class="nav-icon">⇢</span> Shipping rates</button>
+        <button class="nav-link" data-page="merchandising"><span class="nav-icon">✦</span> Merchandising</button>
       </nav>
       <div class="sidebar-spacer"></div>
       <div class="sidebar-security"><span class="secure-dot"></span><span><strong>Secure workspace</strong><small>Administrator session</small></span></div>
@@ -208,6 +209,39 @@
         </form>
         <div class="section-heading" style="margin-top:24px"><h2>Configured delivery rates</h2><span id="shipping-rate-count">Loading…</span></div>
         <div id="shipping-rate-list" class="record-list"><div class="loading-state">Loading delivery rates…</div></div>
+      </section>
+      <section id="page-merchandising" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">STOREFRONT DISCOVERY</div><h2>Merchandising campaigns</h2><p>Feature approved products and schedule genuine promotional prices. Campaign pricing is not shown to shoppers until checkout enforcement is deployed.</p></div><button id="refresh-merchandising" class="secondary-button" type="button">↻ Refresh</button></div>
+        <div class="settings-grid merchandising-grid">
+          <form id="featured-placement-form" class="content-card settings-card">
+            <div class="section-heading"><div><div class="eyebrow">HOMEPAGE PLACEMENT</div><h2>Feature a product</h2></div></div>
+            <label>Placement title<input id="featured-title" required maxlength="120" placeholder="Featured this week"></label>
+            <label>Approved product<select id="featured-product" required><option value="">Loading products…</option></select></label>
+            <label>Starts at<input id="featured-start" type="datetime-local" required></label>
+            <label>Ends at (optional)<input id="featured-end" type="datetime-local"></label>
+            <label>Display position<input id="featured-position" type="number" min="0" max="1000" value="0" required></label>
+            <button class="primary-button" type="submit">Create featured placement</button>
+          </form>
+          <form id="flash-sale-form" class="content-card settings-card">
+            <div class="section-heading"><div><div class="eyebrow">PROMOTIONAL CAMPAIGN</div><h2>Create a flash sale</h2></div></div>
+            <label>Campaign title<input id="flash-title" required maxlength="120" placeholder="Weekend deals"></label>
+            <label>Description<input id="flash-description" maxlength="500" placeholder="Limited-time price on selected products"></label>
+            <label>Product<select id="flash-product" required><option value="">Loading products…</option></select></label>
+            <label>Sale price (NGN)<input id="flash-price" type="number" min="0.01" step="0.01" required></label>
+            <label>Maximum sale quantity<input id="flash-quantity" type="number" min="1" step="1" required></label>
+            <label>Starts at<input id="flash-start" type="datetime-local" required></label>
+            <label>Ends at<input id="flash-end" type="datetime-local" required></label>
+            <button class="primary-button" type="submit">Create flash sale</button>
+          </form>
+        </div>
+        <div class="content-card merchandising-list-card">
+          <div class="section-heading"><div><div class="eyebrow">CURRENT CONFIGURATION</div><h2>Featured placements</h2></div><span id="featured-count">Loading…</span></div>
+          <div id="featured-placement-list" class="record-list"><div class="loading-state">Loading featured placements…</div></div>
+        </div>
+        <div class="content-card merchandising-list-card">
+          <div class="section-heading"><div><div class="eyebrow">SCHEDULED PROMOTIONS</div><h2>Flash sales</h2></div><span id="flash-sale-count">Loading…</span></div>
+          <div id="flash-sale-list" class="record-list"><div class="loading-state">Loading flash sales…</div></div>
+        </div>
       </section>
       <section id="page-profile" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">ACCOUNT & WORKSPACE PREFERENCES</div><h2>Admin profile & settings</h2><p>Manage administrator identity, account security and this console’s appearance.</p></div><button id="refresh-admin-profile" class="secondary-button">↻ Refresh</button></div>
