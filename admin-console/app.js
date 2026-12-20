@@ -470,7 +470,28 @@
   $('toggle-setup').addEventListener('click',()=>{$('setup-form').hidden=!$('setup-form').hidden;$('setup-success').hidden=true;$('setup-error').hidden=true;});
   $('cancel-setup').addEventListener('click',()=>{$('setup-form').hidden=true;});
   $('logout-button').addEventListener('click',()=>signOut());
-  document.querySelectorAll('[data-page]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.page)));
+  const accountTrigger=$('admin-account-trigger');
+  const accountMenu=$('admin-account-menu');
+  function closeAccountMenu() {
+    accountMenu.hidden=true;
+    accountTrigger.setAttribute('aria-expanded','false');
+  }
+  accountTrigger.addEventListener('click',()=>{
+    const opening=accountMenu.hidden;
+    accountMenu.hidden=!opening;
+    accountTrigger.setAttribute('aria-expanded',String(opening));
+  });
+  $('account-menu-signout').addEventListener('click',()=>{closeAccountMenu();signOut();});
+  document.addEventListener('click',event=>{
+    if(!event.target.closest('.topbar-user-wrap'))closeAccountMenu();
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&!accountMenu.hidden){closeAccountMenu();accountTrigger.focus();}
+  });
+  document.querySelectorAll('[data-page]').forEach(button=>button.addEventListener('click',()=>{
+    if(button.closest('#admin-account-menu'))closeAccountMenu();
+    navigate(button.dataset.page);
+  }));
   $('product-status').addEventListener('change',()=>{productPage=1;loadProducts();});
   $('product-search').addEventListener('input',()=>{productPage=1;loadProducts();});
   $('refresh-products').addEventListener('click',loadProducts);
