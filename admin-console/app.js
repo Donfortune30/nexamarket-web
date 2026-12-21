@@ -312,7 +312,13 @@
     try {
       const params=new URLSearchParams({status:$('order-status').value,page:String(orderPage),limit:'25'});
       const query=$('order-search').value.trim();
+      const paymentStatus=$('order-payment-status').value;
+      const from=$('order-from-date').value;
+      const to=$('order-to-date').value;
       if(query) params.set('q',query);
+      if(paymentStatus!=='ALL') params.set('paymentStatus',paymentStatus);
+      if(from) params.set('from',from);
+      if(to) params.set('to',to);
       const data=await api('/orders/admin?'+params.toString());
       if(requestId!==orderRequestSequence)return;
       orders=data.items||[];
@@ -1044,6 +1050,9 @@
   $('newsletter-list').addEventListener('click',event=>{const button=event.target.closest('[data-newsletter-action]');if(button)updateNewsletter(button.dataset.id,button.dataset.newsletterAction);});
   $('export-newsletter').addEventListener('click',exportNewsletter);
   $('order-status').addEventListener('change',()=>{orderPage=1;loadOrders();});
+  $('order-payment-status').addEventListener('change',()=>{orderPage=1;loadOrders();});
+  $('order-from-date').addEventListener('change',()=>{orderPage=1;loadOrders();});
+  $('order-to-date').addEventListener('change',()=>{orderPage=1;loadOrders();});
   $('order-search').addEventListener('input',()=>{
     clearTimeout(orderSearchTimer);
     orderSearchTimer=setTimeout(()=>{orderPage=1;loadOrders();},350);
