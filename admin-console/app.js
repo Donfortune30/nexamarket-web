@@ -1024,7 +1024,6 @@
   $('business-verification-status').addEventListener('change',()=>{businessVerificationPage=1;loadBusinessVerifications();});
   $('business-verification-prev').addEventListener('click',()=>{if(businessVerificationPage>1){businessVerificationPage--;loadBusinessVerifications();}});
   $('business-verification-next').addEventListener('click',()=>{if(businessVerificationPage<businessVerificationPages){businessVerificationPage++;loadBusinessVerifications();}});
-  $('business-verification-list').addEventListener('click',event=>{const button=event.target.closest('[data-business-document]');if(button)openBusinessDocument(button.dataset.businessDocument);});
   $('business-verification-list').addEventListener('submit',saveBusinessReview);
   $('vendor-prev').addEventListener('click',()=>{if(vendorPage>1){vendorPage--;loadVendors();}});
   $('vendor-next').addEventListener('click',()=>{if(vendorPage<vendorPages){vendorPage++;loadVendors();}});
