@@ -908,3 +908,23 @@ button{touch-action:manipulation}
 .verification-result{text-align:center}
 .verification-result .button{margin-top:20px}
 @media(max-width:600px){.email-verification-panel{align-items:stretch;flex-direction:column}.email-verification-panel button{width:100%}}
+
+.business-verification-card{margin:24px 0;padding:24px;background:#fff;border:1px solid #dce5ef;border-radius:16px;box-shadow:0 8px 28px rgba(16,28,58,.04)}
+.business-verification-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap}
+.business-verification-heading h2{margin:8px 0;color:#101c3a;font-size:22px}
+.business-verification-heading p:not(.eyebrow){max-width:650px;color:#63718a;line-height:1.6;margin:8px 0}
+.business-verification-status{display:inline-flex;padding:7px 11px;border-radius:99px;background:#eff2f6;color:#344054;font-size:11px;font-weight:800;white-space:nowrap}
+.business-verification-status.status-pending{background:#fff4e5;color:#9a4b08}
+.business-verification-status.status-verified{background:#e7f7ef;color:#087443}
+.business-verification-status.status-needs-correction{background:#fff4e5;color:#9a4b08}
+.business-verification-status.status-rejected{background:#fff0f0;color:#b42318}
+.business-verification-form{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-top:20px}
+.business-verification-form label{font-weight:700;font-size:13px;color:#344054}
+.business-verification-form input,.business-verification-form textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;grid-column:span 2}
+.business-verification-form input[type=file]{background:#f8fafc}
+.business-verification-form small{grid-column:span 2;color:#667085;font-size:12px}
+.business-verification-form button{grid-column:span 2;justify-self:start;border:0;border-radius:9px;background:#18a985;color:#062c27;padding:13px 18px;font-weight:800;cursor:pointer;min-height:46px}
+.business-verification-form button:disabled{opacity:.55;cursor:not-allowed}
+.business-review-note{margin:16px 0;padding:12px 14px;border-left:3px solid #d08a27;background:#fff8ec;color:#7a4b12;line-height:1.5}
+.business-verification-warning{padding:12px 14px;background:#fff8ec;border-radius:9px;color:#8a5200;font-size:13px;line-height:1.5}
+@media(max-width:620px){.business-verification-card{padding:18px}.business-verification-form{grid-template-columns:1fr}.business-verification-form input,.business-verification-form textarea,.business-verification-form small,.business-verification-form button{grid-column:1}.business-verification-heading h2{font-size:19px}}
