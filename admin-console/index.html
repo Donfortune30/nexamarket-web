@@ -52,6 +52,7 @@
         <button class="nav-link active" data-page="overview"><span class="nav-icon">◫</span> Overview</button>
         <button class="nav-link" data-page="customers"><span class="nav-icon">♧</span> Customers</button>
         <button class="nav-link" data-page="products"><span class="nav-icon">▧</span> Products</button>
+        <button class="nav-link" data-page="categories"><span class="nav-icon">▦</span> Categories</button>
         <button class="nav-link" data-page="reviews"><span class="nav-icon">★</span> Reviews</button>
         <button class="nav-link" data-page="vendors"><span class="nav-icon">♙</span> Vendors <span id="pending-count" class="nav-count">0</span></button>
         <button class="nav-link" data-page="business-verifications"><span class="nav-icon">▣</span> Business verification</button>
@@ -135,6 +136,20 @@
         <div class="toolbar"><label>Status<select id="product-status"><option value="ALL">All listings</option><option value="ACTIVE">Published</option><option value="DRAFT">Draft</option><option value="ARCHIVED">Archived</option></select></label><label class="search-field">Search<input id="product-search" type="search" placeholder="Product, seller or seller email"></label></div>
         <div id="product-list" class="record-list"><div class="loading-state">Loading product listings…</div></div>
         <div class="page-intro" style="margin-top:16px"><span id="product-page-info" class="muted">Page 1</span><div class="action-buttons"><button id="product-prev" class="secondary-button" disabled>Previous</button><button id="product-next" class="secondary-button" disabled>Next</button></div></div>
+      </section>
+      <section id="page-categories" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">CATALOGUE STRUCTURE</div><h2>Categories &amp; subcategories</h2><p>Manage the category tree available to every seller when creating or editing products.</p></div><button id="refresh-categories" class="secondary-button" type="button">↻ Refresh</button></div>
+        <div class="settings-grid">
+          <form id="category-form" class="content-card settings-card">
+            <div class="section-heading"><div><div class="eyebrow">ADMINISTRATOR CONTROL</div><h2 id="category-form-title">Add a category</h2></div></div>
+            <label>Category name<input id="category-name" required minlength="2" maxlength="80" placeholder="e.g. Electronics"></label>
+            <label>Parent category (optional)<select id="category-parent"><option value="">Top-level category</option></select></label>
+            <p class="settings-help">Leave parent empty to create a main category. Choose a parent to create a subcategory.</p>
+            <div class="action-buttons"><button id="cancel-category-edit" class="secondary-button" type="button" hidden>Cancel edit</button><button id="save-category" class="primary-button" type="submit">Save category</button></div>
+          </form>
+          <div class="content-card settings-card"><div class="section-heading"><div><div class="eyebrow">SELLER ACCESS</div><h2>Category permissions</h2></div></div><p>Sellers can select categories and subcategories on their product forms. Only administrators can create, rename, reorganise or delete category records.</p><p class="settings-help">Categories with products or subcategories cannot be deleted until those items are reassigned.</p></div>
+        </div>
+        <div class="content-card" style="margin-top:20px"><div class="section-heading"><h2>Marketplace category tree</h2><span id="category-count">Loading…</span></div><div id="category-list" class="record-list"><div class="loading-state">Loading categories…</div></div></div>
       </section>
       <section id="page-reviews" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">CUSTOMER TRUST & QUALITY</div><h2>Product reviews</h2><p>Moderate public reviews, investigate reported content and retain a decision history.</p></div><button id="refresh-reviews" class="secondary-button">↻ Refresh</button></div>
