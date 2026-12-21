@@ -43,3 +43,21 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: 'Unable to reach the marketplace service.' }, { status: 502 });
   }
 }
+
+export async function PATCH(request: NextRequest) {
+  const token = await sessionToken();
+  if (!token) return NextResponse.json({ message: 'Not authenticated.' }, { status: 401 });
+  try {
+    const payload = await request.json();
+    const upstream = await fetch(`${getApiBaseUrl()}/api/v1/vendors/application`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      cache: 'no-store',
+    });
+    const data = await upstream.json();
+    return NextResponse.json(data, { status: upstream.status });
+  } catch {
+    return NextResponse.json({ message: 'Unable to reach the marketplace service.' }, { status: 502 });
+  }
+}
