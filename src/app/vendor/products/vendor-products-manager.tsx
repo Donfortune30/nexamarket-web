@@ -50,12 +50,33 @@ export default function VendorProductsManager() {
     return () => { active = false; };
   }, []);
 
+  async function uploadProductImages(files: File[]) {
+    if (files.length < 3 || files.length > 6) throw new Error('Add at least 3 and no more than 6 product photos.');
+    const urls: string[] = [];
+    for (const imageFile of files) {
+      if (!allowedImageTypes.includes(imageFile.type)) throw new Error('Choose JPG, PNG, WebP or AVIF product photos.');
+      if (imageFile.size > maxImageSize) throw new Error('Each product photo must be 5 MB or smaller.');
+      const signingResponse = await fetch('/api/vendor/product-image-upload', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contentType: imageFile.type, size: imageFile.size }),
+      });
+      const signing = await signingResponse.json();
+      if (!signingResponse.ok) throw new Error(signing.message || 'Unable to prepare a product photo upload.');
+      const uploadResponse = await fetch(signing.signedUrl, {
+        method: 'PUT', headers: { 'Content-Type': imageFile.type, 'x-upsert': 'false' }, body: imageFile,
+      });
+      if (!uploadResponse.ok) throw new Error('A product photo upload failed. Check your connection and retry.');
+      urls.push(signing.publicUrl);
+    }
+    return urls;
+  }
+
   async function createProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(''); setMessage(''); setSaving(true);
     const form = event.currentTarget;
     const data = new FormData(form);
-    const imageFile = data.get('imageFile');
+    const files = data.getAll('imageFiles').filter((file): file is File => file instanceof File && file.size > 0);
     const payload = {
       name: String(data.get('name') || ''),
       description: String(data.get('description') || ''),
@@ -63,49 +84,17 @@ export default function VendorProductsManager() {
       price: Number(data.get('price')),
       stock: Number(data.get('stock')),
       images: [] as string[],
-      status: 'DRAFT',
+      status: String(data.get('status') || 'ACTIVE'),
     };
-
     try {
-      if (imageFile instanceof File && imageFile.size > 0) {
-        if (!allowedImageTypes.includes(imageFile.type)) {
-          throw new Error('Choose a JPG, PNG, WebP or AVIF image.');
-        }
-        if (imageFile.size > maxImageSize) {
-          throw new Error('Product images must be 5 MB or smaller.');
-        }
-
-        const signingResponse = await fetch('/api/vendor/product-image-upload', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contentType: imageFile.type,
-            size: imageFile.size,
-          }),
-        });
-        const signing = await signingResponse.json();
-        if (!signingResponse.ok) {
-          throw new Error(signing.message || 'Unable to prepare the image upload.');
-        }
-
-        const uploadResponse = await fetch(signing.signedUrl, {
-          method: 'PUT',
-          headers: { 'Content-Type': imageFile.type, 'x-upsert': 'false' },
-          body: imageFile,
-        });
-        if (!uploadResponse.ok) {
-          throw new Error('Image upload failed. Check your connection and try again.');
-        }
-        payload.images = [signing.publicUrl];
-      }
-
+      payload.images = await uploadProductImages(files);
       const response = await fetch('/api/vendor/products', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(Array.isArray(result.message) ? result.message.join(' ') : result.message || 'Unable to create product.');
       form.reset();
-      setMessage('Product saved as a draft. It will become visible after marketplace administrator approval.');
+      setMessage(payload.status === 'ACTIVE' ? 'Product published to your store.' : 'Product saved as a draft.');
       await loadProducts();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to create product.');
@@ -122,41 +111,19 @@ export default function VendorProductsManager() {
       categoryId: String(data.get('categoryId') || ''),
       price: Number(data.get('price')),
     };
-    const imageFile = data.get('imageFile');
-    const removeImage = data.get('removeImage') === 'on';
+    const files = data.getAll('imageFiles').filter((file): file is File => file instanceof File && file.size > 0);
     if (payload.name.length < 2 || !Number.isFinite(payload.price) || payload.price <= 0) {
-      setError('Enter a product name and a valid price greater than zero.');
-      setEditSaving(false);
-      return;
+      setError('Enter a product name and a valid price greater than zero.'); setEditSaving(false); return;
     }
     try {
-      if (imageFile instanceof File && imageFile.size > 0) {
-        if (!allowedImageTypes.includes(imageFile.type)) throw new Error('Choose a JPG, PNG, WebP or AVIF image.');
-        if (imageFile.size > maxImageSize) throw new Error('Product images must be 5 MB or smaller.');
-        const signingResponse = await fetch('/api/vendor/product-image-upload', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contentType: imageFile.type, size: imageFile.size }),
-        });
-        const signing = await signingResponse.json();
-        if (!signingResponse.ok) throw new Error(signing.message || 'Unable to prepare the image upload.');
-        const uploadResponse = await fetch(signing.signedUrl, {
-          method: 'PUT',
-          headers: { 'Content-Type': imageFile.type, 'x-upsert': 'false' },
-          body: imageFile,
-        });
-        if (!uploadResponse.ok) throw new Error('Image upload failed. Check your connection and try again.');
-        payload.images = [signing.publicUrl];
-      } else if (removeImage) {
-        payload.images = [];
-      }
+      if (files.length) payload.images = await uploadProductImages(files);
       const response = await fetch(`/api/vendor/products/${encodeURIComponent(product.id)}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(Array.isArray(result.message) ? result.message.join(' ') : result.message || 'Unable to save product changes.');
       setEditingProductId(null);
-      setMessage('Product details updated. Changes to listing content return it to draft for administrator review.');
+      setMessage('Product details updated. Your listing remains under your control.');
       await loadProducts();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save product changes.');
@@ -191,7 +158,7 @@ export default function VendorProductsManager() {
 
   return <div className="vendor-products-layout">
     <section className="vendor-form-panel">
-      <div className="vendor-form-heading"><p className="auth-form-audience">Vendor product listing form</p><h2>Add a product</h2><p className="form-legend">Fields marked with a red * are required. Other fields are Optional.</p><p>New products are saved as drafts. Marketplace administrators review and approve listings before they become visible to customers.</p></div>
+      <div className="vendor-form-heading"><p className="auth-form-audience">Vendor product listing form</p><h2>Add a product</h2><p className="form-legend">Fields marked with a red * are required. Other fields are Optional.</p><p>You control when your products are published, updated or removed from your store. Marketplace administrators may block listings that breach marketplace standards.</p></div>
       <form className="vendor-form" onSubmit={createProduct}>
         <label className="field-required" htmlFor="product-name">Product name</label>
         <input id="product-name" name="name" required minLength={2} maxLength={140} placeholder="Product name" />
@@ -206,10 +173,12 @@ export default function VendorProductsManager() {
           <div><label className="field-required" htmlFor="product-price">Price (NGN)</label><input id="product-price" name="price" type="number" required min="0.01" step="0.01" /></div>
           <div><label className="field-required" htmlFor="product-stock">Available stock</label><input id="product-stock" name="stock" type="number" required min="0" step="1" /></div>
         </div>
-        <label className="field-optional" htmlFor="product-image">Product image</label>
-        <input id="product-image" name="imageFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif" />
-        <p className="muted">JPG, PNG, WebP or AVIF · Maximum 5 MB. Images are uploaded securely to marketplace storage.</p>
-        <button type="submit" disabled={saving}>{saving ? 'Saving product…' : 'Save product as draft'}</button>
+        <label className="field-required" htmlFor="product-images">Product photos (3–6 required)</label>
+        <input id="product-images" name="imageFiles" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple required />
+        <p className="muted">Choose at least 3 and up to 6 photos. JPG, PNG, WebP or AVIF · Maximum 5 MB each.</p>
+        <label htmlFor="product-publication">Publication</label>
+        <select id="product-publication" name="status" defaultValue="ACTIVE"><option value="ACTIVE">Publish now</option><option value="DRAFT">Save as draft</option></select>
+        <button type="submit" disabled={saving}>{saving ? 'Saving product…' : 'Save product'}</button>
       </form>
     </section>
 
@@ -243,7 +212,14 @@ export default function VendorProductsManager() {
           </details>
           <div className="vendor-product-actions">
             <button type="button" className="button-secondary" aria-expanded={editingProductId === product.id} onClick={() => setEditingProductId(current => current === product.id ? null : product.id)}>{editingProductId === product.id ? 'Close editor' : 'Edit details'}</button>
-            {product.status === 'DRAFT' && <span className="muted">Awaiting administrator approval</span>}
+            {product.status !== 'ARCHIVED' && <button type="button" className="button-secondary" onClick={async () => {
+              const next = product.status === 'ACTIVE' ? 'DRAFT' : 'ACTIVE';
+              const response = await fetch(`/api/vendor/products/${product.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: next }) });
+              const result = await response.json();
+              if (!response.ok) { setError(result.message || 'Unable to change publication status.'); return; }
+              setMessage(next === 'ACTIVE' ? 'Product published.' : 'Product unpublished.');
+              await loadProducts();
+            }}>{product.status === 'ACTIVE' ? 'Unpublish' : 'Publish'}</button>}
             {product.status !== 'ARCHIVED' && <button type="button" className="button-danger" onClick={() => archive(product)}>Archive</button>}
           </div>
           {editingProductId === product.id && <form className="vendor-product-edit" onSubmit={event => void saveProductEdits(event, product)}>
@@ -258,10 +234,10 @@ export default function VendorProductsManager() {
             </select>
             <label className="field-required" htmlFor={`edit-price-${product.id}`}>Price (NGN)</label>
             <input id={`edit-price-${product.id}`} name="price" type="number" required min="0.01" step="0.01" defaultValue={Number(product.price)} />
-            <label className="field-optional" htmlFor={`edit-image-${product.id}`}>Replace product image</label>
-            <input id={`edit-image-${product.id}`} name="imageFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif" />
-            <p className="muted">JPG, PNG, WebP or AVIF · Maximum 5 MB. Leave empty to keep the current image.</p>
-            {(product.images?.length ?? 0) > 0 && <label><input type="checkbox" name="removeImage" /> Remove current product image</label>}
+            <label className="field-optional" htmlFor={`edit-images-${product.id}`}>Replace product photos (optional)</label>
+            <input id={`edit-images-${product.id}`} name="imageFiles" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple />
+            <p className="muted">If replacing, select 3–6 photos. Leave empty to keep the current photos.</p>
+            <p className="muted">Current photos: {product.images?.length ?? 0}</p>
             <button type="submit" disabled={editSaving}>{editSaving ? 'Saving changes…' : 'Save product changes'}</button>
           </form>}
         </article>)}
