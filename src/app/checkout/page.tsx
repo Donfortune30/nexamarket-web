@@ -9,6 +9,8 @@ import { useMarketplacePreferences } from '../components/marketplace-preferences
 
 type StoreSettings = { bankName?: string | null; bankAccountName?: string | null; bankAccountNumber?: string | null; bankTransferInstructions?: string | null };
 type SavedAddress = { id:string; label:string; fullName:string; phone:string; addressLine1:string; addressLine2?:string|null; city:string; state:string; postalCode?:string|null; country:string; deliveryInstructions?:string|null; isDefault:boolean };
+type DeliveryMethod = { id:string; methodName:string; fee:number|string; currency:string; minDeliveryDays:number; maxDeliveryDays:number };
+type DeliveryQuote = { available:boolean; methods:DeliveryMethod[] };
 
 export default function CheckoutPage() {
   const { t } = useMarketplacePreferences();
@@ -20,10 +22,29 @@ export default function CheckoutPage() {
   const [storeSettings,setStoreSettings]=useState<StoreSettings>({});
   const [paymentMethod,setPaymentMethod]=useState<'PAYSTACK'|'BANK_TRANSFER'|'CASH_ON_DELIVERY'>('PAYSTACK');
   const [selectedAddress,setSelectedAddress]=useState('');
+  const [deliveryQuote,setDeliveryQuote]=useState<{status:'idle'|'loading'|'available'|'unavailable'|'error';quote?:DeliveryQuote}>({status:'idle'});
   const [address, setAddress] = useState({
     fullName: '', phone: '', addressLine1: '', addressLine2: '', city: '', state: '', postalCode: '', country: 'Nigeria', deliveryInstructions: '',
   });
   useEffect(()=>{let active=true;fetch('/api/store-settings',{cache:'no-store'}).then(r=>r.ok?r.json():null).then((data:StoreSettings|null)=>{if(active&&data)setStoreSettings(data);}).catch(()=>undefined);fetch('/api/addresses',{cache:'no-store'}).then(async response=>{if(!response.ok)return[];return response.json();}).then((data:SavedAddress[])=>{if(!active||!Array.isArray(data))return;setSavedAddresses(data);const preferred=data.find(item=>item.isDefault)||data[0];if(preferred){setSelectedAddress(preferred.id);setAddress({fullName:preferred.fullName,phone:preferred.phone,addressLine1:preferred.addressLine1,addressLine2:preferred.addressLine2||'',city:preferred.city,state:preferred.state,postalCode:preferred.postalCode||'',country:preferred.country,deliveryInstructions:preferred.deliveryInstructions||''});}}).catch(()=>undefined);return()=>{active=false;};},[]);
+  useEffect(() => {
+    const country = address.country.trim();
+    const state = address.state.trim();
+    const city = address.city.trim();
+    if (!country || !state) { setDeliveryQuote({ status: 'idle' }); return; }
+    const controller = new AbortController();
+    setDeliveryQuote({ status: 'loading' });
+    const timer = window.setTimeout(async () => {
+      try {
+        const query = new URLSearchParams({ country, state, ...(city ? { city } : {}) });
+        const response = await fetch('/api/shipping/quote?' + query.toString(), { cache: 'no-store', signal: controller.signal });
+        const data = await response.json();
+        if (!response.ok || typeof data.available !== 'boolean' || !Array.isArray(data.methods)) throw new Error('Delivery availability could not be checked.');
+        setDeliveryQuote({ status: data.available && data.methods.length > 0 ? 'available' : 'unavailable', quote: data });
+      } catch { if (!controller.signal.aborted) setDeliveryQuote({ status: 'error' }); }
+    }, 350);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [address.country, address.state, address.city]);
   const subtotal = items.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
   // Keep the same request key across refreshes/retries for an unchanged cart.
   // The cart fingerprint prevents a previous checkout attempt from being reused
@@ -35,6 +56,7 @@ export default function CheckoutPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();setError('');
     if (!stockValid) {setError('One or more products have changed stock availability. Return to your cart and update the quantities.');return;}
+    if (deliveryQuote.status === 'unavailable') {setError('Delivery is not available for this address yet. Please choose another destination or contact support.');return;}
     setBusy(true);
     try {
     // Hash the complete checkout intent so address changes cannot reuse an old
@@ -77,6 +99,19 @@ export default function CheckoutPage() {
           <label className="field-required">Country<input required maxLength={80} autoComplete="country-name" value={address.country} onChange={e=>update('country',e.target.value)} /></label>
           <label className="field-optional checkout-field-wide">Delivery instructions<textarea maxLength={300} value={address.deliveryInstructions} onChange={e=>update('deliveryInstructions',e.target.value)} /></label>
         </div>
+        <section className="checkout-delivery-quote" aria-live="polite" aria-atomic="true">
+          <h2>Delivery estimate</h2>
+          {deliveryQuote.status === 'idle' && <p>Enter your city and state to check delivery availability.</p>}
+          {deliveryQuote.status === 'loading' && <p role="status">Checking delivery options…</p>}
+          {deliveryQuote.status === 'error' && <p>We could not check delivery right now. You can still submit; the server will revalidate the address before creating an order.</p>}
+          {deliveryQuote.status === 'unavailable' && <p role="alert">Delivery is not currently available for this destination.</p>}
+          {deliveryQuote.status === 'available' && deliveryQuote.quote?.methods.map(method => (
+            <div className="checkout-summary-item" key={method.id}>
+              <span>{method.methodName} · {method.minDeliveryDays}–{method.maxDeliveryDays} days</span>
+              <strong><MoneyDisplay amount={Number(method.fee)} /></strong>
+            </div>
+          ))}
+        </section>
         <section className="checkout-payment-methods" aria-labelledby="payment-method-heading">
           <h2 id="payment-method-heading">Payment method</h2>
           <label className="checkout-payment-option"><input type="radio" name="paymentMethod" value="PAYSTACK" checked={paymentMethod==='PAYSTACK'} onChange={()=>setPaymentMethod('PAYSTACK')} /><span><strong>Pay online with Paystack</strong><small>Secure online payment. Your order is released after payment verification.</small></span></label>
@@ -87,7 +122,9 @@ export default function CheckoutPage() {
         {error && <p className="checkout-error" role="alert">{error} {error.includes('sign in') && <Link href="/login">Sign in</Link>}</p>}
         <button className="checkout-submit" type="submit" disabled={busy || !stockValid}>{busy ? 'Submitting request…' : t('submitOrder')}</button>
       </form>
-      <aside className="checkout-summary"><h2>{t('orderSummary')}</h2><p>{count} {count === 1 ? 'item' : 'items'} from {new Set(items.map(item=>item.product.vendorSlug)).size} seller(s)</p>{items.map(({product,quantity})=><div className="checkout-summary-item" key={product.id}><span>{product.name} × {quantity}</span><strong><MoneyDisplay amount={product.price*quantity} /></strong></div>)}<div className="checkout-summary-total"><span>Items subtotal</span><strong><MoneyDisplay amount={subtotal} /></strong></div><small>Delivery fee is calculated from your delivery address when the order is placed.</small></aside>
+      <aside className="checkout-summary"><h2>{t('orderSummary')}</h2><p>{count} {count === 1 ? 'item' : 'items'} from {new Set(items.map(item=>item.product.vendorSlug)).size} seller(s)</p>{items.map(({product,quantity})=><div className="checkout-summary-item" key={product.id}><span>{product.name} × {quantity}</span><strong><MoneyDisplay amount={product.price*quantity} /></strong></div>)}<div className="checkout-summary-total"><span>Items subtotal</span><strong><MoneyDisplay amount={subtotal} /></strong></div><div className="checkout-summary-total"><span>Delivery</span><strong>{deliveryQuote.status === "available" && deliveryQuote.quote?.methods[0] ? <MoneyDisplay amount={Number(deliveryQuote.quote.methods[0].fee)} /> : deliveryQuote.status === "loading" ? "Checking…" : deliveryQuote.status === "unavailable" ? "Unavailable" : "Confirmed at order creation"}</strong></div>
+        {deliveryQuote.status === "available" && deliveryQuote.quote?.methods[0] && <div className="checkout-summary-total"><span>Estimated total</span><strong><MoneyDisplay amount={subtotal + Number(deliveryQuote.quote.methods[0].fee)} /></strong></div>}
+        <small>Final delivery charges are revalidated by the marketplace when your order is created.</small></aside>
     </div>
   </main>;
 }
