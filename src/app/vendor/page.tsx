@@ -64,6 +64,21 @@ export default async function VendorPage() {
       <span className={`vendor-status vendor-status-${String(vendor.status).toLowerCase()}`}>{vendor.status.replace('_', ' ')}</span>
       <h1>{status.title}</h1>
       <p className="muted">{status.description}</p>
+      {vendor.status === 'REJECTED' && <>
+        <p className="muted">Correct the details below and resubmit. Your application will return to the review queue; seller access remains disabled until approval.</p>
+        <VendorApplicationForm
+          email={vendor.contactEmail}
+          resubmission
+          initialValues={{
+            name: vendor.name,
+            description: vendor.description,
+            businessType: vendor.businessType,
+            businessAddress: vendor.businessAddress,
+            contactPhone: vendor.contactPhone,
+            contactEmail: vendor.contactEmail,
+          }}
+        />
+      </>}
       <div className="vendor-details">
         <div><span>Store name</span><strong>{vendor.name}</strong></div>
         <div><span>Application submitted</span><strong>{new Date(vendor.createdAt).toLocaleDateString('en-NG')}</strong></div>
