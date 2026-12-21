@@ -80,15 +80,16 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','vendors','business-verifications','customers','products','reviews','orders','payments','ledger','support','newsletter','store-settings','shipping-rates','merchandising','profile'].includes(page)) page='overview';
+    if(!['overview','vendors','business-verifications','customers','products','categories','reviews','orders','payments','ledger','support','newsletter','store-settings','shipping-rates','merchandising','profile'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='profile'?'Admin profile & settings':page==='payments'?'Manual payment verification':page==='ledger'?'Financial ledger':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='profile'?'Admin profile & settings':page==='payments'?'Manual payment verification':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='vendors') loadVendors();
     if(page==='business-verifications') {businessVerificationPage=1;loadBusinessVerifications();}
     if(page==='customers') {customerPage=1;loadCustomers();}
     if(page==='products') {productPage=1;loadProducts();}
+    if(page==='categories') loadCategories();
     if(page==='reviews') {reviewPage=1;loadReviews();}
     if(page==='orders') {orderPage=1;loadOrders();}
     if(page==='payments') {loadManualPayments();loadRefundRequests();}
@@ -454,6 +455,57 @@
     } catch(error) {showMessage(error.message,true);if(button)button.disabled=false;}
   }
 
+
+
+  let categoryItems=[];
+  let editingCategoryId='';
+  async function loadCategories() {
+    $('category-list').innerHTML='<div class="loading-state">Loading categories…</div>';
+    try {
+      categoryItems=await api('/categories');
+      const options='<option value="">Top-level category</option>'+categoryItems.filter(item=>!item.parentId).map(item=>'<option value="'+escapeHtml(item.id)+'">'+escapeHtml(item.name)+'</option>').join('');
+      $('category-parent').innerHTML=options;
+      $('category-count').textContent=categoryItems.length+' categories';
+      const roots=categoryItems.filter(item=>!item.parentId);
+      $('category-list').innerHTML=roots.map(root=>{
+        const children=categoryItems.filter(item=>item.parentId===root.id);
+        return '<article class="record-card"><div class="record-header"><div><h3>'+escapeHtml(root.name)+'</h3><small>Main category</small></div><div class="action-buttons"><button class="secondary-button" data-category-edit="'+escapeHtml(root.id)+'">Edit</button><button class="button-danger" data-category-delete="'+escapeHtml(root.id)+'">Delete</button></div></div>'+(children.length?'<div class="record-list">'+children.map(child=>'<div class="record-card"><div class="record-header"><div><strong>↳ '+escapeHtml(child.name)+'</strong><small>Subcategory of '+escapeHtml(root.name)+'</small></div><div class="action-buttons"><button class="secondary-button" data-category-edit="'+escapeHtml(child.id)+'">Edit</button><button class="button-danger" data-category-delete="'+escapeHtml(child.id)+'">Delete</button></div></div></div>').join('')+'</div>':'<p class="muted">No subcategories yet.</p>')+'</article>';
+      }).join('')||'<div class="empty-state">No categories yet. Create your first marketplace category.</div>';
+    } catch(error) { $('category-list').innerHTML='<div class="notice error">'+escapeHtml(error.message)+'</div>'; }
+  }
+  function resetCategoryForm() {
+    editingCategoryId=''; $('category-form').reset(); $('category-form-title').textContent='Add a category';
+    $('save-category').textContent='Save category'; $('cancel-category-edit').hidden=true;
+  }
+  async function saveCategory(event) {
+    event.preventDefault(); const button=$('save-category'); button.disabled=true;
+    try {
+      const payload={name:$('category-name').value.trim(),parentId:$('category-parent').value||null};
+      await api(editingCategoryId?'/categories/admin/'+encodeURIComponent(editingCategoryId):'/categories/admin',{
+        method:editingCategoryId?'PATCH':'POST',body:JSON.stringify(payload)
+      });
+      showMessage(editingCategoryId?'Category updated.':'Category created.');
+      resetCategoryForm(); await loadCategories();
+    } catch(error) {showMessage(error.message,true);}
+    finally {button.disabled=false;}
+  }
+  async function categoryAction(event) {
+    const edit=event.target.closest('[data-category-edit]');
+    const remove=event.target.closest('[data-category-delete]');
+    if(edit) {
+      const item=categoryItems.find(category=>category.id===edit.dataset.categoryEdit); if(!item)return;
+      editingCategoryId=item.id; $('category-name').value=item.name;
+      $('category-parent').value=item.parentId||'';
+      $('category-form-title').textContent='Edit category';
+      $('save-category').textContent='Save changes'; $('cancel-category-edit').hidden=false;
+      $('category-form').scrollIntoView({behavior:'smooth',block:'start'}); $('category-name').focus();
+    } else if(remove) {
+      const item=categoryItems.find(category=>category.id===remove.dataset.categoryDelete); if(!item)return;
+      if(!confirm('Delete "'+item.name+'"? Categories with products or subcategories cannot be deleted.'))return;
+      try {await api('/categories/admin/'+encodeURIComponent(item.id),{method:'DELETE'});showMessage('Category deleted.');await loadCategories();}
+      catch(error){showMessage(error.message,true);}
+    }
+  }
 
   async function loadProductOptions() {
     if(productOptionsLoaded)return;
@@ -1025,6 +1077,10 @@
     navigate(button.dataset.page);
   }));
   $('product-create-form').addEventListener('submit',createAdminProduct);
+  $('category-form')?.addEventListener('submit',saveCategory);
+  $('cancel-category-edit')?.addEventListener('click',resetCategoryForm);
+  $('refresh-categories')?.addEventListener('click',loadCategories);
+  $('category-list')?.addEventListener('click',categoryAction);
   $('product-list').addEventListener('submit',saveAdminProduct);
   $('product-status').addEventListener('change',()=>{productPage=1;loadProducts();});
   $('product-search').addEventListener('input',()=>{productPage=1;loadProducts();});
