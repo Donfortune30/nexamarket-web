@@ -7,6 +7,7 @@ type Product = {
   id: string; name: string; description?: string | null; price: string | number; stock: number;
   categoryId?: string | null; status: 'DRAFT' | 'ACTIVE' | 'ARCHIVED'; images: string[];
   category?: { name: string } | null;
+  stockAdjustments?: Array<{ id: string; previousStock: number; newStock: number; quantityDelta: number; reason?: string | null; createdAt: string }>;
 };
 const money = (value: string | number) => new Intl.NumberFormat('en-NG', {
   style: 'currency', currency: 'NGN', maximumFractionDigits: 2,
@@ -19,6 +20,7 @@ export default function VendorProductsManager() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
+  const [stockReasonDrafts, setStockReasonDrafts] = useState<Record<string, string>>({});
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [editSaving, setEditSaving] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -32,6 +34,7 @@ export default function VendorProductsManager() {
     if (!response.ok) throw new Error(data.message || 'Unable to load your products.');
     setProducts(data.items ?? []);
     setStockDrafts(Object.fromEntries((data.items ?? []).map((item: Product) => [item.id, String(item.stock)])));
+    setStockReasonDrafts(Object.fromEntries((data.items ?? []).map((item: Product) => [item.id, ''])));
   }
 
   useEffect(() => {
@@ -166,7 +169,7 @@ export default function VendorProductsManager() {
     if (!Number.isInteger(stock) || stock < 0) { setError('Enter a valid stock quantity.'); return; }
     try {
       const response = await fetch(`/api/vendor/products/${product.id}/stock`, {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stock }),
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stock, ...(stockReasonDrafts[product.id]?.trim() ? { reason: stockReasonDrafts[product.id].trim() } : {}) }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || 'Unable to update stock.');
@@ -220,13 +223,24 @@ export default function VendorProductsManager() {
         {products.map(product => <article className="vendor-product-row" key={product.id}>
           <div className="vendor-product-summary">
             <div className="vendor-product-thumb">{product.images?.[0] ? <img src={product.images[0]} alt="" /> : <span>Item</span>}</div>
-            <div><h3>{product.name}</h3><p>{product.category?.name || 'Uncategorised'} · {money(product.price)}</p><span className={`vendor-status vendor-status-${product.status.toLowerCase()}`}>{product.status}</span></div>
+            <div><h3>{product.name}</h3><p>{product.category?.name || 'Uncategorised'} · {money(product.price)}</p><span className={`vendor-status vendor-status-${product.status.toLowerCase()}`}>{product.status}</span><span style={{display:'inline-block',marginLeft:6,padding:'3px 7px',borderRadius:999,fontSize:10,fontWeight:800,background:product.stock===0?'#fee2e2':product.stock<=5?'#fef3c7':'#dcfce7',color:product.stock===0?'#991b1b':product.stock<=5?'#92400e':'#166534'}}>{product.stock===0?'Out of stock':product.stock<=5?'Low stock':'In stock'}</span></div>
           </div>
           <div className="vendor-stock-controls">
-            <label htmlFor={`stock-${product.id}`}>Stock</label>
+            <label htmlFor={`stock-${product.id}`}>Stock quantity</label>
             <input id={`stock-${product.id}`} type="number" min="0" step="1" value={stockDrafts[product.id] ?? String(product.stock)} onChange={e => setStockDrafts(current => ({ ...current, [product.id]: e.target.value }))} />
-            <button type="button" onClick={() => updateStock(product)}>Update</button>
+            <input aria-label={`Reason for stock adjustment for ${product.name}`} type="text" maxLength={500} placeholder="Adjustment reason (optional)" value={stockReasonDrafts[product.id] ?? ''} onChange={e => setStockReasonDrafts(current => ({ ...current, [product.id]: e.target.value }))} />
+            <button type="button" onClick={() => updateStock(product)}>Update stock</button>
           </div>
+          <details style={{margin:'8px 0 12px',borderTop:'1px solid #e5eaf1',paddingTop:8}}>
+            <summary style={{cursor:'pointer',fontSize:12,fontWeight:750}}>Stock adjustment history ({product.stockAdjustments?.length||0})</summary>
+            {(product.stockAdjustments||[]).length===0?<p className="muted" style={{fontSize:11}}>No stock adjustments recorded yet.</p>:<ol style={{display:'grid',gap:8,paddingLeft:18,margin:'10px 0'}}>
+              {(product.stockAdjustments||[]).map(adjustment=><li key={adjustment.id} style={{fontSize:11,color:'#475569'}}>
+                <strong>{adjustment.previousStock} → {adjustment.newStock} units ({adjustment.quantityDelta>0?'+':''}{adjustment.quantityDelta})</strong>
+                <span style={{display:'block',color:'#718096'}}>{new Date(adjustment.createdAt).toLocaleString('en-NG')}</span>
+                {adjustment.reason&&<span style={{display:'block',color:'#64748b'}}>{adjustment.reason}</span>}
+              </li>)}
+            </ol>}
+          </details>
           <div className="vendor-product-actions">
             <button type="button" className="button-secondary" aria-expanded={editingProductId === product.id} onClick={() => setEditingProductId(current => current === product.id ? null : product.id)}>{editingProductId === product.id ? 'Close editor' : 'Edit details'}</button>
             {product.status === 'DRAFT' && <span className="muted">Awaiting administrator approval</span>}
