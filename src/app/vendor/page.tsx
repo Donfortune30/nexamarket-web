@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import VendorApplicationForm from './vendor-application-form';
+import EmailVerificationPanel from '../components/email-verification-panel';
+import BusinessVerificationForm from './business-verification-form';
 import { getApiBaseUrl } from '../../lib/api-url';
 
 export const dynamic = 'force-dynamic';
@@ -35,12 +37,20 @@ export default async function VendorPage() {
         <h1>Bring your business online.</h1>
         <p>Tell us about your store. Our team will review your application before seller tools and product listings are enabled.</p>
       </section>
+      <EmailVerificationPanel email={user.email} verified={Boolean(user.emailVerifiedAt)} />
       <VendorApplicationForm email={user.email} />
     </main>;
   }
   if (!vendorResponse.ok) throw new Error('Unable to load your vendor application.');
 
   const vendor = await vendorResponse.json();
+  let businessVerification: any = null;
+  if (vendor.status !== 'APPROVED' && vendor.status !== 'SUSPENDED') {
+    try {
+      const response = await fetch(`${baseUrl}/api/v1/vendors/business-verification`, { headers, cache: 'no-store' });
+      if (response.ok) businessVerification = await response.json();
+    } catch { /* Seller can still see their application status while verification data is unavailable. */ }
+  }
   const statusCopy: Record<string, { title: string; description: string }> = {
     PENDING: { title: 'Application under review', description: 'Your application has been received. Seller tools will be enabled after an administrator completes the review.' },
     APPROVED: { title: 'Your store is approved', description: 'Your seller account has been approved. Product and store-management tools are being prepared for your workspace.' },
@@ -64,6 +74,10 @@ export default async function VendorPage() {
       <span className={`vendor-status vendor-status-${String(vendor.status).toLowerCase()}`}>{vendor.status.replace('_', ' ')}</span>
       <h1>{status.title}</h1>
       <p className="muted">{status.description}</p>
+      {vendor.status !== 'APPROVED' && vendor.status !== 'SUSPENDED' && <>
+        <EmailVerificationPanel email={user.email} verified={Boolean(user.emailVerifiedAt)} />
+        <BusinessVerificationForm emailVerified={Boolean(user.emailVerifiedAt)} verification={businessVerification} />
+      </>}
       {vendor.status === 'REJECTED' && <>
         <p className="muted">Correct the details below and resubmit. Your application will return to the review queue; seller access remains disabled until approval.</p>
         <VendorApplicationForm

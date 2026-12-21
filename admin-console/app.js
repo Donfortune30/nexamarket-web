@@ -8,6 +8,9 @@
   let vendorPages = 1;
   let vendorSearchTimer;
   let vendorRequestSequence = 0;
+  let businessVerifications = [];
+  let businessVerificationPage = 1;
+  let businessVerificationPages = 1;
   let customers = [];
   let customerPage = 1;
   let customerPages = 1;
@@ -77,12 +80,13 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','vendors','customers','products','reviews','orders','payments','ledger','support','newsletter','store-settings','shipping-rates','merchandising','profile'].includes(page)) page='overview';
+    if(!['overview','vendors','business-verifications','customers','products','reviews','orders','payments','ledger','support','newsletter','store-settings','shipping-rates','merchandising','profile'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='profile'?'Admin profile & settings':page==='payments'?'Manual payment verification':page==='ledger'?'Financial ledger':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='profile'?'Admin profile & settings':page==='payments'?'Manual payment verification':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='vendors') loadVendors();
+    if(page==='business-verifications') {businessVerificationPage=1;loadBusinessVerifications();}
     if(page==='customers') {customerPage=1;loadCustomers();}
     if(page==='products') {productPage=1;loadProducts();}
     if(page==='reviews') {reviewPage=1;loadReviews();}
@@ -185,6 +189,56 @@
       $('pending-count').textContent=pending.total ?? pending.items?.length ?? 0;
     } catch(error) { if(error.message!=='Session expired.') showMessage(error.message,true); }
   }
+
+  // Business verification is a manual CAC review; never infer approval from an uploaded file.
+  async function loadBusinessVerifications() {
+    const list=$('business-verification-list');
+    list.innerHTML='<div class="loading-state">Loading business verification records…</div>';
+    try {
+      const params=new URLSearchParams({status:$('business-verification-status').value,page:String(businessVerificationPage),limit:'25'});
+      const data=await api('/vendors/admin/business-verifications?'+params.toString());
+      businessVerifications=data.items||[];
+      businessVerificationPages=data.pages||1;
+      businessVerificationPage=data.page||businessVerificationPage;
+      $('business-verification-page-info').textContent='Page '+businessVerificationPage+' of '+businessVerificationPages+' · '+(data.total||0)+' records';
+      $('business-verification-prev').disabled=businessVerificationPage<=1;
+      $('business-verification-next').disabled=businessVerificationPage>=businessVerificationPages;
+      if(!businessVerifications.length){list.innerHTML='<div class="empty-state">No business verification records match this filter.</div>';return;}
+      list.innerHTML=businessVerifications.map(item=>{
+        const owner=item.vendor?.owner||{};
+        const emailState=owner.emailVerifiedAt?'Email verified':'Email not verified';
+        return '<article class="record-card business-verification-record"><div class="record-main"><div class="record-heading"><div><h3>'+escapeHtml(item.legalBusinessName)+'</h3><p>'+escapeHtml(item.vendor?.name||'Seller store')+' · '+escapeHtml(item.cacRegistrationNumber)+'</p></div><span class="status-pill '+statusClass(item.status)+'">'+escapeHtml(item.status.replaceAll('_',' '))+'</span></div><div class="record-meta"><span>Owner: '+escapeHtml([owner.firstName,owner.lastName].filter(Boolean).join(' ')||'—')+'</span><span>'+escapeHtml(owner.email||'')+'</span><span>'+emailState+'</span><span>Submitted '+date(item.submittedAt)+'</span></div><p class="business-address-line">Registered address: '+escapeHtml(item.businessAddress)+'</p>'+(item.reviewNote?'<p class="business-review-note"><strong>Previous review note:</strong> '+escapeHtml(item.reviewNote)+'</p>':'')+'</div><div class="business-verification-actions"><button type="button" class="secondary-button" data-business-document="'+escapeHtml(item.id)+'">Open CAC document</button><form class="business-review-form" data-business-review="'+escapeHtml(item.id)+'"><label>Decision<select name="status" required><option value="VERIFIED">Verify business</option><option value="NEEDS_CORRECTION">Request correction</option><option value="REJECTED">Reject evidence</option></select></label><label>Review note<textarea name="reviewNote" rows="2" maxlength="1000" placeholder="For verification, record the official CAC lookup result and matching registration details"></textarea></label><button class="primary-button" type="submit">Save decision</button></form></div></article>';
+      }).join('');
+    } catch(error) { list.innerHTML='<div class="empty-state error">'+escapeHtml(error.message)+'</div>'; }
+  }
+
+  async function openBusinessDocument(id) {
+    const popup=window.open('about:blank','_blank');
+    try {
+      const data=await api('/vendors/admin/business-verifications/'+encodeURIComponent(id)+'/document');
+      if(popup) popup.location.href=data.url;
+      else showMessage('Allow pop-ups to open the secure CAC document.',true);
+    } catch(error) { if(popup)popup.close();showMessage(error.message,true); }
+  }
+
+  async function saveBusinessReview(event) {
+    event.preventDefault();
+    const form=event.target.closest('[data-business-review]');
+    if(!form)return;
+    const id=form.dataset.businessReview;
+    const button=form.querySelector('button[type="submit"]');
+    const values=new FormData(form);
+    button.disabled=true;button.textContent='Saving decision…';
+    try {
+      await api('/vendors/admin/business-verifications/'+encodeURIComponent(id)+'/review',{
+        method:'PATCH',
+        body:JSON.stringify({status:String(values.get('status')||''),reviewNote:String(values.get('reviewNote')||'')}),
+      });
+      showMessage('Business verification decision saved and seller notified.');
+      await loadBusinessVerifications();
+    } catch(error) { showMessage(error.message,true);button.disabled=false;button.textContent='Save decision'; }
+  }
+
   async function loadVendors() {
     const list=$('vendor-list');
     const requestId=++vendorRequestSequence;
@@ -940,6 +994,12 @@
     vendorSearchTimer=setTimeout(()=>{vendorPage=1;loadVendors();},350);
   });
   $('refresh-vendors').addEventListener('click',loadVendors);
+  $('refresh-business-verifications').addEventListener('click',loadBusinessVerifications);
+  $('business-verification-status').addEventListener('change',()=>{businessVerificationPage=1;loadBusinessVerifications();});
+  $('business-verification-prev').addEventListener('click',()=>{if(businessVerificationPage>1){businessVerificationPage--;loadBusinessVerifications();}});
+  $('business-verification-next').addEventListener('click',()=>{if(businessVerificationPage<businessVerificationPages){businessVerificationPage++;loadBusinessVerifications();}});
+  $('business-verification-list').addEventListener('click',event=>{const button=event.target.closest('[data-business-document]');if(button)openBusinessDocument(button.dataset.businessDocument);});
+  $('business-verification-list').addEventListener('submit',saveBusinessReview);
   $('vendor-prev').addEventListener('click',()=>{if(vendorPage>1){vendorPage--;loadVendors();}});
   $('vendor-next').addEventListener('click',()=>{if(vendorPage<vendorPages){vendorPage++;loadVendors();}});
   $('support-status').addEventListener('change',()=>{supportPage=1;loadSupport();});
