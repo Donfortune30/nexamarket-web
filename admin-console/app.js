@@ -191,6 +191,32 @@
   }
 
   // Business verification is a manual CAC review; never infer approval from an uploaded file.
+  async function loadEmailVerificationRequests() {
+    const list=$('email-verification-request-list');
+    if(!list)return;
+    list.innerHTML='<div class="loading-state">Loading email verification requests…</div>';
+    try {
+      const data=await api('/auth/admin/email-verification-requests');
+      const items=data.items||[];
+      if(!items.length){list.innerHTML='<div class="empty-state">No pending email verification requests.</div>';return;}
+      list.innerHTML=items.map(item=>'<article class="record-card"><div class="record-main"><h3>'+escapeHtml([item.firstName,item.lastName].filter(Boolean).join(' ')||'Seller')+'</h3><p>'+escapeHtml(item.email)+'</p><small>Requested '+date(item.emailVerificationRequestedAt)+'</small></div><div class="business-verification-actions"><button type="button" class="primary-button" data-issue-email-code="'+escapeHtml(item.id)+'">Generate one-time code</button><div class="email-code-result" data-email-code-result="'+escapeHtml(item.id)+'" hidden></div></div></article>').join('');
+    } catch(error) { list.innerHTML='<div class="empty-state error">'+escapeHtml(error.message)+'</div>'; }
+  }
+
+  async function issueEmailVerificationCode(userId) {
+    const button=document.querySelector('[data-issue-email-code="'+CSS.escape(userId)+'"]');
+    const target=document.querySelector('[data-email-code-result="'+CSS.escape(userId)+'"]');
+    if(!button||!target)return;
+    button.disabled=true;button.textContent='Generating…';
+    try {
+      const data=await api('/auth/admin/email-verification-requests/'+encodeURIComponent(userId)+'/issue',{method:'POST'});
+      target.hidden=false;
+      target.innerHTML='<p><strong>Send to '+escapeHtml(data.email)+'</strong></p><p class="one-time-email-code">'+escapeHtml(data.code)+'</p><p>Expires in 10 minutes. This code will not be shown again.</p><button type="button" class="secondary-button" data-copy-email-code="'+escapeHtml(userId)+'">Copy code</button>';
+      button.textContent='Code generated';
+      button.disabled=true;
+    } catch(error) { showMessage(error.message,true);button.disabled=false;button.textContent='Generate one-time code'; }
+  }
+
   async function loadBusinessVerifications() {
     const list=$('business-verification-list');
     list.innerHTML='<div class="loading-state">Loading business verification records…</div>';
@@ -995,6 +1021,14 @@
   });
   $('refresh-vendors').addEventListener('click',loadVendors);
   $('refresh-business-verifications').addEventListener('click',loadBusinessVerifications);
+  $('email-verification-request-list')?.addEventListener('click',async event=>{
+    const issue=event.target.closest('[data-issue-email-code]');
+    if(issue){await issueEmailVerificationCode(issue.dataset.issueEmailCode);return;}
+    const copy=event.target.closest('[data-copy-email-code]');
+    if(copy){const code=copy.parentElement.querySelector('.one-time-email-code')?.textContent||'';try{await navigator.clipboard.writeText(code);showMessage('One-time code copied. Send it to the seller using the marketplace mailbox.');}catch{showMessage('Copy is unavailable on this device. Select and copy the code manually.',true);}}
+  });
+  $('refresh-email-verification-requests')?.addEventListener('click',loadEmailVerificationRequests);
+
   $('business-verification-status').addEventListener('change',()=>{businessVerificationPage=1;loadBusinessVerifications();});
   $('business-verification-prev').addEventListener('click',()=>{if(businessVerificationPage>1){businessVerificationPage--;loadBusinessVerifications();}});
   $('business-verification-next').addEventListener('click',()=>{if(businessVerificationPage<businessVerificationPages){businessVerificationPage++;loadBusinessVerifications();}});
