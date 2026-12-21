@@ -17,6 +17,7 @@ export default function EmailVerificationPanel({ email, verified }: Props) {
     try {
       const response = await fetch('/api/auth/email-verification/request', { method: 'POST' });
       const data = await response.json();
+      if (response.status === 401) { window.location.assign('/login?next=%2Faccount'); return; }
       if (!response.ok) throw new Error(data.message || 'Unable to request a verification code.');
       setRequested(true); setMessage(data.message || 'Your request is in the administrator queue.');
     } catch (err) {
