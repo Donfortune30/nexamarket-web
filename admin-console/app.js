@@ -4,6 +4,10 @@
   let token = sessionStorage.getItem('nexa_admin_token') || '';
   let currentUser = null;
   let vendors = [];
+  let vendorPage = 1;
+  let vendorPages = 1;
+  let vendorSearchTimer;
+  let vendorRequestSequence = 0;
   let customers = [];
   let customerPage = 1;
   let customerPages = 1;
@@ -182,16 +186,29 @@
     } catch(error) { if(error.message!=='Session expired.') showMessage(error.message,true); }
   }
   async function loadVendors() {
-    const list=$('vendor-list'); list.innerHTML='<div class="loading-state">Loading vendor applications…</div>';
+    const list=$('vendor-list');
+    const requestId=++vendorRequestSequence;
+    list.innerHTML='<div class="loading-state">Loading vendor applications…</div>';
     try {
-      const data=await api('/vendors/admin/applications?status='+encodeURIComponent($('vendor-status').value));
-      vendors=data.items || []; $('pending-count').textContent=$('vendor-status').value==='PENDING'?(data.total ?? vendors.length):$('pending-count').textContent;
+      const params=new URLSearchParams({status:$('vendor-status').value,page:String(vendorPage),limit:'25'});
+      const query=$('vendor-search').value.trim();
+      if(query)params.set('q',query);
+      const data=await api('/vendors/admin/applications?'+params.toString());
+      if(requestId!==vendorRequestSequence)return;
+      vendors=data.items||[];
+      vendorPages=data.pages||1;
+      vendorPage=data.page||vendorPage;
+      $('vendor-page-info').textContent='Page '+vendorPage+' of '+vendorPages+' · '+(data.total||0)+' applications';
+      $('vendor-prev').disabled=vendorPage<=1;
+      $('vendor-next').disabled=vendorPage>=vendorPages;
+      if($('vendor-status').value==='PENDING')$('pending-count').textContent=data.total??vendors.length;
       renderVendors();
-    } catch(error) {list.innerHTML='<div class="empty-state"><strong>Unable to load vendors</strong>'+escapeHtml(error.message)+'</div>';}
+    } catch(error) {
+      if(requestId===vendorRequestSequence)list.innerHTML='<div class="empty-state"><strong>Unable to load vendors</strong>'+escapeHtml(error.message)+'</div>';
+    }
   }
   function renderVendors() {
-    const term=$('vendor-search').value.trim().toLowerCase();
-    const filtered=vendors.filter(v=>[v.name,v.contactEmail,v.owner?.email,v.owner?.firstName,v.owner?.lastName].some(x=>String(x||'').toLowerCase().includes(term)));
+    const filtered=vendors;
     if(!filtered.length){$('vendor-list').innerHTML='<div class="empty-state"><strong>No vendor applications found</strong>There are no records matching this status and search.</div>';return;}
     $('vendor-list').innerHTML=filtered.map(v=>{
       const owner=[v.owner?.firstName,v.owner?.lastName].filter(Boolean).join(' ');
@@ -917,9 +934,14 @@
   $('customer-next').addEventListener('click',()=>{if(customerPage<customerPages){customerPage++;loadCustomers();}});
   $('customer-list').addEventListener('click',event=>{const button=event.target.closest('[data-customer-action]');if(button)customerAction(button.dataset.id,button.dataset.customerAction);});
   $('customer-list').addEventListener('submit',saveCustomerProfile);
-  $('vendor-status').addEventListener('change',loadVendors);
-  $('vendor-search').addEventListener('input',renderVendors);
+  $('vendor-status').addEventListener('change',()=>{vendorPage=1;loadVendors();});
+  $('vendor-search').addEventListener('input',()=>{
+    clearTimeout(vendorSearchTimer);
+    vendorSearchTimer=setTimeout(()=>{vendorPage=1;loadVendors();},350);
+  });
   $('refresh-vendors').addEventListener('click',loadVendors);
+  $('vendor-prev').addEventListener('click',()=>{if(vendorPage>1){vendorPage--;loadVendors();}});
+  $('vendor-next').addEventListener('click',()=>{if(vendorPage<vendorPages){vendorPage++;loadVendors();}});
   $('support-status').addEventListener('change',()=>{supportPage=1;loadSupport();});
   $('support-search').addEventListener('input',()=>{supportPage=1;loadSupport();});
   $('refresh-support').addEventListener('click',loadSupport);
