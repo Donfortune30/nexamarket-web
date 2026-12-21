@@ -190,6 +190,7 @@
     } catch(error) { if(error.message!=='Session expired.') showMessage(error.message,true); }
   }
 
+  // Business verification is a manual CAC review; never infer approval from an uploaded file.
   async function loadBusinessVerifications() {
     const list=$('business-verification-list');
     list.innerHTML='<div class="loading-state">Loading business verification records…</div>';
