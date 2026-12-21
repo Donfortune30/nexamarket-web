@@ -2,15 +2,13 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
 
 export default function VerifyEmailPage() {
-  const params = useSearchParams();
   const [state, setState] = useState<'loading'|'success'|'error'>('loading');
   const [message, setMessage] = useState('Confirming your email address…');
 
   useEffect(() => {
-    const token = params.get('token');
+    const token = new URLSearchParams(window.location.search).get('token');
     if (!token) { setState('error'); setMessage('This verification link is incomplete. Request a new link from your account.'); return; }
     let active = true;
     fetch('/api/auth/email-verification/confirm', {
@@ -24,7 +22,7 @@ export default function VerifyEmailPage() {
       if (active) { setState('error'); setMessage(error instanceof Error ? error.message : 'Verification could not be completed.'); }
     });
     return () => { active = false; };
-  }, [params]);
+  }, []);
 
   return <main className="auth-page">
     <Link className="brand auth-brand" href="/">NEXA<span>MARKET</span></Link>
