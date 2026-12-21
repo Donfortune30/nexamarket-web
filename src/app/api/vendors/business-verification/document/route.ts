@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { getApiBaseUrl } from '../../../../../../lib/api-url';
+import { getApiBaseUrl } from '../../../../../lib/api-url';
 
 export const runtime = 'nodejs';
 
