@@ -24,7 +24,7 @@ export default function VendorApplicationForm({ email, initialValues, resubmissi
       businessAddress: String(form.get('businessAddress') || ''),
       contactPhone: String(form.get('contactPhone') || ''),
       contactEmail: String(form.get('contactEmail') || ''),
-      acceptTerms: form.get('acceptTerms') === 'on',
+      ...(resubmission ? {} : { acceptTerms: form.get('acceptTerms') === 'on' }),
     };
 
     try {
