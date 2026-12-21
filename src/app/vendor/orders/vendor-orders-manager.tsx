@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 type Item = { id:string; quantity:number; product:{name:string;images:string[]} };
-type Fulfilment = { id:string; status:string; subtotal:string|number; createdAt:string; order:{id:string;orderNumber:string;status:string;createdAt:string;shippingAddress:Record<string,string>|null;payment:{status:string;provider:string}|null;customer:{firstName:string;lastName:string}|null}; items:Item[] };
+type Fulfilment = { id:string; status:string; subtotal:string|number; createdAt:string; order:{id:string;orderNumber:string;status:string;createdAt:string;shippingAddress:Record<string,string>|null;payment:{status:string;provider:string}|null;customer:{firstName:string;lastName:string}|null}; items:Item[]; statusHistory?:Array<{id:string;fromStatus:string|null;toStatus:string;actorRole:string;createdAt:string}> };
 const money=(v:number)=>new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:2}).format(v);
 export default function VendorOrdersManager(){
  const [items,setItems]=useState<Fulfilment[]>([]);const [loading,setLoading]=useState(true);const [busy,setBusy]=useState('');const [error,setError]=useState('');const [message,setMessage]=useState('');
