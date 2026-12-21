@@ -70,6 +70,7 @@ export default function BusinessVerificationForm({ emailVerified, verification }
       <label htmlFor="businessDocument">CAC certificate / business registration document</label>
       <input id="businessDocument" name="document" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required disabled={!emailVerified || busy} />
       <small>PDF, JPG or PNG · Maximum 5 MB · Stored privately, not publicly accessible.</small>
+      <p className="business-document-privacy">By submitting, you consent to authorised NexaMarket reviewers checking this document for seller eligibility. Do not upload BVN, NIN, passwords or personal identity documents.</p>
       {error && <p className="vendor-message vendor-error" role="alert">{error}</p>}
       {message && <p className="vendor-message vendor-success" role="status">{message}</p>}
       <button type="submit" disabled={!emailVerified || busy}>{busy ? 'Submitting securely…' : status === 'NOT_SUBMITTED' ? 'Submit business verification' : 'Resubmit corrected documents'}</button>
