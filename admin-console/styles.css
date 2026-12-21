@@ -121,3 +121,90 @@ body[data-theme="dark"] .refund-actions input,body[data-theme="dark"] .refund-ac
 .business-review-form button{justify-self:start}
 .business-review-note{padding:10px 12px;border-left:3px solid #d08a27;background:rgba(208,138,39,.08);color:var(--text);font-size:12px;line-height:1.5}
 @media(max-width:760px){.business-verification-record{grid-template-columns:1fr}.business-verification-actions{width:100%}.business-verification-actions>.secondary-button{width:100%}.business-review-form button{width:100%}}
+
+
+/* Accessible, independently scrollable admin navigation and refined workspace theme */
+:root{
+  --bg:#f5f7fa;
+  --surface:#ffffff;
+  --ink:#1c2a3a;
+  --muted:#718096;
+  --line:#e6ebf1;
+  --blue:#2864a8;
+  --blue2:#1f528f;
+}
+body{background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+.sidebar{
+  height:100vh;height:100dvh;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#49627f transparent;
+  padding-bottom:max(18px,env(safe-area-inset-bottom));
+}
+.sidebar::-webkit-scrollbar{width:7px}
+.sidebar::-webkit-scrollbar-track{background:transparent}
+.sidebar::-webkit-scrollbar-thumb{background:#49627f;border:2px solid var(--navy);border-radius:20px}
+.sidebar-brand{flex:0 0 auto;padding-bottom:25px}
+.workspace-label{flex:0 0 auto}
+.side-nav{display:flex;flex-direction:column;gap:5px;flex:0 0 auto}
+.nav-link{min-height:44px;line-height:1.35;transition:background .16s ease,color .16s ease,transform .16s ease}
+.nav-link:hover{transform:translateX(2px)}
+.sidebar-spacer{flex:0 0 18px;min-height:18px}
+.sidebar-security{flex:0 0 auto;margin-top:4px}
+.logout-button{flex:0 0 auto;min-height:44px}
+.main-panel{background:var(--bg)}
+.topbar{position:relative}
+.metric-card,.content-card,.record-card,.toolbar{
+  border-radius:16px;
+  box-shadow:0 3px 14px rgba(25,48,76,.035);
+}
+.metric-card{transition:transform .16s ease,box-shadow .16s ease}
+.metric-card:hover{transform:translateY(-2px);box-shadow:0 9px 24px rgba(25,48,76,.075)}
+.metric-card.highlight{border-top-width:4px}
+.content-card{padding:22px}
+.welcome-row p,.page-intro p{font-size:13px;line-height:1.65}
+.welcome-row h2,.page-intro h2,.section-heading h2{letter-spacing:-.35px}
+.module-row{border-radius:10px;padding:15px 10px;transition:background .16s ease}
+.module-row:hover{background:#f5f8fc}
+.module-icon{border-radius:13px}
+.primary-button,.secondary-button,.action-button,.logout-button{
+  min-height:40px;transition:background .16s ease,border-color .16s ease,transform .16s ease;
+}
+.primary-button:hover,.action-button:hover{transform:translateY(-1px)}
+.login-card{box-shadow:0 28px 80px rgba(2,11,24,.28)}
+.login-card input,.toolbar input,.toolbar select,.record-card textarea,
+.settings-card input,.settings-card select,.store-settings-form input,.store-settings-form textarea{
+  min-height:44px;border-radius:11px;
+}
+input,select,textarea,button{accent-color:var(--blue)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:3px solid rgba(72,133,204,.42);outline-offset:2px;
+}
+.status-pill{padding:6px 10px}
+.global-message{border-radius:12px;line-height:1.5}
+@media(max-width:700px){
+  .sidebar{
+    width:min( min(86vw,320px),100%);
+    padding:20px 15px max(18px,env(safe-area-inset-bottom));
+  }
+  .sidebar-brand{padding-bottom:20px}
+  .side-nav{gap:4px}
+  .nav-link{min-height:46px;padding:12px 11px}
+  .sidebar-security{margin-top:8px}
+  .content-card{padding:16px}
+  .metric-card,.record-card{border-radius:13px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+body[data-theme="dark"]{
+  --bg:#09182a;--surface:#10243b;--ink:#e6edf7;--muted:#9aabc0;--line:#263b55;
+}
+body[data-theme="dark"] .main-panel{background:var(--bg)}
+body[data-theme="dark"] .metric-card,body[data-theme="dark"] .content-card,
+body[data-theme="dark"] .record-card,body[data-theme="dark"] .toolbar{
+  box-shadow:0 4px 18px rgba(0,0,0,.12);
+}
+body[data-theme="dark"] .module-row:hover{background:#18314e}
+body[data-theme="dark"] .sidebar::-webkit-scrollbar-thumb{background:#49627f}
