@@ -191,7 +191,34 @@
   }
 
   // Business verification is a manual CAC review; never infer approval from an uploaded file.
+  async function loadEmailVerificationRequests() {
+    const list=$('email-verification-request-list');
+    if(!list)return;
+    list.innerHTML='<div class="loading-state">Loading email verification requests…</div>';
+    try {
+      const data=await api('/auth/admin/email-verification-requests');
+      const items=data.items||[];
+      if(!items.length){list.innerHTML='<div class="empty-state">No pending email verification requests.</div>';return;}
+      list.innerHTML=items.map(item=>'<article class="record-card"><div class="record-main"><h3>'+escapeHtml([item.firstName,item.lastName].filter(Boolean).join(' ')||'Seller')+'</h3><p>'+escapeHtml(item.email)+'</p><small>Requested '+date(item.emailVerificationRequestedAt)+'</small></div><div class="business-verification-actions"><button type="button" class="primary-button" data-issue-email-code="'+escapeHtml(item.id)+'">Generate one-time code</button><div class="email-code-result" data-email-code-result="'+escapeHtml(item.id)+'" hidden></div></div></article>').join('');
+    } catch(error) { list.innerHTML='<div class="empty-state error">'+escapeHtml(error.message)+'</div>'; }
+  }
+
+  async function issueEmailVerificationCode(userId) {
+    const button=document.querySelector('[data-issue-email-code="'+CSS.escape(userId)+'"]');
+    const target=document.querySelector('[data-email-code-result="'+CSS.escape(userId)+'"]');
+    if(!button||!target)return;
+    button.disabled=true;button.textContent='Generating…';
+    try {
+      const data=await api('/auth/admin/email-verification-requests/'+encodeURIComponent(userId)+'/issue',{method:'POST'});
+      target.hidden=false;
+      target.innerHTML='<p><strong>Send to '+escapeHtml(data.email)+'</strong></p><p class="one-time-email-code">'+escapeHtml(data.code)+'</p><p>Expires in 10 minutes. This code will not be shown again.</p><button type="button" class="secondary-button" data-copy-email-code="'+escapeHtml(userId)+'">Copy code</button>';
+      button.textContent='Code generated';
+      button.disabled=true;
+    } catch(error) { showMessage(error.message,true);button.disabled=false;button.textContent='Generate one-time code'; }
+  }
+
   async function loadBusinessVerifications() {
+    loadEmailVerificationRequests();
     const list=$('business-verification-list');
     list.innerHTML='<div class="loading-state">Loading business verification records…</div>';
     try {
@@ -207,18 +234,9 @@
       list.innerHTML=businessVerifications.map(item=>{
         const owner=item.vendor?.owner||{};
         const emailState=owner.emailVerifiedAt?'Email verified':'Email not verified';
-        return '<article class="record-card business-verification-record"><div class="record-main"><div class="record-heading"><div><h3>'+escapeHtml(item.legalBusinessName)+'</h3><p>'+escapeHtml(item.vendor?.name||'Seller store')+' · '+escapeHtml(item.cacRegistrationNumber)+'</p></div><span class="status-pill '+statusClass(item.status)+'">'+escapeHtml(item.status.replaceAll('_',' '))+'</span></div><div class="record-meta"><span>Owner: '+escapeHtml([owner.firstName,owner.lastName].filter(Boolean).join(' ')||'—')+'</span><span>'+escapeHtml(owner.email||'')+'</span><span>'+emailState+'</span><span>Submitted '+date(item.submittedAt)+'</span></div><p class="business-address-line">Registered address: '+escapeHtml(item.businessAddress)+'</p>'+(item.reviewNote?'<p class="business-review-note"><strong>Previous review note:</strong> '+escapeHtml(item.reviewNote)+'</p>':'')+'</div><div class="business-verification-actions"><button type="button" class="secondary-button" data-business-document="'+escapeHtml(item.id)+'">Open CAC document</button><form class="business-review-form" data-business-review="'+escapeHtml(item.id)+'"><label>Decision<select name="status" required><option value="VERIFIED">Verify business</option><option value="NEEDS_CORRECTION">Request correction</option><option value="REJECTED">Reject evidence</option></select></label><label>Review note<textarea name="reviewNote" rows="2" maxlength="1000" placeholder="For verification, record the official CAC lookup result and matching registration details"></textarea></label><button class="primary-button" type="submit">Save decision</button></form></div></article>';
+        return '<article class="record-card business-verification-record"><div class="record-main"><div class="record-heading"><div><h3>'+escapeHtml(item.legalBusinessName)+'</h3><p>'+escapeHtml(item.vendor?.name||'Seller store')+' · '+escapeHtml(item.cacRegistrationNumber)+'</p></div><span class="status-pill '+statusClass(item.status)+'">'+escapeHtml(item.status.replaceAll('_',' '))+'</span></div><div class="record-meta"><span>Owner: '+escapeHtml([owner.firstName,owner.lastName].filter(Boolean).join(' ')||'—')+'</span><span>'+escapeHtml(owner.email||'')+'</span><span>'+emailState+'</span><span>Submitted '+date(item.submittedAt)+'</span></div><p class="business-address-line">Registered address: '+escapeHtml(item.businessAddress)+'</p>'+(item.reviewNote?'<p class="business-review-note"><strong>Previous review note:</strong> '+escapeHtml(item.reviewNote)+'</p>':'')+'</div><div class="business-verification-actions"><form class="business-review-form" data-business-review="'+escapeHtml(item.id)+'"><label>Decision<select name="status" required><option value="VERIFIED">Verify business</option><option value="NEEDS_CORRECTION">Request correction</option><option value="REJECTED">Reject evidence</option></select></label><label>Review note<textarea name="reviewNote" rows="2" maxlength="1000" placeholder="For verification, record the official CAC lookup result and matching registration details"></textarea></label><button class="primary-button" type="submit">Save decision</button></form></div></article>';
       }).join('');
     } catch(error) { list.innerHTML='<div class="empty-state error">'+escapeHtml(error.message)+'</div>'; }
-  }
-
-  async function openBusinessDocument(id) {
-    const popup=window.open('about:blank','_blank');
-    try {
-      const data=await api('/vendors/admin/business-verifications/'+encodeURIComponent(id)+'/document');
-      if(popup) popup.location.href=data.url;
-      else showMessage('Allow pop-ups to open the secure CAC document.',true);
-    } catch(error) { if(popup)popup.close();showMessage(error.message,true); }
   }
 
   async function saveBusinessReview(event) {
@@ -995,10 +1013,17 @@
   });
   $('refresh-vendors').addEventListener('click',loadVendors);
   $('refresh-business-verifications').addEventListener('click',loadBusinessVerifications);
+  $('email-verification-request-list')?.addEventListener('click',async event=>{
+    const issue=event.target.closest('[data-issue-email-code]');
+    if(issue){await issueEmailVerificationCode(issue.dataset.issueEmailCode);return;}
+    const copy=event.target.closest('[data-copy-email-code]');
+    if(copy){const code=copy.parentElement.querySelector('.one-time-email-code')?.textContent||'';try{await navigator.clipboard.writeText(code);showMessage('One-time code copied. Send it to the seller using the marketplace mailbox.');}catch{showMessage('Copy is unavailable on this device. Select and copy the code manually.',true);}}
+  });
+  $('refresh-email-verification-requests')?.addEventListener('click',loadEmailVerificationRequests);
+
   $('business-verification-status').addEventListener('change',()=>{businessVerificationPage=1;loadBusinessVerifications();});
   $('business-verification-prev').addEventListener('click',()=>{if(businessVerificationPage>1){businessVerificationPage--;loadBusinessVerifications();}});
   $('business-verification-next').addEventListener('click',()=>{if(businessVerificationPage<businessVerificationPages){businessVerificationPage++;loadBusinessVerifications();}});
-  $('business-verification-list').addEventListener('click',event=>{const button=event.target.closest('[data-business-document]');if(button)openBusinessDocument(button.dataset.businessDocument);});
   $('business-verification-list').addEventListener('submit',saveBusinessReview);
   $('vendor-prev').addEventListener('click',()=>{if(vendorPage>1){vendorPage--;loadVendors();}});
   $('vendor-next').addEventListener('click',()=>{if(vendorPage<vendorPages){vendorPage++;loadVendors();}});
