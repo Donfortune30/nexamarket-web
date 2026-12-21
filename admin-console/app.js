@@ -342,14 +342,40 @@
         return '<div class="order-vendor"><strong>'+escapeHtml(group.vendor?.name||'Vendor')+'</strong><span class="status-pill '+statusClass(group.status)+'">'+escapeHtml(group.status)+'</span><p>'+(group.items||[]).map(item=>escapeHtml(item.product?.name)+' × '+escapeHtml(item.quantity)).join(' · ')+'</p><strong>'+money(group.subtotal)+'</strong>'+(history?'<details class="history"><summary>Fulfilment history ('+(group.statusHistory||[]).length+')</summary><ol>'+history+'</ol></details>':'<p class="history">No seller status changes recorded yet.</p>')+'</div>';
       }).join('');
       const payment=order.payment?escapeHtml(order.payment.status)+(order.payment.provider?' · '+escapeHtml(order.payment.provider):''):'Not initiated';
+      const cases=order.operationalCases||[];
+      const caseCards=cases.map(item=>{
+        const history=(item.history||[]).map(event=>'<li><strong>'+escapeHtml(event.fromStatus||'OPENED')+' → '+escapeHtml(event.toStatus)+'</strong><time>'+escapeHtml(date(event.createdAt))+'</time><p>'+escapeHtml(event.note||'Case updated')+'</p></li>').join('');
+        return '<article class="order-vendor"><div class="record-head"><strong>'+escapeHtml(item.caseType.replaceAll('_',' '))+'</strong><span class="status-pill '+statusClass(item.status)+'">'+escapeHtml(item.status)+'</span></div><p><strong>Priority:</strong> '+escapeHtml(item.priority)+' · '+escapeHtml(item.summary)+'</p>'+(item.resolution?'<p><strong>Resolution:</strong> '+escapeHtml(item.resolution)+'</p>':'')+'<form data-order-case-update data-case-id="'+escapeHtml(item.id)+'" class="case-update-form"><label>Status<select name="status"><option value="OPEN" '+(item.status==='OPEN'?'selected':'')+'>Open</option><option value="IN_REVIEW" '+(item.status==='IN_REVIEW'?'selected':'')+'>In review</option><option value="RESOLVED" '+(item.status==='RESOLVED'?'selected':'')+'>Resolved</option><option value="CLOSED" '+(item.status==='CLOSED'?'selected':'')+'>Closed</option></select></label><label>Priority<select name="priority"><option value="LOW" '+(item.priority==='LOW'?'selected':'')+'>Low</option><option value="NORMAL" '+(item.priority==='NORMAL'?'selected':'')+'>Normal</option><option value="HIGH" '+(item.priority==='HIGH'?'selected':'')+'>High</option><option value="URGENT" '+(item.priority==='URGENT'?'selected':'')+'>Urgent</option></select></label><label>Internal update note<textarea name="note" rows="2" minlength="3" maxlength="2000" required placeholder="Record the action taken or latest finding"></textarea></label><label>Resolution summary (required to resolve/close)<textarea name="resolution" rows="2" minlength="8" maxlength="2000" placeholder="Document the final outcome"></textarea></label><button class="action-button" type="submit">Save case update</button></form><details class="history"><summary>Case audit history ('+(item.history||[]).length+')</summary><ol>'+history+'</ol></details></article>';
+      }).join('');
+      const casesPanel='<details class="history"><summary>Operational cases ('+cases.length+')</summary><form data-order-case-create data-order-id="'+escapeHtml(order.id)+'" class="case-update-form"><label>Case type<select name="caseType"><option value="DELIVERY_EXCEPTION">Delivery exception</option><option value="CUSTOMER_DISPUTE">Customer dispute</option><option value="SELLER_ISSUE">Seller issue</option><option value="CANCELLATION_REVIEW">Cancellation review</option><option value="OTHER">Other</option></select></label><label>Priority<select name="priority"><option value="NORMAL">Normal</option><option value="LOW">Low</option><option value="HIGH">High</option><option value="URGENT">Urgent</option></select></label><label>Case summary<textarea name="summary" rows="2" minlength="8" maxlength="1000" required placeholder="Describe the operational issue and the action needed"></textarea></label><button class="action-button" type="submit">Open operational case</button></form>'+caseCards+'</details>';
       const refundPanel=order.payment?.status==='SUCCESS'&&order.status!=='REFUNDED'?'<details class="history"><summary>Open refund review</summary><label class="refund-reason-label">Full refund reason<textarea rows="2" maxlength="500" data-refund-reason="'+escapeHtml(order.payment.id)+'" placeholder="Describe why this order requires a full refund"></textarea></label><button class="action-button" type="button" data-refund-request="'+escapeHtml(order.payment.id)+'">Open refund review</button></details>':'';
-      return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(order.orderNumber)+'</h3><p>'+escapeHtml(customer)+' · '+escapeHtml(date(order.createdAt))+'</p></div><div><span class="status-pill '+statusClass(order.status)+'">'+escapeHtml(order.status)+'</span><p class="eyebrow">PAYMENT: '+payment+'</p></div></div>'+groups+'<div class="order-total"><span>Customer order total</span><strong>'+money(order.total??order.subtotal)+'</strong></div><details class="history"><summary>Delivery and order details</summary><div class="detail-grid"><div><span>Delivery contact</span><strong>'+escapeHtml(address.fullName||'—')+'</strong></div><div><span>Delivery phone</span><strong>'+escapeHtml(address.phone||'—')+'</strong></div><div><span>Delivery address</span><strong>'+escapeHtml(addressText||'Not provided')+'</strong></div><div><span>Order reference</span><strong>'+escapeHtml(order.orderNumber)+'</strong></div><div><span>Delivery fee</span><strong>'+money(order.deliveryFee)+'</strong></div><div><span>Currency</span><strong>'+escapeHtml(order.currency||'NGN')+'</strong></div></div></details>'+refundPanel+'</article>';
+      return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(order.orderNumber)+'</h3><p>'+escapeHtml(customer)+' · '+escapeHtml(date(order.createdAt))+'</p></div><div><span class="status-pill '+statusClass(order.status)+'">'+escapeHtml(order.status)+'</span><p class="eyebrow">PAYMENT: '+payment+'</p></div></div>'+groups+'<div class="order-total"><span>Customer order total</span><strong>'+money(order.total??order.subtotal)+'</strong></div><details class="history"><summary>Delivery and order details</summary><div class="detail-grid"><div><span>Delivery contact</span><strong>'+escapeHtml(address.fullName||'—')+'</strong></div><div><span>Delivery phone</span><strong>'+escapeHtml(address.phone||'—')+'</strong></div><div><span>Delivery address</span><strong>'+escapeHtml(addressText||'Not provided')+'</strong></div><div><span>Order reference</span><strong>'+escapeHtml(order.orderNumber)+'</strong></div><div><span>Delivery fee</span><strong>'+money(order.deliveryFee)+'</strong></div><div><span>Currency</span><strong>'+escapeHtml(order.currency||'NGN')+'</strong></div></div></details>'+casesPanel+refundPanel+'</article>';
     }).join('');
   }
   function listEmptyOrders() {
     $('order-list').innerHTML='<div class="empty-state"><strong>No marketplace orders found</strong>Try another search or status filter.</div>';
   }
 
+
+  async function createOrderOperationalCase(form) {
+    const data=new FormData(form);
+    const orderId=form.dataset.orderId;
+    const payload={caseType:data.get('caseType'),priority:data.get('priority'),summary:data.get('summary')};
+    try {
+      await api('/orders/admin/'+encodeURIComponent(orderId)+'/cases',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      showMessage('Operational case opened.');
+      await loadOrders();
+    } catch(error) {showMessage(error.message,true);}
+  }
+  async function updateOrderOperationalCase(form) {
+    const data=new FormData(form);
+    const payload={status:data.get('status'),priority:data.get('priority'),note:data.get('note'),resolution:data.get('resolution')};
+    try {
+      await api('/orders/admin/cases/'+encodeURIComponent(form.dataset.caseId),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      showMessage('Operational case updated.');
+      await loadOrders();
+    } catch(error) {showMessage(error.message,true);}
+  }
 
   async function loadCustomers() {
     const list=$('customer-list'); list.innerHTML='<div class="loading-state">Loading customer accounts…</div>';
@@ -1060,6 +1086,12 @@
   $('refresh-orders').addEventListener('click',loadOrders);
   $('order-prev').addEventListener('click',()=>{if(orderPage>1){orderPage--;loadOrders();}});
   $('order-next').addEventListener('click',()=>{if(orderPage<orderPages){orderPage++;loadOrders();}});
+  $('order-list').addEventListener('submit',event=>{
+    const createForm=event.target.closest('[data-order-case-create]');
+    const updateForm=event.target.closest('[data-order-case-update]');
+    if(createForm){event.preventDefault();createOrderOperationalCase(createForm);}
+    else if(updateForm){event.preventDefault();updateOrderOperationalCase(updateForm);}
+  });
   $('vendor-list').addEventListener('click',event=>{const button=event.target.closest('[data-action]');if(button)vendorAction(button.dataset.id,button.dataset.action);});
   $('vendor-list').addEventListener('submit',saveVendorProfile);
   $('menu-button').addEventListener('click',()=>$('sidebar').classList.toggle('open'));
