@@ -71,10 +71,13 @@ export default function ProductReviewSection({ productId }: { productId: string 
     </div>
     <form className="product-review-form" onSubmit={submitReview}><p className="auth-form-audience">Customer review form</p><p className="form-legend">Your rating is required. The review title and comments are Optional.</p>
       <h3>Share your experience</h3>
-      <label className="field-required" htmlFor="review-rating">Your rating</label>
-      <select id="review-rating" required value={rating} onChange={event => setRating(Number(event.target.value))}>
-        <option value={5}>★★★★★ — Excellent</option><option value={4}>★★★★☆ — Good</option><option value={3}>★★★☆☆ — Average</option><option value={2}>★★☆☆☆ — Poor</option><option value={1}>★☆☆☆☆ — Very poor</option>
-      </select>
+      <fieldset className="product-rating-picker">
+        <legend className="field-required">Your rating</legend>
+        <div role="group" aria-label="Choose a rating from one to five stars" className="product-rating-stars">
+          {[1,2,3,4,5].map(value => <button key={value} type="button" className={value <= rating ? 'is-selected' : ''} aria-label={`${value} star${value===1?'':'s'}`} aria-pressed={rating===value} onClick={() => setRating(value)}>★</button>)}
+        </div>
+        <small>{['','Very poor','Poor','Average','Good','Excellent'][rating]}</small>
+      </fieldset>
       <label className="field-optional" htmlFor="review-title">Review title</label>
       <input id="review-title" value={title} onChange={event => setTitle(event.target.value)} maxLength={120} placeholder="Summarise your experience" />
       <label className="field-optional" htmlFor="review-comment">Your review</label>
