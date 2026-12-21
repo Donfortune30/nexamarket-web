@@ -54,6 +54,7 @@
         <button class="nav-link" data-page="products"><span class="nav-icon">▧</span> Products</button>
         <button class="nav-link" data-page="reviews"><span class="nav-icon">★</span> Reviews</button>
         <button class="nav-link" data-page="vendors"><span class="nav-icon">♙</span> Vendors <span id="pending-count" class="nav-count">0</span></button>
+        <button class="nav-link" data-page="business-verifications"><span class="nav-icon">▣</span> Business verification</button>
         <button class="nav-link" data-page="orders"><span class="nav-icon">▤</span> Orders</button>
         <button class="nav-link" data-page="payments"><span class="nav-icon">₦</span> Manual payments</button>
         <button class="nav-link" data-page="ledger"><span class="nav-icon">▥</span> Financial ledger</button>
@@ -112,6 +113,13 @@
         </div>
         <div id="vendor-list" class="record-list"><div class="loading-state">Loading vendor applications…</div></div>
         <div class="page-intro" style="margin-top:16px"><span id="vendor-page-info" class="muted">Page 1</span><div class="action-buttons"><button id="vendor-prev" class="secondary-button" disabled>Previous</button><button id="vendor-next" class="secondary-button" disabled>Next</button></div></div>
+      </section>
+
+      <section id="page-business-verifications" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">CAC BUSINESS REVIEW</div><h2>Business verification</h2><p>Review uploaded CAC evidence, cross-check registration details against official records and record a decision.</p></div><button id="refresh-business-verifications" class="secondary-button">↻ Refresh</button></div>
+        <div class="toolbar"><label>Status<select id="business-verification-status"><option value="PENDING">Pending review</option><option value="NEEDS_CORRECTION">Needs correction</option><option value="VERIFIED">Verified</option><option value="REJECTED">Rejected</option><option value="ALL">All records</option></select></label></div>
+        <div id="business-verification-list" class="record-list"><div class="loading-state">Loading business verification records…</div></div>
+        <div class="page-intro" style="margin-top:16px"><span id="business-verification-page-info" class="muted">Page 1</span><div class="action-buttons"><button id="business-verification-prev" class="secondary-button" disabled>Previous</button><button id="business-verification-next" class="secondary-button" disabled>Next</button></div></div>
       </section>
 
       <section id="page-customers" class="page-section" hidden>
