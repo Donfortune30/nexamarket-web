@@ -894,3 +894,17 @@ button{touch-action:manipulation}
 .flash-sale-original{display:block;margin-top:4px;color:#718096;font-size:11px;text-decoration:line-through}
 .flash-sale-card .product-availability{color:#a33a32;font-weight:750}
 @media(max-width:640px){.flash-sale-section{gap:16px}.flash-sale-badge{top:7px;left:7px;font-size:9px}.flash-sale-description{font-size:12px}}
+
+.email-verification-panel{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:20px;margin:22px 0;border:1px solid #dce5ef;border-radius:14px;background:#f8fafc;flex-wrap:wrap}
+.email-verification-panel h2{font-size:17px;color:#101c3a;margin:12px 0 5px}
+.email-verification-panel p{margin:0 0 5px;color:#344054;font-size:14px;overflow-wrap:anywhere}
+.email-verification-panel small{display:block;max-width:480px;color:#667085;line-height:1.5}
+.email-verification-panel button{border:0;border-radius:9px;background:#18a985;color:#062c27;padding:12px 16px;font-weight:800;cursor:pointer;min-height:44px}
+.email-verification-panel button:disabled{opacity:.6;cursor:not-allowed}
+.verification-indicator{display:inline-flex;padding:5px 10px;border-radius:99px;background:#fff3e8;color:#9a4b08;font-size:11px;font-weight:800}
+.verification-indicator.is-verified{background:#e7f7ef;color:#087443}
+.email-verification-message{color:#087443!important;margin-top:10px!important;width:100%}
+.email-verification-error{color:#b42318!important;margin-top:10px!important;width:100%}
+.verification-result{text-align:center}
+.verification-result .button{margin-top:20px}
+@media(max-width:600px){.email-verification-panel{align-items:stretch;flex-direction:column}.email-verification-panel button{width:100%}}
