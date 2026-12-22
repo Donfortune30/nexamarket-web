@@ -5,7 +5,7 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 import './support.css';
 
 type Message = { id: string; body: string; senderRole: string; createdAt: string };
-type Ticket = { id: string; subject: string; status: string; createdAt: string; updatedAt: string; messages: Message[] };
+type Ticket = { id: string; subject: string; status: string; createdAt: string; updatedAt: string; vendorOrderId?: string|null; vendor?: { name:string }|null; vendorOrder?: { order:{orderNumber:string} }|null; messages: Message[] };
 
 export default function SupportPage() {
   const [tickets,setTickets] = useState<Ticket[]>([]);
@@ -72,11 +72,11 @@ export default function SupportPage() {
       <section className="support-history"><div className="support-section-heading"><div><h2>Your support requests</h2><p>View responses and continue an open conversation.</p></div><button className="support-refresh" onClick={()=>void loadTickets()} type="button">Refresh</button></div>
         {loading?<p className="support-muted">Loading your requests…</p>:tickets.length===0?<div className="support-empty"><strong>No support requests yet</strong><p>When you contact our team, your conversations will appear here.</p></div>:<div className="support-ticket-list">{tickets.map(ticket=><article className="support-ticket" key={ticket.id}>
           <button className="support-ticket-toggle" type="button" onClick={()=>setActive(active===ticket.id?null:ticket.id)} aria-expanded={active===ticket.id}>
-            <span><strong>{ticket.subject}</strong><small>Updated {new Date(ticket.updatedAt).toLocaleString('en-NG',{dateStyle:'medium',timeStyle:'short'})}</small></span>
+            <span><strong>{ticket.subject}</strong><small>{ticket.vendor ? 'Seller conversation · '+ticket.vendor.name+' · Order '+(ticket.vendorOrder?.order.orderNumber||'')+' · ' : 'Updated '}{new Date(ticket.updatedAt).toLocaleString('en-NG',{dateStyle:'medium',timeStyle:'short'})}</small></span>
             <span className="support-ticket-meta"><em className={`support-status status-${ticket.status.toLowerCase()}`}>{ticket.status.replace('_',' ')}</em><b>{active===ticket.id?'−':'+'}</b></span>
           </button>
           {active===ticket.id&&<div className="support-thread">
-            {ticket.messages.map(item=><div className={`support-message ${item.senderRole==='ADMIN'?'from-support':'from-customer'}`} key={item.id}><div className="support-message-top"><strong>{item.senderRole==='ADMIN'?'NexaMarket Support':'You'}</strong><time>{new Date(item.createdAt).toLocaleString('en-NG',{dateStyle:'medium',timeStyle:'short'})}</time></div><p>{item.body}</p></div>)}
+            {ticket.messages.map(item=><div className={`support-message ${item.senderRole==='ADMIN'?'from-support':'from-customer'}`} key={item.id}><div className="support-message-top"><strong>{item.senderRole==='ADMIN'?'NexaMarket Support':item.senderRole==='VENDOR'?(ticket.vendor?.name||'Seller'):'You'}</strong><time>{new Date(item.createdAt).toLocaleString('en-NG',{dateStyle:'medium',timeStyle:'short'})}</time></div><p>{item.body}</p></div>)}
             {ticket.status==='CLOSED'?<p className="support-muted">This request is closed. Submit a new request if you need more help.</p>:<div className="support-reply"><label htmlFor={`reply-${ticket.id}`}>Your reply</label><textarea id={`reply-${ticket.id}`} rows={3} maxLength={4000} value={reply[ticket.id]||''} onChange={e=>setReply(current=>({...current,[ticket.id]:e.target.value}))} placeholder="Add more information…"/><button className="support-primary" disabled={submitting||!(reply[ticket.id]||'').trim()} onClick={()=>void sendReply(ticket)} type="button">Send reply</button></div>}
           </div>}
         </article>)}</div>}
