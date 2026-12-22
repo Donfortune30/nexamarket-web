@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import OrderSellerSupport from '../order-seller-support';
 
 type OrderItem = { id: string; quantity: number; unitPrice: string | number; lineTotal: string | number; product: { name: string; images: string[] }; vendor: { name: string } };
 type VendorGroup = { id: string; status: string; subtotal: string | number; carrierName?:string|null; trackingNumber?:string|null; trackingUrl?:string|null; estimatedDeliveryAt?:string|null; shippedAt?:string|null; deliveredAt?:string|null; vendor: { name: string }; items: Array<{ id: string; quantity: number; product: { name: string } }>; statusHistory?: Array<{ id: string; fromStatus: string|null; toStatus: string; actorRole: string; createdAt: string }> };
@@ -217,6 +218,11 @@ export default function OrderDetailPage() {
         <p className="order-payment-note">{order.payment?.status === 'SUCCESS' ? 'Marketplace payment has been verified.' : order.payment?.provider === 'BANK_TRANSFER' ? 'Bank transfer is awaiting manual verification. Do not pay a different account.' : order.payment?.provider === 'CASH_ON_DELIVERY' ? 'Payment is due when the order is delivered.' : 'Payment remains pending until Paystack confirms the transaction. Do not share your card details outside Paystack checkout.'}</p>
       </aside>
     </div>
+    <section className="order-detail-card" style={{marginTop:16}}>
+      <h2>Contact your sellers</h2>
+      <p style={{color:'#64748b',fontSize:12,lineHeight:1.6}}>Ask a question or request help directly from the seller responsible for each part of this order. Conversations stay private to the order participants and authorized marketplace administrators.</p>
+      {order.vendorOrders.map(group=><OrderSellerSupport key={group.id} vendorOrderId={group.id} vendorName={group.vendor.name} orderNumber={order.orderNumber} />)}
+    </section>
     <p style={{ margin: '18px 0 0', color: '#718096', fontSize: 11, lineHeight: 1.6 }}>Order status is updated by the seller handling each part of your purchase. If an update looks incorrect, contact marketplace support before making another order.</p>
   </main>;
 }
