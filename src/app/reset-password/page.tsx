@@ -1,0 +1,3 @@
+import Link from 'next/link';
+import PasswordResetForm from '../components/password-reset-form';
+export default async function ResetPasswordPage({searchParams}:{searchParams:Promise<{token?:string}>}){const params=await searchParams;return <main className="auth-page"><Link className="brand auth-brand" href="/">NEXA<span>MARKET</span></Link><section className="auth-card"><p className="eyebrow">ACCOUNT RECOVERY</p><h1>Set a new password</h1><p className="muted">Choose a strong password you have not used on NexaMarket before.</p><PasswordResetForm token={params.token||''}/></section><p className="auth-foot">For your security, this link can only be used once.</p></main>;}

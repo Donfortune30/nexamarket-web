@@ -64,6 +64,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
       </>}
       {error && <p className="error" role="alert">{error}</p>}
       <button type="submit" disabled={busy}>{busy ? 'Please wait…' : isRegister ? 'Create customer account' : 'Sign in securely'}</button>
+      {!isRegister && <p className="form-switch"><Link href="/forgot-password">Forgot your password?</Link></p>}
       <p className="form-switch">{isRegister ? 'Already have an account? ' : 'New to NexaMarket? '}<Link href={isRegister ? '/login' : '/register'}>{isRegister ? 'Sign in' : 'Create an account'}</Link></p>
     </form>
   );
