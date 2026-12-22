@@ -216,6 +216,8 @@
             <label class="store-wide">Logo image URL<input id="store-logo-url" type="url" maxlength="2048" placeholder="https://example.com/logo.png"><small class="settings-help">Use a secure HTTPS image URL. File uploads will be added after storage permissions are configured.</small></label>
             <label class="store-wide">Store description<textarea id="store-description" rows="4" maxlength="1000" placeholder="A short description of the marketplace"></textarea></label>
             <label class="store-wide">Announcement banner<input id="store-announcement" maxlength="240" placeholder="Optional message shown to shoppers"></label>
+            <div class="store-wide payment-settings-divider"><strong>Marketplace seller commission</strong><small class="settings-help">Set the percentage deducted from each seller product subtotal. Delivery fees are excluded. Leave blank to keep settlement posting disabled; 0 means no commission.</small></div>
+            <label>Seller commission (%)<input id="store-commission-percent" type="number" min="0" max="100" step="0.01" inputmode="decimal" placeholder="Not configured"></label>
             <div class="store-wide payment-settings-divider"><strong>Bank transfer receiving account</strong><small class="settings-help">These details are shown to customers choosing direct bank transfer. Verify the account belongs to the marketplace before saving.</small></div>
             <label>Bank name<input id="store-bank-name" maxlength="100" placeholder="Receiving bank"></label>
             <label>Account name<input id="store-bank-account-name" maxlength="120" placeholder="Verified account holder"></label>
