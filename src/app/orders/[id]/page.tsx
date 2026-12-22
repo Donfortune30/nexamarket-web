@@ -9,11 +9,7 @@ import OrderSellerSupport from '../order-seller-support';
 declare global {
   interface Window {
     PaystackPop?: new () => {
-      resumeTransaction: (accessCode: string, callbacks?: {
-        onSuccess?: (transaction: { reference?: string }) => void;
-        onCancel?: () => void;
-        onError?: (error: { message?: string }) => void;
-      }) => unknown;
+      resumeTransaction: (accessCode: string) => unknown;
     };
   }
 }
@@ -109,40 +105,9 @@ export default function OrderDetailPage() {
       if (!response.ok || typeof data.accessCode !== 'string' || !data.accessCode) throw new Error(data.message || 'Unable to start secure checkout.');
       if (!window.PaystackPop) throw new Error('Secure checkout is still loading. Please try again in a moment.');
       const popup = new window.PaystackPop();
-      popup.resumeTransaction(data.accessCode, {
-        onSuccess: async transaction => {
-          const reference = transaction.reference || data.reference;
-          if (!reference) {
-            setActionMessage('Payment was submitted. We are waiting for the marketplace to confirm it. Check this order again shortly.');
-            setStartingPayment(false);
-            return;
-          }
-          try {
-            const verification = await fetch('/api/payments/verify/' + encodeURIComponent(reference), { method: 'POST', cache: 'no-store' });
-            const result = await verification.json();
-            if (!verification.ok) throw new Error(result.message || 'Payment verification is still pending.');
-            if (result.status === 'success') {
-              setActionMessage('Payment verified successfully. Your order is now paid.');
-              const refreshed = await fetch('/api/orders/' + encodeURIComponent(order.id), { cache: 'no-store' });
-              if (refreshed.ok) setOrder(await refreshed.json());
-            } else {
-              setActionMessage('Your payment response has been received. The marketplace is still confirming the transaction. Do not pay again; this order will update when verification completes.');
-            }
-          } catch {
-            setActionMessage('Your payment response has been received. The marketplace is still confirming the transaction. Do not pay again; check this order again shortly.');
-          } finally {
-            setStartingPayment(false);
-          }
-        },
-        onCancel: () => {
-          setActionMessage('Payment was not completed. Your order remains unpaid; you can try again from this page.');
-          setStartingPayment(false);
-        },
-        onError: error => {
-          setActionError(error.message || 'Secure checkout could not be opened. Please try again.');
-          setStartingPayment(false);
-        },
-      });
+      popup.resumeTransaction(data.accessCode);
+      setActionMessage('Complete payment in the secure checkout window. NexaMarket will update this order after the backend confirms your payment.');
+      setStartingPayment(false);
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Unable to start payment.');
       setStartingPayment(false);
