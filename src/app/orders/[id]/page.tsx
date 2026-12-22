@@ -1,9 +1,22 @@
 'use client';
 
 import Link from 'next/link';
+import Script from 'next/script';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import OrderSellerSupport from '../order-seller-support';
+
+declare global {
+  interface Window {
+    PaystackPop?: new () => {
+      resumeTransaction: (accessCode: string, callbacks?: {
+        onSuccess?: (transaction: { reference?: string }) => void;
+        onCancel?: () => void;
+        onError?: (error: { message?: string }) => void;
+      }) => unknown;
+    };
+  }
+}
 
 type OrderItem = { id: string; quantity: number; unitPrice: string | number; lineTotal: string | number; product: { name: string; images: string[] }; vendor: { name: string } };
 type VendorGroup = { id: string; status: string; subtotal: string | number; carrierName?:string|null; trackingNumber?:string|null; trackingUrl?:string|null; estimatedDeliveryAt?:string|null; shippedAt?:string|null; deliveredAt?:string|null; vendor: { name: string }; items: Array<{ id: string; quantity: number; product: { name: string } }>; statusHistory?: Array<{ id: string; fromStatus: string|null; toStatus: string; actorRole: string; createdAt: string }> };
@@ -93,8 +106,43 @@ export default function OrderDetailPage() {
     try {
       const response = await fetch('/api/payments/orders/' + encodeURIComponent(order.id) + '/initialize', { method: 'POST' });
       const data = await response.json();
-      if (!response.ok || !data.authorizationUrl) throw new Error(data.message || 'Unable to start Paystack checkout.');
-      window.location.assign(data.authorizationUrl);
+      if (!response.ok || typeof data.accessCode !== 'string' || !data.accessCode) throw new Error(data.message || 'Unable to start secure checkout.');
+      if (!window.PaystackPop) throw new Error('Secure checkout is still loading. Please try again in a moment.');
+      const popup = new window.PaystackPop();
+      popup.resumeTransaction(data.accessCode, {
+        onSuccess: async transaction => {
+          const reference = transaction.reference || data.reference;
+          if (!reference) {
+            setActionMessage('Payment was submitted. We are waiting for the marketplace to confirm it. Check this order again shortly.');
+            setStartingPayment(false);
+            return;
+          }
+          try {
+            const verification = await fetch('/api/payments/verify/' + encodeURIComponent(reference), { method: 'POST', cache: 'no-store' });
+            const result = await verification.json();
+            if (!verification.ok) throw new Error(result.message || 'Payment verification is still pending.');
+            if (result.status === 'success') {
+              setActionMessage('Payment verified successfully. Your order is now paid.');
+              const refreshed = await fetch('/api/orders/' + encodeURIComponent(order.id), { cache: 'no-store' });
+              if (refreshed.ok) setOrder(await refreshed.json());
+            } else {
+              setActionMessage('Your payment response has been received. The marketplace is still confirming the transaction. Do not pay again; this order will update when verification completes.');
+            }
+          } catch {
+            setActionMessage('Your payment response has been received. The marketplace is still confirming the transaction. Do not pay again; check this order again shortly.');
+          } finally {
+            setStartingPayment(false);
+          }
+        },
+        onCancel: () => {
+          setActionMessage('Payment was not completed. Your order remains unpaid; you can try again from this page.');
+          setStartingPayment(false);
+        },
+        onError: error => {
+          setActionError(error.message || 'Secure checkout could not be opened. Please try again.');
+          setStartingPayment(false);
+        },
+      });
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Unable to start payment.');
       setStartingPayment(false);
@@ -137,6 +185,7 @@ export default function OrderDetailPage() {
 
   const delivered = order.vendorOrders.length > 0 && order.vendorOrders.every(group => group.status === 'DELIVERED');
   return <main className="orders-page">
+    <Script src="https://js.paystack.co/v2/inline.js" strategy="afterInteractive" />
     <Link href="/orders" className="cart-back-link">← All orders</Link>
     <p className="muted" role="status" aria-live="polite">Order status refreshes automatically while this page is open.</p>
     <header className="orders-heading">
@@ -146,14 +195,14 @@ export default function OrderDetailPage() {
       <span className="order-status">{delivered ? 'Delivered' : pretty(order.status)}</span>
     </header>
 
-    {order.payment?.status === 'SUCCESS' || order.status === 'PAID' ? <section className="order-cancel-panel"><strong>Payment confirmed</strong><p>{order.payment?.provider === 'BANK_TRANSFER' ? 'Your bank transfer was verified by marketplace administration.' : order.payment?.provider === 'CASH_ON_DELIVERY' ? 'Cash collection has been confirmed by marketplace administration.' : 'Your Paystack payment has been verified.'} Sellers can now access the order for fulfilment.</p></section>
+    {order.payment?.status === 'SUCCESS' || order.status === 'PAID' ? <section className="order-cancel-panel"><strong>Payment confirmed</strong><p>{order.payment?.provider === 'BANK_TRANSFER' ? 'Your bank transfer was verified by marketplace administration.' : order.payment?.provider === 'CASH_ON_DELIVERY' ? 'Cash collection has been confirmed by marketplace administration.' : 'Your online payment has been verified.'} Sellers can now access the order for fulfilment.</p></section>
     : order.payment?.provider === 'BANK_TRANSFER' ? <section className="order-cancel-panel"><strong>Direct bank transfer — awaiting verification</strong><p>Transfer the exact order total to the marketplace account below. Your order will not be sent to sellers until an administrator confirms receipt.</p>
       {storeSettings.bankName&&storeSettings.bankAccountName&&storeSettings.bankAccountNumber ? <div className="order-bank-details"><p><span>Bank</span><strong>{storeSettings.bankName}</strong></p><p><span>Account name</span><strong>{storeSettings.bankAccountName}</strong></p><p><span>Account number</span><strong>{storeSettings.bankAccountNumber}</strong></p>{storeSettings.bankTransferInstructions&&<p>{storeSettings.bankTransferInstructions}</p>}</div> : <p role="alert">Bank transfer details are not currently available. Contact marketplace support before making a transfer.</p>}
       {order.payment?.transferReference ? <p role="status">Transfer reference submitted: <strong>{order.payment.transferReference}</strong>. Awaiting admin verification.</p> : <div className="order-transfer-form"><label htmlFor="transfer-reference">Bank transfer reference</label><input id="transfer-reference" value={transferReference} maxLength={100} onChange={event=>setTransferReference(event.target.value)} placeholder="Enter the transaction reference" /><button type="button" className="checkout-submit" disabled={submittingTransfer||transferReference.trim().length<5} onClick={submitTransferReference}>{submittingTransfer?'Submitting…':'Submit transfer reference'}</button></div>}
       {actionError&&<p className="order-cancel-error" role="alert">{actionError}</p>}{actionMessage&&<p className="order-cancel-success" role="status">{actionMessage}</p>}
     </section>
     : order.payment?.provider === 'CASH_ON_DELIVERY' ? <section className="order-cancel-panel"><strong>Cash on delivery selected</strong><p>Your order can be prepared and delivered. Pay the seller on delivery. Marketplace administration will confirm cash collection after delivery; this order is not yet marked paid.</p></section>
-    : <section className="order-cancel-panel"><div><strong>{order.payment?.status === 'PENDING' ? 'Payment awaiting confirmation' : 'Complete your payment'}</strong><p>Pay securely with Paystack. Your order will only be marked paid after the payment is independently verified.</p></div><button type="button" className="checkout-submit" disabled={startingPayment} onClick={startPayment}>{startingPayment ? 'Connecting to Paystack…' : 'Pay securely with Paystack'}</button>{actionError && <p className="order-cancel-error" role="alert">{actionError}</p>}</section>}
+    : <section className="order-cancel-panel"><div><strong>{order.payment?.status === 'PENDING' ? 'Payment awaiting confirmation' : 'Complete your payment'}</strong><p>Continue to secure payment. Your order will only be marked paid after the payment is independently verified.</p></div><button type="button" className="checkout-submit" disabled={startingPayment} onClick={startPayment}>{startingPayment ? 'Opening secure checkout…' : 'Continue to secure payment'}</button>{actionError && <p className="order-cancel-error" role="alert">{actionError}</p>}</section>}
 
     {order.status === 'PENDING' && (!order.payment || (order.payment.status === 'PENDING' && ((order.payment.provider === 'CASH_ON_DELIVERY') || (order.payment.provider === 'BANK_TRANSFER' && !order.payment.transferReference) || (order.payment.provider === 'PAYSTACK' && !order.payment.providerRef)))) && <section className="order-cancel-panel">
       <div><strong>Changed your mind?</strong><p>This order has not been paid for or started by the sellers. You can cancel it here.</p></div>
@@ -215,7 +264,7 @@ export default function OrderDetailPage() {
         <div className="order-total-row"><span>Items subtotal</span><strong>{money(Number(order.subtotal))}</strong></div>
         <div className="order-total-row"><span>Delivery fee</span><strong>{money(Number(order.deliveryFee))}</strong></div>
         <div className="order-total-row"><strong>Current order total</strong><strong>{money(Number(order.total))}</strong></div>
-        <p className="order-payment-note">{order.payment?.status === 'SUCCESS' ? 'Marketplace payment has been verified.' : order.payment?.provider === 'BANK_TRANSFER' ? 'Bank transfer is awaiting manual verification. Do not pay a different account.' : order.payment?.provider === 'CASH_ON_DELIVERY' ? 'Payment is due when the order is delivered.' : 'Payment remains pending until Paystack confirms the transaction. Do not share your card details outside Paystack checkout.'}</p>
+        <p className="order-payment-note">{order.payment?.status === 'SUCCESS' ? 'Marketplace payment has been verified.' : order.payment?.provider === 'BANK_TRANSFER' ? 'Bank transfer is awaiting manual verification. Do not pay a different account.' : order.payment?.provider === 'CASH_ON_DELIVERY' ? 'Payment is due when the order is delivered.' : 'Payment remains pending until the marketplace independently confirms the transaction. Do not share your card details in messages or support chats.'}</p>
       </aside>
     </div>
     <section className="order-detail-card" style={{marginTop:16}}>
