@@ -83,7 +83,7 @@ export default function ProductReviewSection({ productId }: { productId: string 
       <label className="field-optional" htmlFor="review-comment">Your review</label>
       <textarea id="review-comment" value={comment} onChange={event => setComment(event.target.value)} maxLength={2000} rows={4} placeholder="What should other shoppers know?" />
       <button className="button" type="submit" disabled={submitting}>{submitting ? 'Submitting…' : 'Submit review'}</button>
-      <p className="product-review-hint">You can update your review later. Verified purchase status is assigned automatically from delivered orders.</p>
+      <p className="product-review-hint">Only customers with a delivered order containing this product can submit or update a review. Verified purchase status is assigned automatically.</p>
       {message && <p className="product-review-message" role="status">{message} {message.toLowerCase().includes('sign in') && <Link href="/login">Sign in</Link>}</p>}
     </form>
     <div className="product-review-list" aria-live="polite">
