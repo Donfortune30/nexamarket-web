@@ -13,11 +13,28 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
   if (!response.ok) throw new Error('Unable to load this store.');
   const store = await response.json();
 
+  const reputation = store.reputation ?? { averageRating: 0, verifiedReviewCount: 0, deliveredOrderCount: 0, businessVerified: false };
+
   return <main className="catalog-page">
     <header className="catalog-header"><Link className="brand" href="/">NEXA<span>MARKET</span></Link><nav><Link href="/stores">All stores</Link><Link href="/products">Products</Link></nav></header>
     <section className="store-profile">
       <div className="store-avatar store-avatar-large">{store.name.slice(0, 1).toUpperCase()}</div>
-      <div><p className="eyebrow">VERIFIED NEXAMARKET STORE</p><h1>{store.name}</h1><p>{store.description || `${store.businessType} store on NexaMarket`}</p><span>{store.products.length} active products</span></div>
+      <div className="store-profile-main">
+        <p className="eyebrow">NEXAMARKET SELLER PROFILE</p>
+        <h1>{store.name}</h1>
+        <p>{store.description || `${store.businessType} store on NexaMarket`}</p>
+        <div className="store-trust-badges">
+          {reputation.businessVerified && <span className="store-trust-badge store-business-verified">Business verified</span>}
+          <span className="store-trust-badge">Marketplace-approved seller</span>
+        </div>
+        <div className="store-reputation-grid" aria-label="Seller reputation">
+          <div><strong>{reputation.verifiedReviewCount > 0 ? `★ ${Number(reputation.averageRating).toFixed(1)}/5` : 'No rating yet'}</strong><span>{reputation.verifiedReviewCount} verified-purchase {reputation.verifiedReviewCount === 1 ? 'review' : 'reviews'}</span></div>
+          <div><strong>{reputation.deliveredOrderCount}</strong><span>Orders delivered</span></div>
+          <div><strong>{store.products.length}</strong><span>Active products</span></div>
+          <div><strong>{new Date(store.createdAt).toLocaleDateString('en-NG', { month: 'short', year: 'numeric' })}</strong><span>Seller since</span></div>
+        </div>
+        <p className="store-reputation-note">Ratings are calculated from approved reviews by customers with verified delivered purchases. No rating is displayed until verified feedback exists.</p>
+      </div>
     </section>
     <section className="store-products">
       <div className="store-products-heading"><h2>Products from this store</h2><Link href="/products">Browse all products</Link></div>
