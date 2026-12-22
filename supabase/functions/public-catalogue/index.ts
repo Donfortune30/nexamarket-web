@@ -10,7 +10,7 @@ const corsHeaders = {
 function json(data: unknown, status = 200, extra: Record<string, string> = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...corsHeaders, "Cache-Control": "public, max-age=15, s-maxage=30, stale-while-revalidate=120", ...extra },
+    headers: { ...corsHeaders, "Cache-Control": "public, max-age=5, s-maxage=5, stale-while-revalidate=5", ...extra },
   });
 }
 
