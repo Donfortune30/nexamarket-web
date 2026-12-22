@@ -805,6 +805,7 @@
       $('store-bank-account-name').value=settings.bankAccountName||'';
       $('store-bank-account-number').value=settings.bankAccountNumber||'';
       $('store-bank-instructions').value=settings.bankTransferInstructions||'';
+      $('store-commission-percent').value=settings.platformCommissionPercent==null?'':String(settings.platformCommissionPercent);
       $('store-settings-updated').textContent=settings.updatedAt?'Last updated '+date(settings.updatedAt):'Settings have not been customised yet.';
     } catch(error) { showMessage(error.message,true); }
   }
@@ -812,8 +813,9 @@
     event.preventDefault();
     const button=$('save-store-settings'); button.disabled=true;
     try {
-      const payload={storeName:$('store-name').value.trim(),tagline:$('store-tagline').value.trim(),description:$('store-description').value.trim()||null,supportEmail:$('store-support-email').value.trim()||null,supportPhone:$('store-support-phone').value.trim()||null,logoUrl:$('store-logo-url').value.trim()||null,announcement:$('store-announcement').value.trim()||null,bankName:$('store-bank-name').value.trim()||null,bankAccountName:$('store-bank-account-name').value.trim()||null,bankAccountNumber:$('store-bank-account-number').value.trim()||null,bankTransferInstructions:$('store-bank-instructions').value.trim()||null};
+      const payload={storeName:$('store-name').value.trim(),tagline:$('store-tagline').value.trim(),description:$('store-description').value.trim()||null,supportEmail:$('store-support-email').value.trim()||null,supportPhone:$('store-support-phone').value.trim()||null,logoUrl:$('store-logo-url').value.trim()||null,announcement:$('store-announcement').value.trim()||null,bankName:$('store-bank-name').value.trim()||null,bankAccountName:$('store-bank-account-name').value.trim()||null,bankAccountNumber:$('store-bank-account-number').value.trim()||null,bankTransferInstructions:$('store-bank-instructions').value.trim()||null,platformCommissionPercent:$('store-commission-percent').value.trim()===''?null:Number($('store-commission-percent').value)};
       if(payload.storeName.length<2) throw new Error('Store name must contain at least 2 characters.');
+      if(payload.platformCommissionPercent!==null&&(!Number.isFinite(payload.platformCommissionPercent)||payload.platformCommissionPercent<0||payload.platformCommissionPercent>100||Math.round(payload.platformCommissionPercent*100)!==payload.platformCommissionPercent*100)) throw new Error('Seller commission must be between 0 and 100 with no more than 2 decimal places.');
       if(payload.logoUrl && new URL(payload.logoUrl).protocol!=='https:') throw new Error('The store logo URL must use HTTPS.');
       const settings=await api('/store-settings/admin',{method:'PATCH',body:JSON.stringify(payload)});
       storeSettings=settings; $('store-settings-updated').textContent='Last updated '+date(settings.updatedAt);
