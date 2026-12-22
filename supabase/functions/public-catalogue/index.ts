@@ -36,8 +36,14 @@ Deno.serve(async (request: Request) => {
     });
     const params = new URL(request.url).searchParams;
     const productId = (params.get("id") ?? "").trim();
+    const displaySection = (params.get("displaySection") ?? "").trim().toUpperCase();
+    const allowedDisplaySections = ["STANDARD", "NEW_ARRIVAL", "SPECIAL_OFFER"];
+    if (displaySection && !allowedDisplaySections.includes(displaySection)) {
+      return json({ message: "Invalid product display section." }, 400);
+    }
+    const publishedAt = new Date().toISOString().slice(0, -1);
 
-    const select = "id,name,slug,description,price,currency,stock,images,createdAt,vendor:Vendor!Product_vendorId_fkey!inner(id,name,slug),category:Category!Product_categoryId_fkey(id,name,slug)";
+    const select = "id,name,slug,description,price,currency,stock,images,createdAt,publishAt,displaySection,vendor:Vendor!Product_vendorId_fkey!inner(id,name,slug),category:Category!Product_categoryId_fkey(id,name,slug)";
     let query = supabase
       .from("Product")
       .select(select)
@@ -46,6 +52,7 @@ Deno.serve(async (request: Request) => {
 
     if (productId) {
       if (productId.length > 128) return json({ message: "Invalid product ID." }, 400);
+      query = query.or(`publishAt.is.null,publishAt.lte.${publishedAt}`);
       const { data, error } = await query.eq("id", productId).maybeSingle();
       if (error) {
         console.error("Public product detail query failed:", error.code, error.message);
@@ -67,9 +74,17 @@ Deno.serve(async (request: Request) => {
     if (!["newest", "price_asc", "price_desc"].includes(sort)) return json({ message: "Invalid product sort order." }, 400);
 
     if (category) query = query.eq("category.slug", category);
+    if (displaySection) query = query.eq("displaySection", displaySection);
     if (search) {
       const safeSearch = search.replace(/[,%()]/g, " ").replace(/\\s+/g, " ").trim();
-      if (safeSearch) query = query.or(`name.ilike.%${safeSearch}%,description.ilike.%${safeSearch}%`);
+      if (safeSearch) {
+        const searchFilter = `or(name.ilike.%${safeSearch}%,description.ilike.%${safeSearch}%)`;
+        query = query.or(`and(publishAt.is.null,${searchFilter}),and(publishAt.lte.${publishedAt},${searchFilter})`);
+      } else {
+        query = query.or(`publishAt.is.null,publishAt.lte.${publishedAt}`);
+      }
+    } else {
+      query = query.or(`publishAt.is.null,publishAt.lte.${publishedAt}`);
     }
     if (sort === "price_asc") query = query.order("price", { ascending: true });
     else if (sort === "price_desc") query = query.order("price", { ascending: false });
