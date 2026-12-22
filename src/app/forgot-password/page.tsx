@@ -1,0 +1,3 @@
+import Link from 'next/link';
+import PasswordResetRequestForm from '../components/password-reset-request-form';
+export default function ForgotPasswordPage(){return <main className="auth-page"><Link className="brand auth-brand" href="/">NEXA<span>MARKET</span></Link><section className="auth-card"><p className="eyebrow">ACCOUNT RECOVERY</p><h1>Forgot your password?</h1><p className="muted">We will email a secure, one-time reset link if the address belongs to an active NexaMarket account.</p><PasswordResetRequestForm/></section><p className="auth-foot">Password reset links expire after 30 minutes.</p></main>;}
