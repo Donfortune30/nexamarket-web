@@ -4,6 +4,7 @@ import WishlistToggle from '../../components/wishlist-toggle';
 import AddToCartButton from '../../components/add-to-cart-button';
 import MoneyDisplay from '../../components/money-display';
 import ProductReviewSection from '../../components/product-review-section';
+import ProductQuestionSection from '../../components/product-question-section';
 import ProductDiscoverySection, { type DiscoveryProduct } from '../../components/product-discovery-section';
 import { getApiBaseUrl } from '../../../lib/api-url';
 
@@ -108,6 +109,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
       </section>
     </div>
     <ProductReviewSection productId={product.id} />
+    <ProductQuestionSection productId={product.id} />
     <ProductDiscoverySection
       title="Similar products"
       eyebrow="MORE TO EXPLORE"

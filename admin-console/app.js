@@ -22,6 +22,10 @@
   let reviewPage = 1;
   let reviewPages = 1;
   let reviewSearchTimer;
+  let productQuestions = [];
+  let productQuestionPage = 1;
+  let productQuestionPages = 1;
+  let productQuestionSearchTimer;
   let productPage = 1;
   let productPages = 1;
   let supportTickets = [];
@@ -90,7 +94,7 @@
     if(page==='customers') {customerPage=1;loadCustomers();}
     if(page==='products') {productPage=1;loadProducts();}
     if(page==='categories') loadCategories();
-    if(page==='reviews') {reviewPage=1;loadReviews();}
+    if(page==='reviews') {reviewPage=1;loadReviews();productQuestionPage=1;loadAdminProductQuestions();}
     if(page==='orders') {orderPage=1;loadOrders();}
     if(page==='payments') {loadManualPayments();loadRefundRequests();}
     if(page==='ledger') {ledgerPage=1;loadAdminLedger();}
@@ -687,6 +691,41 @@
   }
 
 
+
+  async function loadAdminProductQuestions() {
+    const list=$('product-question-list');
+    if(!list)return;
+    list.innerHTML='<div class="loading-state">Loading product questions…</div>';
+    try {
+      const params=new URLSearchParams({page:String(productQuestionPage),limit:'25',status:$('product-question-status').value});
+      if($('product-question-search').value.trim())params.set('q',$('product-question-search').value.trim());
+      const data=await api('/products/admin/questions?'+params.toString());
+      productQuestions=data.items||[];productQuestionPages=data.pages||1;productQuestionPage=data.page||productQuestionPage;
+      $('product-question-page-info').textContent='Page '+productQuestionPage+' of '+productQuestionPages+' · '+(data.total||0)+' questions';
+      $('product-question-prev').disabled=productQuestionPage<=1;$('product-question-next').disabled=productQuestionPage>=productQuestionPages;
+      renderAdminProductQuestions();
+    } catch(error){list.innerHTML='<div class="empty-state"><strong>Unable to load product questions</strong>'+escapeHtml(error.message)+'</div>';}
+  }
+  function renderAdminProductQuestions() {
+    const list=$('product-question-list');
+    if(!productQuestions.length){list.innerHTML='<div class="empty-state"><strong>No product questions found</strong>Questions and seller answers will appear here.</div>';return;}
+    list.innerHTML=productQuestions.map(item=>{
+      const action=item.status==='HIDDEN'?'restore':'hide';
+      const actionLabel=action==='restore'?'Restore public Q&A':'Hide public Q&A';
+      return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(item.product?.name||'Product')+'</h3><p>'+escapeHtml(item.vendor?.name||'Seller')+' · '+escapeHtml([item.customer?.firstName,item.customer?.lastName].filter(Boolean).join(' ')||'Customer')+' · '+escapeHtml(date(item.createdAt))+'</p></div><span class="status-pill '+(item.status==='ANSWERED'?'status-approved':item.status==='HIDDEN'?'status-suspended':'status-pending')+'">'+escapeHtml(item.status)+'</span></div><h4>Question</h4><p class="review-comment">'+escapeHtml(item.question)+'</p>'+(item.answer?'<h4>Seller answer</h4><p class="review-comment">'+escapeHtml(item.answer)+'</p>':'<p class="muted">Awaiting seller answer; this question is not public.</p>')+(item.moderationNote?'<p class="business-review-note"><strong>Moderation note:</strong> '+escapeHtml(item.moderationNote)+'</p>':'')+'<div class="record-actions"><label>Moderation note<textarea rows="2" data-product-question-note="'+escapeHtml(item.id)+'" placeholder="Explain this decision"></textarea></label><div class="action-buttons"><button class="action-button '+(action==='hide'?'danger':'')+'" data-product-question-action="'+action+'" data-id="'+escapeHtml(item.id)+'" '+(action==='restore'&&!item.answer?'disabled':'')+'>'+actionLabel+'</button></div></div></article>';
+    }).join('');
+  }
+  async function moderateProductQuestion(id,action) {
+    const button=document.querySelector('[data-product-question-action][data-id="'+CSS.escape(id)+'"]');
+    const note=$('[data-product-question-note="'+CSS.escape(id)+'"]')?.value.trim();
+    if(button)button.disabled=true;
+    try {
+      await api('/products/admin/questions/'+encodeURIComponent(id)+'/status',{method:'PATCH',body:JSON.stringify({status:action==='hide'?'HIDDEN':'ANSWERED',note:note||undefined})});
+      showMessage(action==='hide'?'Product Q&A hidden from public view.':'Product Q&A restored to public view.');
+      await loadAdminProductQuestions();
+    } catch(error){showMessage(error.message,true);if(button)button.disabled=false;}
+  }
+
   async function loadShippingRates() {
     $('shipping-rate-list').innerHTML='<div class="loading-state">Loading delivery rates…</div>';
     try {
@@ -1068,6 +1107,12 @@
   $('review-prev').addEventListener('click',()=>{if(reviewPage>1){reviewPage--;loadReviews();}});
   $('review-next').addEventListener('click',()=>{if(reviewPage<reviewPages){reviewPage++;loadReviews();}});
   $('review-list').addEventListener('click',event=>{const button=event.target.closest('[data-review-action]');if(button)moderateReview(button.dataset.id,button.dataset.reviewAction);});
+  $('product-question-status').addEventListener('change',()=>{productQuestionPage=1;loadAdminProductQuestions();});
+  $('product-question-search').addEventListener('input',()=>{clearTimeout(productQuestionSearchTimer);productQuestionSearchTimer=setTimeout(()=>{productQuestionPage=1;loadAdminProductQuestions();},350);});
+  $('refresh-product-questions').addEventListener('click',loadAdminProductQuestions);
+  $('product-question-prev').addEventListener('click',()=>{if(productQuestionPage>1){productQuestionPage--;loadAdminProductQuestions();}});
+  $('product-question-next').addEventListener('click',()=>{if(productQuestionPage<productQuestionPages){productQuestionPage++;loadAdminProductQuestions();}});
+  $('product-question-list').addEventListener('click',event=>{const button=event.target.closest('[data-product-question-action]');if(button)moderateProductQuestion(button.dataset.id,button.dataset.productQuestionAction);});
   $('customer-status').addEventListener('change',()=>{customerPage=1;loadCustomers();});
   $('customer-search').addEventListener('input',()=>{customerPage=1;loadCustomers();});
   $('refresh-customers').addEventListener('click',loadCustomers);
