@@ -7,7 +7,7 @@ function PaymentCallbackContent() {
   const params = useSearchParams();
   const reference = params.get('reference') || '';
   const [status, setStatus] = useState<'checking'|'success'|'pending'|'review'|'refunded'|'error'>('checking');
-  const [message, setMessage] = useState('Confirming your payment securely with Paystack…');
+  const [message, setMessage] = useState('Confirming your payment securely with secure payment provider…');
   useEffect(() => {
     let active = true;
     if (!reference) { setStatus('error'); setMessage('The payment reference is missing. Check your order status before trying again.'); return; }
@@ -21,23 +21,23 @@ function PaymentCallbackContent() {
           setMessage('Your payment has been verified. Your order is now marked as paid.');
         } else if (data.status === 'reconciliation_required') {
           setStatus('review');
-          setMessage('Paystack confirmed funds for an order that is cancelled or refunded. The order has not been reopened. Contact marketplace support for reconciliation and do not pay again.');
+          setMessage('secure payment provider confirmed funds for an order that is cancelled or refunded. The order has not been reopened. Contact marketplace support for reconciliation and do not pay again.');
         } else if (data.status === 'refunded') {
           setStatus('refunded');
           setMessage('This payment has already been refunded. Check your order details for the latest status.');
         } else if (data.status === 'failed') {
           setStatus('error');
-          setMessage('Paystack marked this payment attempt as failed. Check your order status before trying another payment.');
+          setMessage('secure payment provider marked this payment attempt as failed. Check your order status before trying another payment.');
         } else {
           setStatus('pending');
-          setMessage('Paystack has not confirmed this payment yet. Do not pay again until you check your order status.');
+          setMessage('secure payment provider has not confirmed this payment yet. Do not pay again until you check your order status.');
         }
       })
       .catch(error => { if (active) { setStatus('error'); setMessage(error instanceof Error ? error.message : 'Payment verification failed.'); } });
     return () => { active = false; };
   }, [reference]);
   return <main className="orders-page"><section className="orders-empty" style={{ maxWidth: 620, margin: '48px auto' }}>
-    <p className="eyebrow">PAYSTACK CHECKOUT</p>
+    <p className="eyebrow">NEXAMARKET SECURE CHECKOUT</p>
     <h1>{status === 'success' ? 'Payment confirmed' : status === 'checking' ? 'Verifying payment' : status === 'pending' ? 'Payment pending' : status === 'review' ? 'Payment needs review' : status === 'refunded' ? 'Payment refunded' : 'Verification needs attention'}</h1>
     <p role="status">{message}</p>
     {status === 'checking' && <p>Keep this page open while we confirm the transaction.</p>}
