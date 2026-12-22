@@ -185,6 +185,7 @@ export default function OrderDetailPage() {
 
   const delivered = order.vendorOrders.length > 0 && order.vendorOrders.every(group => group.status === 'DELIVERED');
   return <main className="orders-page">
+    <Script src="https://js.paystack.co/v2/inline.js" strategy="afterInteractive" />
     <Link href="/orders" className="cart-back-link">← All orders</Link>
     <p className="muted" role="status" aria-live="polite">Order status refreshes automatically while this page is open.</p>
     <header className="orders-heading">
