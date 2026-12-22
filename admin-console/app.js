@@ -2,6 +2,7 @@
   const API = (window.NEXAMARKET_API_BASE || 'https://nexamarket-api.onrender.com/api/v1').replace(/\/$/, '');
   const $ = (id) => document.getElementById(id);
   let token = sessionStorage.getItem('nexa_admin_token') || '';
+  let refreshToken = sessionStorage.getItem('nexa_admin_refresh') || '';
   let currentUser = null;
   let vendors = [];
   let vendorPage = 1;
@@ -58,7 +59,18 @@
   const statusClass = (status) => 'status-' + String(status || '').toLowerCase();
   const authHeaders = () => ({Authorization:'Bearer '+token,'Content-Type':'application/json'});
   async function api(path, options={}) {
-    const response = await fetch(API + path, {...options, headers:{...authHeaders(),...(options.headers || {})}});
+    let response = await fetch(API + path, {...options, headers:{...authHeaders(),...(options.headers || {})}});
+    if (response.status === 401 && refreshToken) {
+      try {
+        const rotated = await fetch(API + '/auth/refresh', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refreshToken})});
+        const session = await rotated.json().catch(()=>({}));
+        if (rotated.ok && session.accessToken && session.refreshToken) {
+          token=session.accessToken; refreshToken=session.refreshToken;
+          sessionStorage.setItem('nexa_admin_token',token);sessionStorage.setItem('nexa_admin_refresh',refreshToken);
+          response = await fetch(API + path, {...options, headers:{...authHeaders(),...(options.headers || {})}});
+        } else { signOut('Your administrator session has expired. Please sign in again.'); throw new Error('Session expired.'); }
+      } catch(error) { if(error instanceof Error && error.message==='Session expired.') throw error; signOut('Your administrator session has expired. Please sign in again.'); throw new Error('Session expired.'); }
+    }
     const data = await response.json().catch(() => ({}));
     if (response.status === 401) { signOut('Your administrator session has expired. Please sign in again.'); throw new Error('Session expired.'); }
     if (!response.ok) throw new Error(Array.isArray(data.message) ? data.message.join(', ') : (data.message || 'The request could not be completed.'));
@@ -69,7 +81,8 @@
     clearTimeout(noticeTimer); noticeTimer=setTimeout(()=>{el.hidden=true;},5500);
   }
   function signOut(message='') {
-    sessionStorage.removeItem('nexa_admin_token'); token=''; currentUser=null;
+    if(token) fetch(API + '/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+token}}).catch(()=>{});
+    sessionStorage.removeItem('nexa_admin_token'); sessionStorage.removeItem('nexa_admin_refresh'); token=''; refreshToken=''; currentUser=null;
     $('app-view').hidden=true; $('login-view').hidden=false;
     if(message){$('login-error').textContent=message;$('login-error').hidden=false;}
   }
@@ -114,7 +127,7 @@
       const data=await response.json().catch(()=>({}));
       if(!response.ok) throw new Error(data.message || 'Email or password is incorrect.');
       if(data.user?.role!=='ADMIN') throw new Error('This account is not authorised for administrator access.');
-      token=data.accessToken; sessionStorage.setItem('nexa_admin_token',token);
+      token=data.accessToken; refreshToken=data.refreshToken; sessionStorage.setItem('nexa_admin_token',token); sessionStorage.setItem('nexa_admin_refresh',refreshToken);
       const me=await api('/auth/me');
       if(me.role!=='ADMIN') throw new Error('Administrator permission could not be verified.');
       openApp(me);
