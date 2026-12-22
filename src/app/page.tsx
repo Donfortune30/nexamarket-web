@@ -67,6 +67,20 @@ export default async function Home() {
   let featuredProducts: FeaturedProduct[] = [];
   let topDealProducts: DiscoveryProduct[] = [];
   let recommendedProducts: DiscoveryProduct[] = [];
+  let newArrivalProducts: DiscoveryProduct[] = [];
+  let specialOfferProducts: DiscoveryProduct[] = [];
+  const loadDisplaySection = async (displaySection: 'NEW_ARRIVAL' | 'SPECIAL_OFFER') => {
+    try {
+      const url = new URL('/api/v1/products', getApiBaseUrl());
+      url.searchParams.set('limit', '8');
+      url.searchParams.set('displaySection', displaySection);
+      const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      if (!response.ok) return [];
+      const data = await response.json();
+      return Array.isArray(data?.items) ? data.items.filter((item: DiscoveryProduct) => item.stock > 0).slice(0, 8) : [];
+    } catch { return []; }
+  };
+
   let flashSaleCampaigns: Array<{ id: string; title: string; description?: string | null; endsAt: string; items: Array<{ id: string; salePrice: string | number; quantityRemaining: number; product: FeaturedProduct }> }> = [];
   try {
     const response = await fetch(`${getApiBaseUrl()}/api/v1/merchandising/featured`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
@@ -107,6 +121,7 @@ export default async function Home() {
       topDealProducts = Array.isArray(data?.items) ? data.items.filter((item: DiscoveryProduct) => item.stock > 0).slice(0, 8) : [];
     }
   } catch { topDealProducts = []; }
+  [newArrivalProducts, specialOfferProducts] = await Promise.all([loadDisplaySection('NEW_ARRIVAL'), loadDisplaySection('SPECIAL_OFFER')]);
   const featuredIds = new Set(featuredProducts.map(product => product.id));
   topDealProducts = topDealProducts.filter(product => !featuredIds.has(product.id));
   return (
@@ -156,6 +171,8 @@ export default async function Home() {
           description="Fresh listings from approved marketplace sellers."
           products={featuredProducts}
         />
+        <ProductDiscoverySection title="New arrivals" eyebrow="JUST ADDED BY OUR SELLERS" description="Discover products sellers have selected for their new-arrival collections." products={newArrivalProducts} />
+        <ProductDiscoverySection title="Special offers" eyebrow="SELLER PROMOTIONS" description="Explore products sellers have placed in their special-offer collections." products={specialOfferProducts} />
         <FlashSaleSection campaigns={flashSaleCampaigns} />
         <ProductDiscoverySection
           title="Recommended for you"
