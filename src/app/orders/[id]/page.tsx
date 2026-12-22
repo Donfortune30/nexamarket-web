@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 
 type OrderItem = { id: string; quantity: number; unitPrice: string | number; lineTotal: string | number; product: { name: string; images: string[] }; vendor: { name: string } };
-type VendorGroup = { id: string; status: string; subtotal: string | number; vendor: { name: string }; items: Array<{ id: string; quantity: number; product: { name: string } }>; statusHistory?: Array<{ id: string; fromStatus: string|null; toStatus: string; actorRole: string; createdAt: string }> };
+type VendorGroup = { id: string; status: string; subtotal: string | number; carrierName?:string|null; trackingNumber?:string|null; trackingUrl?:string|null; estimatedDeliveryAt?:string|null; shippedAt?:string|null; deliveredAt?:string|null; vendor: { name: string }; items: Array<{ id: string; quantity: number; product: { name: string } }>; statusHistory?: Array<{ id: string; fromStatus: string|null; toStatus: string; actorRole: string; createdAt: string }> };
 type StoreSettings = { bankName?: string|null; bankAccountName?: string|null; bankAccountNumber?: string|null; bankTransferInstructions?: string|null };
 type OrderData = { id: string; paymentMethod?: string; orderNumber: string; status: string; subtotal: string | number; deliveryFee: string | number; total: string | number; createdAt: string; shippingAddress: Record<string, string>; items: OrderItem[]; vendorOrders: VendorGroup[]; payment?: { status: string; provider?: string; providerRef?: string | null; transferReference?: string|null } | null };
 const money = (value: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(value);
@@ -170,6 +170,15 @@ export default function OrderDetailPage() {
       {order.vendorOrders.map((group, index) => <article className="seller-order" key={group.id}>
         <div className="seller-order-heading"><strong>{group.vendor.name}</strong><span className="order-status">{pretty(group.status)}</span></div>
         <FulfilmentProgress status={group.status} />
+        {(group.carrierName||group.trackingNumber||group.trackingUrl||group.estimatedDeliveryAt||group.shippedAt||group.deliveredAt)&&<section aria-label={`Shipment tracking for ${group.vendor.name}`} style={{margin:'10px 0',padding:12,border:'1px solid #dbe5ef',borderRadius:10,background:'#f8fafc',display:'grid',gap:6}}>
+          <strong style={{fontSize:12,color:'#172033'}}>Shipment tracking</strong>
+          {group.carrierName&&<p style={{margin:0,fontSize:12,color:'#475569'}}>Delivery company: <strong>{group.carrierName}</strong></p>}
+          {group.trackingNumber&&<p style={{margin:0,fontSize:12,color:'#475569'}}>Tracking number: <strong>{group.trackingNumber}</strong></p>}
+          {group.estimatedDeliveryAt&&<p style={{margin:0,fontSize:12,color:'#475569'}}>Estimated delivery: <strong>{new Date(group.estimatedDeliveryAt).toLocaleDateString('en-NG',{dateStyle:'medium'})}</strong></p>}
+          {group.shippedAt&&<p style={{margin:0,fontSize:11,color:'#718096'}}>Shipped {new Date(group.shippedAt).toLocaleString('en-NG',{dateStyle:'medium',timeStyle:'short'})}</p>}
+          {group.deliveredAt&&<p style={{margin:0,fontSize:11,color:'#718096'}}>Delivered {new Date(group.deliveredAt).toLocaleString('en-NG',{dateStyle:'medium',timeStyle:'short'})}</p>}
+          {group.trackingUrl&&<a href={group.trackingUrl} target="_blank" rel="noopener noreferrer" style={{display:'inline-flex',width:'fit-content',fontSize:12,fontWeight:800,color:'#087f68',textDecoration:'underline'}}>Track with delivery company ↗</a>}
+        </section>}
         <details style={{ margin: '8px 0', borderTop: '1px solid #edf0f5', paddingTop: 8 }}>
           <summary style={{ cursor: 'pointer', fontSize: 12, fontWeight: 750, color: '#334155' }}>View fulfilment history</summary>
           <ol aria-label={`Fulfilment history for ${group.vendor.name}`} style={{ display: 'grid', gap: 9, margin: '10px 0 4px', paddingLeft: 18 }}>
