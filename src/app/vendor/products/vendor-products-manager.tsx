@@ -6,6 +6,7 @@ type Category = { id: string; name: string; slug: string };
 type Product = {
   id: string; name: string; description?: string | null; price: string | number; stock: number;
   categoryId?: string | null; status: 'DRAFT' | 'ACTIVE' | 'ARCHIVED'; images: string[];
+  publishAt?: string | null; promotionPrice?: string | number | null; promotionStartsAt?: string | null; promotionEndsAt?: string | null;
   category?: { name: string } | null;
   stockAdjustments?: Array<{ id: string; previousStock: number; newStock: number; quantityDelta: number; reason?: string | null; createdAt: string }>;
 };
@@ -85,6 +86,10 @@ export default function VendorProductsManager() {
       stock: Number(data.get('stock')),
       images: [] as string[],
       status: String(data.get('status') || 'ACTIVE'),
+      publishAt: data.get('publishAt') ? new Date(String(data.get('publishAt'))).toISOString() : null,
+      promotionPrice: data.get('promotionPrice') ? Number(data.get('promotionPrice')) : null,
+      promotionStartsAt: data.get('promotionStartsAt') ? new Date(String(data.get('promotionStartsAt'))).toISOString() : null,
+      promotionEndsAt: data.get('promotionEndsAt') ? new Date(String(data.get('promotionEndsAt'))).toISOString() : null,
     };
     try {
       payload.images = await uploadProductImages(files);
@@ -105,11 +110,15 @@ export default function VendorProductsManager() {
     event.preventDefault();
     setError(''); setMessage(''); setEditSaving(true);
     const data = new FormData(event.currentTarget);
-    const payload: { name: string; description: string; categoryId: string; price: number; images?: string[] } = {
+    const payload: { name: string; description: string; categoryId: string; price: number; publishAt?: string | null; promotionPrice?: number | null; promotionStartsAt?: string | null; promotionEndsAt?: string | null; images?: string[] } = {
       name: String(data.get('name') || '').trim(),
       description: String(data.get('description') || ''),
       categoryId: String(data.get('categoryId') || ''),
       price: Number(data.get('price')),
+      publishAt: data.get('publishAt') ? new Date(String(data.get('publishAt'))).toISOString() : null,
+      promotionPrice: data.get('promotionPrice') ? Number(data.get('promotionPrice')) : null,
+      promotionStartsAt: data.get('promotionStartsAt') ? new Date(String(data.get('promotionStartsAt'))).toISOString() : null,
+      promotionEndsAt: data.get('promotionEndsAt') ? new Date(String(data.get('promotionEndsAt'))).toISOString() : null,
     };
     const files = data.getAll('imageFiles').filter((file): file is File => file instanceof File && file.size > 0);
     if (payload.name.length < 2 || !Number.isFinite(payload.price) || payload.price <= 0) {
@@ -177,7 +186,17 @@ export default function VendorProductsManager() {
         <input id="product-images" name="imageFiles" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple required />
         <p className="muted">Choose at least 3 and up to 6 photos. JPG, PNG, WebP or AVIF · Maximum 5 MB each.</p>
         <label htmlFor="product-publication">Publication</label>
-        <select id="product-publication" name="status" defaultValue="ACTIVE"><option value="ACTIVE">Publish now</option><option value="DRAFT">Save as draft</option></select>
+        <select id="product-publication" name="status" defaultValue="ACTIVE"><option value="ACTIVE">Publish now / schedule</option><option value="DRAFT">Save as draft</option></select>
+        <label htmlFor="product-publish-at">Schedule publication (optional)</label>
+        <input id="product-publish-at" name="publishAt" type="datetime-local" />
+        <p className="muted">If you choose a future date, the listing stays hidden until that time.</p>
+        <label htmlFor="product-promotion-price">Promotion price (optional, NGN)</label>
+        <input id="product-promotion-price" name="promotionPrice" type="number" min="0.01" step="0.01" placeholder="Leave blank for no promotion" />
+        <div className="vendor-product-fields">
+          <div><label htmlFor="product-promotion-start">Promotion starts</label><input id="product-promotion-start" name="promotionStartsAt" type="datetime-local" /></div>
+          <div><label htmlFor="product-promotion-end">Promotion ends</label><input id="product-promotion-end" name="promotionEndsAt" type="datetime-local" /></div>
+        </div>
+        <p className="muted">Promotion price must be lower than your regular price. Leave dates blank to run it immediately until you end it.</p>
         <button type="submit" disabled={saving}>{saving ? 'Saving product…' : 'Save product'}</button>
       </form>
     </section>
@@ -192,7 +211,9 @@ export default function VendorProductsManager() {
         {products.map(product => <article className="vendor-product-row" key={product.id}>
           <div className="vendor-product-summary">
             <div className="vendor-product-thumb">{product.images?.[0] ? <img src={product.images[0]} alt="" /> : <span>Item</span>}</div>
-            <div><h3>{product.name}</h3><p>{product.category?.name || 'Uncategorised'} · {money(product.price)}</p><span className={`vendor-status vendor-status-${product.status.toLowerCase()}`}>{product.status}</span><span style={{display:'inline-block',marginLeft:6,padding:'3px 7px',borderRadius:999,fontSize:10,fontWeight:800,background:product.stock===0?'#fee2e2':product.stock<=5?'#fef3c7':'#dcfce7',color:product.stock===0?'#991b1b':product.stock<=5?'#92400e':'#166534'}}>{product.stock===0?'Out of stock':product.stock<=5?'Low stock':'In stock'}</span></div>
+            <div><h3>{product.name}</h3><p>{product.category?.name || 'Uncategorised'} · {money(product.price)}</p>
+            {product.promotionPrice != null && <p><strong>Promotion: {money(product.promotionPrice)}</strong>{product.promotionEndsAt ? ` · ends ${new Date(product.promotionEndsAt).toLocaleString('en-NG')}` : ' · no end date'}</p>}
+            {product.publishAt && new Date(product.publishAt) > new Date() && <p>Scheduled to publish: {new Date(product.publishAt).toLocaleString('en-NG')}</p>}<span className={`vendor-status vendor-status-${product.status.toLowerCase()}`}>{product.status}</span><span style={{display:'inline-block',marginLeft:6,padding:'3px 7px',borderRadius:999,fontSize:10,fontWeight:800,background:product.stock===0?'#fee2e2':product.stock<=5?'#fef3c7':'#dcfce7',color:product.stock===0?'#991b1b':product.stock<=5?'#92400e':'#166534'}}>{product.stock===0?'Out of stock':product.stock<=5?'Low stock':'In stock'}</span></div>
           </div>
           <div className="vendor-stock-controls">
             <label htmlFor={`stock-${product.id}`}>Stock quantity</label>
@@ -238,6 +259,14 @@ export default function VendorProductsManager() {
             <input id={`edit-images-${product.id}`} name="imageFiles" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple />
             <p className="muted">If replacing, select 3–6 photos. Leave empty to keep the current photos.</p>
             <p className="muted">Current photos: {product.images?.length ?? 0}</p>
+            <label htmlFor={`edit-publish-at-${product.id}`}>Schedule publication</label>
+            <input id={`edit-publish-at-${product.id}`} name="publishAt" type="datetime-local" defaultValue={product.publishAt ? new Date(product.publishAt).toISOString().slice(0,16) : ''} />
+            <label htmlFor={`edit-promotion-price-${product.id}`}>Promotion price (NGN)</label>
+            <input id={`edit-promotion-price-${product.id}`} name="promotionPrice" type="number" min="0.01" step="0.01" defaultValue={product.promotionPrice ?? ''} />
+            <div className="vendor-product-fields">
+              <div><label htmlFor={`edit-promotion-start-${product.id}`}>Promotion starts</label><input id={`edit-promotion-start-${product.id}`} name="promotionStartsAt" type="datetime-local" defaultValue={product.promotionStartsAt ? new Date(product.promotionStartsAt).toISOString().slice(0,16) : ''} /></div>
+              <div><label htmlFor={`edit-promotion-end-${product.id}`}>Promotion ends</label><input id={`edit-promotion-end-${product.id}`} name="promotionEndsAt" type="datetime-local" defaultValue={product.promotionEndsAt ? new Date(product.promotionEndsAt).toISOString().slice(0,16) : ''} /></div>
+            </div>
             <button type="submit" disabled={editSaving}>{editSaving ? 'Saving changes…' : 'Save product changes'}</button>
           </form>}
         </article>)}
