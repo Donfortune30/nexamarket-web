@@ -28,6 +28,7 @@ export default function ProductCatalog() {
   const [query, setQuery] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState('');
   const [category, setCategory] = useState('');
+  const [displaySection, setDisplaySection] = useState('');
   const [sort, setSort] = useState('newest');
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
@@ -40,12 +41,15 @@ export default function ProductCatalog() {
     const params = new URLSearchParams(window.location.search);
     const initialQuery = params.get('q') || '';
     const initialCategory = params.get('category') || '';
+    const requestedDisplaySection = params.get('displaySection') || '';
+    const initialDisplaySection = ['STANDARD', 'NEW_ARRIVAL', 'SPECIAL_OFFER'].includes(requestedDisplaySection) ? requestedDisplaySection : '';
     const requestedSort = params.get('sort') || 'newest';
     const initialSort = ['newest', 'price_asc', 'price_desc'].includes(requestedSort) ? requestedSort : 'newest';
     const requestedPage = Number.parseInt(params.get('page') || '1', 10);
     const initialPage = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, 10000) : 1;
     setQuery(initialQuery);
     setSubmittedQuery(initialQuery);
+    setDisplaySection(initialDisplaySection);
     setSort(initialSort);
     setPage(initialPage);
     fetch('/api/categories').then(r => {
@@ -65,12 +69,13 @@ export default function ProductCatalog() {
     const params = new URLSearchParams();
     if (submittedQuery) params.set('q', submittedQuery);
     if (category) params.set('category', category);
+    if (displaySection) params.set('displaySection', displaySection);
     if (sort !== 'newest') params.set('sort', sort);
     if (page > 1) params.set('page', String(page));
     const queryString = params.toString();
     const nextUrl = queryString ? `/products?${queryString}` : '/products';
     window.history.replaceState(window.history.state, '', nextUrl);
-  }, [submittedQuery, category, sort, page]);
+  }, [submittedQuery, category, displaySection, sort, page]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -80,6 +85,7 @@ export default function ProductCatalog() {
       const params = new URLSearchParams({ page: String(page), limit: '20', sort });
       if (submittedQuery) params.set('q', submittedQuery);
       if (category) params.set('category', category);
+      if (displaySection) params.set('displaySection', displaySection);
       try {
         const response = await fetch(`/api/products?${params.toString()}`, { signal: controller.signal });
         const data: Result & { message?: string } = await response.json();
@@ -98,7 +104,7 @@ export default function ProductCatalog() {
     }
     load();
     return () => controller.abort();
-  }, [page, submittedQuery, category, sort]);
+  }, [page, submittedQuery, category, displaySection, sort]);
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -118,6 +124,14 @@ export default function ProductCatalog() {
         <select value={category} onChange={e => { setCategory(e.target.value); setPage(1); }}>
           <option value="">{t('allCategories')}</option>
           {categories.map(item => <option key={item.id} value={item.slug}>{item.name}</option>)}
+        </select>
+      </label>
+      <label>Storefront section
+        <select value={displaySection} onChange={e => { setDisplaySection(e.target.value); setPage(1); }}>
+          <option value="">All listings</option>
+          <option value="STANDARD">Regular listings</option>
+          <option value="NEW_ARRIVAL">New arrivals</option>
+          <option value="SPECIAL_OFFER">Special offers</option>
         </select>
       </label>
       <label>{t('sortBy')}

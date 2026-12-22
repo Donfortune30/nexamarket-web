@@ -171,8 +171,8 @@ export default async function Home() {
           description="Fresh listings from approved marketplace sellers."
           products={featuredProducts}
         />
-        <ProductDiscoverySection title="New arrivals" eyebrow="JUST ADDED BY OUR SELLERS" description="Discover products sellers have selected for their new-arrival collections." products={newArrivalProducts} />
-        <ProductDiscoverySection title="Special offers" eyebrow="SELLER PROMOTIONS" description="Explore products sellers have placed in their special-offer collections." products={specialOfferProducts} />
+        <ProductDiscoverySection title="New arrivals" eyebrow="JUST ADDED BY OUR SELLERS" description="Discover products sellers have selected for their new-arrival collections." products={newArrivalProducts} href="/products?displaySection=NEW_ARRIVAL" />
+        <ProductDiscoverySection title="Special offers" eyebrow="SELLER PROMOTIONS" description="Explore products sellers have placed in their special-offer collections." products={specialOfferProducts} href="/products?displaySection=SPECIAL_OFFER" />
         <FlashSaleSection campaigns={flashSaleCampaigns} />
         <ProductDiscoverySection
           title="Recommended for you"
