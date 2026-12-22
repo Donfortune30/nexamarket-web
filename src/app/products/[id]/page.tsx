@@ -22,32 +22,6 @@ async function loadProduct(id: string): Promise<ProductSeoRecord | null> {
   const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(10000) }).catch(() => null);
   if (!response?.ok) return null;
   return await response.json();
-}port Link from 'next/link';
-import { notFound } from 'next/navigation';
-import WishlistToggle from '../../components/wishlist-toggle';
-import AddToCartButton from '../../components/add-to-cart-button';
-import MoneyDisplay from '../../components/money-display';
-import ProductReviewSection from '../../components/product-review-section';
-import ProductDiscoverySection, { type DiscoveryProduct } from '../../components/product-discovery-section';
-import { getApiBaseUrl } from '../../../lib/api-url';
-
-export const dynamic = 'force-dynamic';
-
-type ProductSeoRecord = {
-  id: string; name: string; description?: string | null; price: string | number;
-  promotionPrice?: string | number | null; promotionStartsAt?: string | null; promotionEndsAt?: string | null;
-  currency?: string; images?: string[]; stock: number; createdAt?: string;
-  vendor?: { name: string; slug: string };
-  category?: { name: string; slug: string } | null;
-};
-
-async function loadProduct(id: string): Promise<ProductSeoRecord | null> {
-  const url = new URL('https://lehjexrkqzqrexkwcgks.supabase.co/functions/v1/public-catalogue');
-  url.searchParams.set('id', id);
-  const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(20000) }).catch(() => null);
-  if (!response?.ok) return null;
-  const payload = await response.json();
-  return payload?.item ?? null;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
