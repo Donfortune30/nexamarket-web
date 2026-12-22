@@ -16,6 +16,13 @@ const money = (value: string | number) => new Intl.NumberFormat('en-NG', {
 const allowedImageTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
 const maxImageSize = 5 * 1024 * 1024;
 
+const localDateTimeToIso = (value: FormDataEntryValue | null): string | undefined => {
+  const raw = String(value || '');
+  if (!raw) return undefined;
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
+};
+
 export default function VendorProductsManager() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -85,10 +92,10 @@ export default function VendorProductsManager() {
       stock: Number(data.get('stock')),
       images: [] as string[],
       status: String(data.get('status') || 'ACTIVE'),
-      publishAt: String(data.get('publishAt') || '') || undefined,
+      publishAt: localDateTimeToIso(data.get('publishAt')),
       promotionPrice: String(data.get('promotionPrice') || '') ? Number(data.get('promotionPrice')) : undefined,
-      promotionStartsAt: String(data.get('promotionStartsAt') || '') || undefined,
-      promotionEndsAt: String(data.get('promotionEndsAt') || '') || undefined,
+      promotionStartsAt: localDateTimeToIso(data.get('promotionStartsAt')),
+      promotionEndsAt: localDateTimeToIso(data.get('promotionEndsAt')),
     };
     try {
       payload.images = await uploadProductImages(files);
@@ -114,10 +121,10 @@ export default function VendorProductsManager() {
       description: String(data.get('description') || ''),
       categoryId: String(data.get('categoryId') || ''),
       price: Number(data.get('price')),
-      publishAt: String(data.get('publishAt') || '') || null,
+      publishAt: localDateTimeToIso(data.get('publishAt')) ?? null,
       promotionPrice: String(data.get('promotionPrice') || '') ? Number(data.get('promotionPrice')) : null,
-      promotionStartsAt: String(data.get('promotionStartsAt') || '') || null,
-      promotionEndsAt: String(data.get('promotionEndsAt') || '') || null,
+      promotionStartsAt: localDateTimeToIso(data.get('promotionStartsAt')) ?? null,
+      promotionEndsAt: localDateTimeToIso(data.get('promotionEndsAt')) ?? null,
     };
     const files = data.getAll('imageFiles').filter((file): file is File => file instanceof File && file.size > 0);
     if (payload.name.length < 2 || !Number.isFinite(payload.price) || payload.price <= 0) {
