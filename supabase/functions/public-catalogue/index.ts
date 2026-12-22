@@ -76,7 +76,7 @@ Deno.serve(async (request: Request) => {
     if (category) query = query.eq("category.slug", category);
     if (displaySection) query = query.eq("displaySection", displaySection);
     if (search) {
-      const safeSearch = search.replace(/[,%()]/g, " ").replace(/\\s+/g, " ").trim();
+      const safeSearch = search.replace(/[,%()]/g, " ").replace(/\s+/g, " ").trim();
       if (safeSearch) {
         const searchFilter = `or(name.ilike.%${safeSearch}%,description.ilike.%${safeSearch}%)`;
         query = query.or(`and(publishAt.is.null,${searchFilter}),and(publishAt.lte.${publishedAt},${searchFilter})`);
