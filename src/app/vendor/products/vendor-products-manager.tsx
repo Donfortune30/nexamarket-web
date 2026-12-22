@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useState } from 'react';
 type Category = { id: string; name: string; slug: string };
 type Product = {
   id: string; name: string; description?: string | null; price: string | number; promotionPrice?: string | number | null; promotionStartsAt?: string | null; promotionEndsAt?: string | null; publishAt?: string | null; stock: number;
-  categoryId?: string | null; status: 'DRAFT' | 'ACTIVE' | 'ARCHIVED'; images: string[];
+  categoryId?: string | null; displaySection: 'STANDARD' | 'NEW_ARRIVAL' | 'SPECIAL_OFFER'; status: 'DRAFT' | 'ACTIVE' | 'ARCHIVED'; images: string[];
   category?: { name: string } | null;
   stockAdjustments?: Array<{ id: string; previousStock: number; newStock: number; quantityDelta: number; reason?: string | null; createdAt: string }>;
 };
@@ -88,6 +88,7 @@ export default function VendorProductsManager() {
       name: String(data.get('name') || ''),
       description: String(data.get('description') || ''),
       categoryId: String(data.get('categoryId') || '') || undefined,
+      displaySection: String(data.get('displaySection') || 'STANDARD'),
       price: Number(data.get('price')),
       stock: Number(data.get('stock')),
       images: [] as string[],
@@ -116,10 +117,11 @@ export default function VendorProductsManager() {
     event.preventDefault();
     setError(''); setMessage(''); setEditSaving(true);
     const data = new FormData(event.currentTarget);
-    const payload: { name: string; description: string; categoryId: string; price: number; images?: string[]; publishAt?: string | null; promotionPrice?: number | null; promotionStartsAt?: string | null; promotionEndsAt?: string | null } = {
+    const payload: { name: string; description: string; categoryId: string; displaySection: string; price: number; images?: string[]; publishAt?: string | null; promotionPrice?: number | null; promotionStartsAt?: string | null; promotionEndsAt?: string | null } = {
       name: String(data.get('name') || '').trim(),
       description: String(data.get('description') || ''),
       categoryId: String(data.get('categoryId') || ''),
+      displaySection: String(data.get('displaySection') || 'STANDARD'),
       price: Number(data.get('price')),
       publishAt: localDateTimeToIso(data.get('publishAt')) ?? null,
       promotionPrice: String(data.get('promotionPrice') || '') ? Number(data.get('promotionPrice')) : null,
@@ -182,6 +184,13 @@ export default function VendorProductsManager() {
           <option value="">Choose a category</option>
           {categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
+        <label className="field-optional" htmlFor="product-display-section">Storefront display section</label>
+        <select id="product-display-section" name="displaySection" defaultValue="STANDARD">
+          <option value="STANDARD">Regular store listing</option>
+          <option value="NEW_ARRIVAL">New arrivals</option>
+          <option value="SPECIAL_OFFER">Special offers</option>
+        </select>
+        <p className="muted">Choose where shoppers can discover this product. Featured placements and flash sales remain separately managed by marketplace administration.</p>
         <label className="field-optional" htmlFor="product-description">Description</label>
         <textarea id="product-description" name="description" rows={3} maxLength={4000} placeholder="Describe your product" />
         <div className="vendor-product-fields">
@@ -218,7 +227,7 @@ export default function VendorProductsManager() {
           <div className="vendor-product-summary">
             <div className="vendor-product-thumb">{product.images?.[0] ? <img src={product.images[0]} alt="" /> : <span>Item</span>}</div>
             <div><h3>{product.name}</h3><p>{product.category?.name || 'Uncategorised'} · {money(product.price)}{product.promotionPrice != null ? ` · Promo ${money(product.promotionPrice)}` : ''}</p>
-              {product.publishAt && new Date(product.publishAt) > new Date() && <small className="muted">Scheduled for {new Date(product.publishAt).toLocaleString('en-NG')}</small>}<span className={`vendor-status vendor-status-${product.status.toLowerCase()}`}>{product.status}</span><span style={{display:'inline-block',marginLeft:6,padding:'3px 7px',borderRadius:999,fontSize:10,fontWeight:800,background:product.stock===0?'#fee2e2':product.stock<=5?'#fef3c7':'#dcfce7',color:product.stock===0?'#991b1b':product.stock<=5?'#92400e':'#166534'}}>{product.stock===0?'Out of stock':product.stock<=5?'Low stock':'In stock'}</span></div>
+              <small className="muted">{product.displaySection === 'NEW_ARRIVAL' ? 'New arrival' : product.displaySection === 'SPECIAL_OFFER' ? 'Special offer' : 'Regular listing'}</small>{product.publishAt && new Date(product.publishAt) > new Date() && <small className="muted">Scheduled for {new Date(product.publishAt).toLocaleString('en-NG')}</small>}<span className={`vendor-status vendor-status-${product.status.toLowerCase()}`}>{product.status}</span><span style={{display:'inline-block',marginLeft:6,padding:'3px 7px',borderRadius:999,fontSize:10,fontWeight:800,background:product.stock===0?'#fee2e2':product.stock<=5?'#fef3c7':'#dcfce7',color:product.stock===0?'#991b1b':product.stock<=5?'#92400e':'#166534'}}>{product.stock===0?'Out of stock':product.stock<=5?'Low stock':'In stock'}</span></div>
           </div>
           <div className="vendor-stock-controls">
             <label htmlFor={`stock-${product.id}`}>Stock quantity</label>
@@ -257,6 +266,12 @@ export default function VendorProductsManager() {
             <select id={`edit-category-${product.id}`} name="categoryId" defaultValue={product.categoryId || ''}>
               <option value="">Uncategorised</option>
               {categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+            <label className="field-optional" htmlFor={`edit-display-section-${product.id}`}>Storefront display section</label>
+            <select id={`edit-display-section-${product.id}`} name="displaySection" defaultValue={product.displaySection || 'STANDARD'}>
+              <option value="STANDARD">Regular store listing</option>
+              <option value="NEW_ARRIVAL">New arrivals</option>
+              <option value="SPECIAL_OFFER">Special offers</option>
             </select>
             <label className="field-required" htmlFor={`edit-price-${product.id}`}>Price (NGN)</label>
             <input id={`edit-price-${product.id}`} name="price" type="number" required min="0.01" step="0.01" defaultValue={Number(product.price)} />
