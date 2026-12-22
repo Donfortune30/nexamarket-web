@@ -931,3 +931,19 @@ button{touch-action:manipulation}
 
 .business-document-privacy{grid-column:span 2;margin:0;padding:10px 12px;background:#f3f6fa;border-radius:8px;color:#667085;font-size:12px;line-height:1.5}
 @media(max-width:620px){.business-document-privacy{grid-column:1}}
+
+
+/* Public seller reputation and trust profile */
+.store-profile-main { min-width: 0; flex: 1; }
+.store-trust-badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.store-trust-badge { display: inline-flex; align-items: center; border: 1px solid var(--border, #d8dce3); border-radius: 999px; padding: 6px 11px; font-size: .78rem; font-weight: 650; }
+.store-business-verified { border-color: #9ac8ad; color: #17643a; background: #effaf3; }
+.store-reputation-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.store-reputation-grid > div { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 12px; border: 1px solid var(--border, #d8dce3); border-radius: 12px; background: var(--surface, #fff); }
+.store-reputation-grid strong { font-size: 1.05rem; overflow-wrap: anywhere; }
+.store-reputation-grid span { color: var(--muted, #667085); font-size: .78rem; line-height: 1.4; }
+.store-reputation-note { margin-top: 12px; color: var(--muted, #667085); font-size: .8rem; line-height: 1.5; }
+@media (max-width: 640px) {
+  .store-reputation-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .store-profile { align-items: flex-start; }
+}
