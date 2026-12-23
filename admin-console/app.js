@@ -926,7 +926,7 @@
       checks.innerHTML=(report.checks||[]).map(item=>{
         const cls=item.status==='ready'?'status-approved':item.status==='blocker'?'status-rejected':'status-pending';
         const label=item.status==='ready'?'Ready':item.status==='blocker'?'Blocker':'Attention';
-        const destination={'approved-vendors':'vendors','active-products':'products','delivery-coverage':'shipping-rates','bank-transfer':'store-settings','commission-policy':'store-settings','support-contact':'store-settings'}[item.id];
+        const destination={'approved-vendors':'vendors','active-products':'products','delivery-coverage':'shipping-rates','bank-transfer':'store-settings','commission-policy':'store-settings','settlement-ledger':'payments','support-contact':'store-settings'}[item.id];
         return '<article class="record-card"><div class="record-heading"><div><strong>'+escapeHtml(item.label)+'</strong><p>'+escapeHtml(item.detail)+'</p></div><span class="status-pill '+cls+'">'+label+'</span></div>'+(item.action?'<p class="muted"><strong>Next action:</strong> '+escapeHtml(item.action)+'</p>':'')+(destination?'<div class="record-actions"><button type="button" class="secondary-button" data-readiness-page="'+destination+'">Open workspace →</button></div>':'')+'</article>';
       }).join('')||'<div class="empty-state">No readiness checks are available.</div>';
     } catch(error) {
