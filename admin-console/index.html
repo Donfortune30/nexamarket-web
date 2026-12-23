@@ -275,7 +275,7 @@
             <label>City (optional)<input id="shipping-city" maxlength="100" placeholder="Leave blank for entire state"></label>
             <label>Delivery method<input id="shipping-method" required minlength="2" maxlength="80" placeholder="e.g. Standard delivery"></label>
             <label>Delivery fee<input id="shipping-fee" type="number" min="0" max="999999999999.99" step="0.01" required></label>
-            <label>Currency<select id="shipping-currency"><option value="NGN">NGN — Nigerian naira</option><option value="USD">USD — US dollar</option><option value="GBP">GBP — Pound sterling</option><option value="EUR">EUR — Euro</option></select></label>
+            <label>Currency<input id="shipping-currency" value="NGN" readonly aria-label="Delivery fee currency"></label>
             <label>Minimum delivery days<input id="shipping-min-days" type="number" min="1" max="60" value="1" required></label>
             <label>Maximum delivery days<input id="shipping-max-days" type="number" min="1" max="90" value="5" required></label>
           </div>
