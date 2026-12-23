@@ -120,7 +120,7 @@
     if(page==='categories') loadCategories();
     if(page==='reviews') {reviewPage=1;loadReviews();productQuestionPage=1;loadAdminProductQuestions();}
     if(page==='orders') {orderPage=1;loadOrders();loadInventoryReconciliation();}
-    if(page==='payments') {loadManualPayments();loadRefundRequests();}
+    if(page==='payments') {loadManualPayments();loadSettlementReconciliation();loadRefundRequests();}
     if(page==='payouts') loadPayoutRequests();
     if(page==='ledger') {ledgerPage=1;loadAdminLedger();}
     if(page==='support') {supportPage=1;loadSupport();}
@@ -969,6 +969,44 @@
     finally { button.disabled=false; }
   }
 
+  async function loadSettlementReconciliation() {
+    const list=$('settlement-reconciliation-list');
+    if(!list)return;
+    list.innerHTML='<div class="loading-state">Checking successful payments…</div>';
+    try {
+      const result=await api('/payments/admin/ledger-reconciliation');
+      const payments=Array.isArray(result?.payments)?result.payments:[];
+      const warning=result?.commissionConfigured
+        ? '<p class="settings-help">Commission policy: <strong>'+Number(result.commissionPercent).toFixed(2)+'%</strong>. Reconciliation writes only missing, idempotent seller-ledger entries.</p>'
+        : '<p class="settings-help"><strong>Commission policy is not configured.</strong> Set the approved percentage in Storefront Settings before posting any seller-ledger entries.</p>';
+      if(!payments.length) {
+        list.innerHTML=warning+'<div class="empty-state"><strong>No successful payments are missing seller-ledger entries</strong>Every successful payment with active seller allocations is represented in the seller ledger.</div>';
+        return;
+      }
+      list.innerHTML=warning+payments.map(payment=>{
+        const order=payment.order||{};
+        const sellers=(order.vendorOrders||[]).map(group=>'<div><span>'+escapeHtml(group.vendor?.name||'Seller')+'</span><strong>'+money(group.subtotal)+'</strong></div>').join('');
+        return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(order.orderNumber||'Order')+'</h3><p>'+escapeHtml(payment.provider||'Payment')+' · verified '+escapeHtml(date(payment.verifiedAt||payment.createdAt))+'</p></div><span class="status-pill status-warning">Ledger missing</span></div><div class="order-total"><span>Verified payment amount</span><strong>'+money(payment.amount)+'</strong></div><div class="detail-grid">'+sellers+'</div><div class="action-buttons"><button class="primary-button" type="button" data-settlement-reconcile="'+escapeHtml(payment.id)+'" '+(result.commissionConfigured?'':'disabled')+'>Post missing seller-ledger entries</button></div></article>';
+      }).join('');
+    } catch(error) {
+      list.innerHTML='<div class="empty-state"><strong>Unable to load settlement reconciliation</strong>'+escapeHtml(error.message)+'</div>';
+    }
+  }
+
+  async function reconcileSettlementLedger(id) {
+    const button=document.querySelector('[data-settlement-reconcile="'+CSS.escape(id)+'"]');
+    if(!confirm('Post the missing seller credit and marketplace commission entries for this already verified payment? This records ledger entries only; it does not transfer funds.'))return;
+    if(button)button.disabled=true;
+    try {
+      const result=await api('/payments/admin/'+encodeURIComponent(id)+'/reconcile-ledger',{method:'POST'});
+      showMessage(result.createdEntries>0?'Posted '+result.createdEntries+' seller-ledger entries. No funds were transferred.':'Ledger entries already existed; no duplicates were created.');
+      await loadSettlementReconciliation();
+    } catch(error) {
+      showMessage(error.message||'Unable to reconcile seller ledger entries.',true);
+      if(button)button.disabled=false;
+    }
+  }
+
   async function loadManualPayments() {
     const list=$('manual-payment-list'); list.innerHTML='<div class="loading-state">Loading manual payments…</div>';
     try {
@@ -1354,7 +1392,8 @@
   $('mfa-continue').addEventListener('click',async()=>{if(!pendingMfaSession)return;try{await activateAdminSession(pendingMfaSession);pendingMfaSession=null;}catch(error){$('mfa-error').textContent=error.message;$('mfa-error').hidden=false;}});
   $('admin-profile-form').addEventListener('submit',saveAdminProfile);
   $('store-settings-form').addEventListener('submit',saveStoreSettings);
-  $('refresh-manual-payments').addEventListener('click',loadManualPayments);
+  $('refresh-manual-payments').addEventListener('click',()=>{loadManualPayments();loadSettlementReconciliation();});
+  $('refresh-ledger-reconciliation')?.addEventListener('click',loadSettlementReconciliation);
   $('refresh-payouts')?.addEventListener('click',loadPayoutRequests);
   $('payout-status')?.addEventListener('change',loadPayoutRequests);
   $('payout-request-list')?.addEventListener('click',event=>{const button=event.target.closest('[data-payout-action]');if(button)payoutAction(button.dataset.id,button.dataset.payoutAction);});
@@ -1365,6 +1404,7 @@
   $('ledger-next').addEventListener('click',()=>{if(ledgerPage<ledgerPages){ledgerPage++;loadAdminLedger();}});
 
   $('manual-payment-list').addEventListener('click',event=>{const button=event.target.closest('[data-manual-payment-confirm]');if(button)confirmManualPayment(button.dataset.manualPaymentConfirm);});
+  $('settlement-reconciliation-list')?.addEventListener('click',event=>{const button=event.target.closest('[data-settlement-reconcile]');if(button)reconcileSettlementLedger(button.dataset.settlementReconcile);});
   $('refresh-refunds').addEventListener('click',loadRefundRequests);
   $('refund-request-list').addEventListener('click',event=>{const button=event.target.closest('[data-refund-update]');if(button)updateRefundRequest(button.dataset.refundUpdate,button.dataset.refundStatus);});
   $('order-list').addEventListener('click',event=>{const button=event.target.closest('[data-refund-request]');if(button)requestRefund(button.dataset.refundRequest);});
