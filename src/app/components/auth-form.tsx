@@ -59,8 +59,8 @@ export default function AuthForm({ mode }: AuthFormProps) {
       <input id="password" name="password" type="password" autoComplete={isRegister ? 'new-password' : 'current-password'} required minLength={isRegister ? 10 : 1} />
       {isRegister && <>
         <p className="form-hint">Use at least 10 characters with uppercase and lowercase letters, a number and a symbol.</p>
-        <label className="consent-check"><input type="checkbox" name="acceptTerms" required /> <span>I have read and agree to the <Link href="/terms" target="_blank">Terms of Service</Link>.</span></label>
-        <label className="consent-check"><input type="checkbox" name="acceptPrivacy" required /> <span>I have read the <Link href="/privacy" target="_blank">Privacy Policy</Link> and acknowledge how my information is handled.</span></label>
+        <label className="consent-check"><input type="checkbox" name="acceptTerms" required /> <span>I have read and agree to the <Link href="/terms" target="_blank">Terms of Service (v1)</Link>.</span></label>
+        <label className="consent-check"><input type="checkbox" name="acceptPrivacy" required /> <span>I have read the <Link href="/privacy" target="_blank">Privacy Policy (v1)</Link> and acknowledge how my information is handled.</span></label>
       </>}
       {error && <p className="error" role="alert">{error}</p>}
       <button type="submit" disabled={busy}>{busy ? 'Please wait…' : isRegister ? 'Create customer account' : 'Sign in securely'}</button>

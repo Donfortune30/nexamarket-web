@@ -62,6 +62,7 @@
         <button class="nav-link" data-page="ledger"><span class="nav-icon">▥</span> Financial ledger</button>
         <button class="nav-link" data-page="support"><span class="nav-icon">✉</span> Support</button>
         <button class="nav-link" data-page="newsletter"><span class="nav-icon">✉</span> Newsletter</button>
+        <button class="nav-link" data-page="agreements"><span class="nav-icon">▤</span> Agreement audit</button>
         <button class="nav-link" data-page="store-settings"><span class="nav-icon">⚙</span> Store settings</button>
         <button class="nav-link" data-page="shipping-rates"><span class="nav-icon">⇢</span> Shipping rates</button>
         <button class="nav-link" data-page="merchandising"><span class="nav-icon">✦</span> Merchandising</button>
@@ -219,6 +220,14 @@
         <div class="page-intro" style="margin-top:16px"><span id="ledger-page-info" class="muted">Page 1</span><div class="action-buttons"><button id="ledger-prev" class="secondary-button" disabled>Previous</button><button id="ledger-next" class="secondary-button" disabled>Next</button></div></div>
         <p class="settings-help">Ledger entries are append-only. A zero-entry ledger means no posting rules have been activated; gross sales are not seller payable balances. Commission, refund allocation and payout policy must be approved before financial postings are enabled.</p>
       </section>
+      <section id="page-agreements" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">LEGAL ACCEPTANCE RECORDS</div><h2>Marketplace agreement audit</h2><p>Review customer Terms of Service, Privacy Policy and seller agreement acceptance records. Records are retained with the exact version and acceptance time.</p></div><button id="refresh-agreement-acceptances" class="secondary-button" type="button">↻ Refresh</button></div>
+        <div id="agreement-totals" class="metric-grid"><div class="loading-state">Loading agreement totals…</div></div>
+        <div class="toolbar"><label>Agreement type<select id="agreement-type"><option value="ALL">All agreement types</option><option value="CUSTOMER_TERMS">Customer Terms of Service</option><option value="PRIVACY_POLICY">Privacy Policy</option><option value="VENDOR_AGREEMENT">Seller Agreement</option></select></label></div>
+        <div id="agreement-acceptance-list" class="record-list"><div class="loading-state">Loading acceptance records…</div></div>
+        <div class="page-intro" style="margin-top:16px"><span id="agreement-page-info" class="muted">Page 1</span><div class="action-buttons"><button id="agreement-prev" class="secondary-button" disabled>Previous</button><button id="agreement-next" class="secondary-button" disabled>Next</button></div></div>
+      </section>
+
       <section id="page-store-settings" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">MARKETPLACE CONFIGURATION</div><h2>Storefront settings</h2><p>Manage the public marketplace identity and customer-facing contact details.</p></div><button id="refresh-store-settings" class="secondary-button" type="button">↻ Refresh</button></div>
         <form id="store-settings-form" class="content-card store-settings-form">
