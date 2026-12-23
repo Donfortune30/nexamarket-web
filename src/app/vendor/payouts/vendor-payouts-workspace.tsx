@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
+import SellerFinancialStatement from './seller-financial-statement';
 
 type Bank = { name: string; code: string };
 type Account = { bankName: string; accountName: string; accountNumberLast4: string; verifiedAt: string } | null;
@@ -105,6 +106,7 @@ export default function VendorPayoutsWorkspace() {
   }
 
   return <section style={{ display: 'grid', gap: 16 }}>
+    <SellerFinancialStatement />
     {error && <p className="vendor-message vendor-error" role="alert">{error}</p>}
     {message && <p className="vendor-message vendor-success" role="status">{message}</p>}
     {loading && !summary ? <div className="vendor-empty">Loading payout information…</div> : <>
