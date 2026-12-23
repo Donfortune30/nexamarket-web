@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 type Props = { email: string; initialValues?: { name: string; description?: string | null; businessType: string; businessAddress: string; contactPhone: string; contactEmail: string }; resubmission?: boolean };
 
@@ -59,7 +60,7 @@ export default function VendorApplicationForm({ email, initialValues, resubmissi
       <input id="contactPhone" name="contactPhone" type="tel" required minLength={8} maxLength={20} placeholder="+234..." defaultValue={initialValues?.contactPhone ?? ''} />
       <label className="field-required" htmlFor="contactEmail">Business email</label>
       <input id="contactEmail" name="contactEmail" type="email" required maxLength={254} defaultValue={initialValues?.contactEmail ?? email} />
-      {!resubmission && <label className="vendor-terms field-required"><input type="checkbox" name="acceptTerms" required /> <span>I confirm these details are accurate and agree to the vendor application terms.</span></label>}
+      {!resubmission && <label className="vendor-terms field-required"><input type="checkbox" name="acceptTerms" required /> <span>I confirm these details are accurate and have read and agree to the <Link href="/terms" target="_blank">NexaMarket Seller Agreement (Terms of Service, v1)</Link>.</span></label>}
       {error && <p className="vendor-message vendor-error" role="alert">{error}</p>}
       {success && <p className="vendor-message vendor-success" role="status">{success}</p>}
       <button type="submit" disabled={submitting}>{submitting ? 'Submitting application…' : resubmission ? 'Resubmit corrected application' : 'Submit application'}</button>
