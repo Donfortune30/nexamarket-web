@@ -53,6 +53,8 @@
   let ledgerEntries = [];
   let ledgerTotals = [];
   let payoutRequests = [];
+  let agreementPage = 1;
+  let agreementPages = 1;
 
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const money = (value) => new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:2}).format(Number(value || 0));
@@ -98,10 +100,10 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','newsletter','store-settings','shipping-rates','merchandising','profile'].includes(page)) page='overview';
+    if(!['overview','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','newsletter','store-settings','agreements','shipping-rates','merchandising','profile'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='profile'?'Admin profile & settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='profile'?'Admin profile & settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='vendors') loadVendors();
     if(page==='business-verifications') {businessVerificationPage=1;loadBusinessVerifications();}
@@ -116,6 +118,7 @@
     if(page==='support') {supportPage=1;loadSupport();}
     if(page==='newsletter') {newsletterPage=1;loadNewsletter();}
     if(page==='store-settings') loadStoreSettings();
+    if(page==='agreements') {agreementPage=1;loadAgreementAcceptances();}
     if(page==='shipping-rates') loadShippingRates();
     if(page==='merchandising') loadMerchandising();
     if(page==='profile') loadAdminProfile();
@@ -792,6 +795,22 @@
       showMessage(reactivate?'Delivery rate reactivated.':'Delivery rate deactivated.');await loadShippingRates();
     } catch(error){showMessage(error.message,true);}
   }
+  async function loadAgreementAcceptances() {
+    const list=$('agreement-acceptance-list');
+    list.innerHTML='<div class="loading-state">Loading agreement acceptance records…</div>';
+    try {
+      const params=new URLSearchParams({type:$('agreement-type').value,page:String(agreementPage),limit:'25'});
+      const data=await api('/vendors/admin/agreement-acceptances?'+params.toString());
+      agreementPages=data.pages||1;agreementPage=data.page||agreementPage;
+      $('agreement-page-info').textContent='Page '+agreementPage+' of '+agreementPages+' · '+(data.total||0)+' records';
+      $('agreement-prev').disabled=agreementPage<=1;$('agreement-next').disabled=agreementPage>=agreementPages;
+      const labels={CUSTOMER_TERMS:'Customer Terms of Service',PRIVACY_POLICY:'Privacy Policy',VENDOR_AGREEMENT:'Seller Agreement'};
+      $('agreement-totals').innerHTML=(data.totalsByAgreement||[]).map(item=>'<article class="metric-card"><span>'+escapeHtml(labels[item.agreementType]||item.agreementType)+' · '+escapeHtml(item.version)+'</span><strong>'+Number(item.count||0)+'</strong><small>Recorded acceptances</small></article>').join('')||'<div class="empty-state">No acceptance records have been recorded.</div>';
+      if(!data.items?.length){list.innerHTML='<div class="empty-state">No acceptance records match this filter.</div>';return;}
+      list.innerHTML=data.items.map(item=>{const user=item.user||{};const name=[user.firstName,user.lastName].filter(Boolean).join(' ')||'Account';return '<article class="record-card"><div class="record-main"><div><strong>'+escapeHtml(name)+'</strong><small>'+escapeHtml(user.email||'')+' · '+escapeHtml(user.role||'')+'</small></div><span class="status status-approved">'+escapeHtml(labels[item.agreementType]||item.agreementType)+' · '+escapeHtml(item.version)+'</span></div><div class="record-meta"><span>Accepted '+escapeHtml(date(item.acceptedAt))+'</span><span>Account ID: '+escapeHtml(user.id||'')+'</span></div></article>';}).join('');
+    } catch(error) {list.innerHTML='<div class="empty-state">'+escapeHtml(error.message||'Unable to load acceptance records.')+'</div>';showMessage(error.message,true);}
+  }
+
   async function loadStoreSettings() {
     try {
       const settings=await api('/store-settings/admin');
@@ -1231,6 +1250,10 @@
   $('admin-password-form').addEventListener('submit',changeAdminPassword);
   $('refresh-admin-profile').addEventListener('click',loadAdminProfile);
   $('refresh-store-settings').addEventListener('click',loadStoreSettings);
+  $('refresh-agreement-acceptances').addEventListener('click',loadAgreementAcceptances);
+  $('agreement-type').addEventListener('change',()=>{agreementPage=1;loadAgreementAcceptances();});
+  $('agreement-prev').addEventListener('click',()=>{if(agreementPage>1){agreementPage--;loadAgreementAcceptances();}});
+  $('agreement-next').addEventListener('click',()=>{if(agreementPage<agreementPages){agreementPage++;loadAgreementAcceptances();}});
   $('admin-theme').addEventListener('change',()=>{localStorage.setItem('nexa_admin_theme',$('admin-theme').value);applyAppearance();});
   $('admin-density').addEventListener('change',()=>{localStorage.setItem('nexa_admin_density',$('admin-density').value);applyAppearance();});
   $('setup-form').addEventListener('submit',bootstrapAdmin);
