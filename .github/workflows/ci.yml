@@ -13,6 +13,7 @@ jobs:
         with:
           node-version: 20
       - run: npm install --no-audit --no-fund
+      - run: node --test test/localization-coverage.test.cjs
       - run: npm run build
       - name: Validate standalone admin console assets
         run: |
