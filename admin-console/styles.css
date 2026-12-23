@@ -237,3 +237,5 @@ body[data-theme="dark"] .sidebar::-webkit-scrollbar-thumb{background:#49627f}
 
 .launch-readiness-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}
 @media(max-width:700px){.launch-readiness-grid{grid-template-columns:1fr}}
+
+.mfa-secret-panel{margin:18px 0;padding:14px;border:1px solid #dce3ec;border-radius:10px;background:#f4f7fb;display:grid;gap:9px}.mfa-secret{display:block;overflow-wrap:anywhere;font-size:15px;letter-spacing:1px;padding:10px;background:#fff;border-radius:7px;color:#10243d}.mfa-recovery-list{white-space:pre-wrap;word-break:break-word;padding:14px;background:#f4f7fb;border:1px solid #dce3ec;border-radius:9px;font-size:13px;line-height:1.9}.security-good{color:#16835e}.login-card #mfa-view h2{font:800 22px Manrope;margin:12px 0 8px}.login-card #mfa-view form{margin-top:18px}
