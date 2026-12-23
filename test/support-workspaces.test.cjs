@@ -10,7 +10,7 @@ const customerSupport = read('src/app/support/page.tsx');
 
 test('support inbox and support contact settings are separate Support workspaces', () => {
   assert.match(adminHtml, /data-page="support">[\s\S]*?Support inbox/);
-  assert.match(adminHtml, /data-page="support-contacts">[\s\S]*?Support contact settings/);
+  assert.match(adminHtml, /data-page="support-contacts">[\s\S]*?Support email &amp; phone/);
   assert.match(adminHtml, /id="page-support"/);
   assert.match(adminHtml, /id="page-support-contacts"/);
   assert.match(adminHtml, /id="support-contact-form"/);
@@ -31,7 +31,7 @@ test('customer support page displays configured public email and phone contacts'
 });
 
 test('Support is a collapsible navigation group with two independent pages', () => {
-  assert.match(adminHtml, /id="support-nav-toggle"[^>]*>[sS]*?Support/);
+  assert.match(adminHtml, /id="support-nav-toggle"[^>]*>[\s\S]*?Support/);
   assert.match(adminHtml, /id="support-nav-menu"[^>]*hidden/);
   assert.match(adminHtml, /data-page="support">[\s\S]*?Support inbox/);
   assert.match(adminHtml, /data-page="support-contacts">[\s\S]*?Support email &amp; phone/);
