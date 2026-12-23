@@ -1,7 +1,8 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import './humanized.css';
 import GlobalMobileNav from './components/global-mobile-nav';
+import AppInstallPrompt from './components/app-install-prompt';
 import GlobalLocalization from './components/global-localization';
 import { CartProvider } from './components/cart-context';
 import { MarketplacePreferencesBar, MarketplacePreferencesProvider } from './components/marketplace-preferences';
@@ -11,6 +12,9 @@ export const metadata: Metadata = {
   title: { default: 'NexaMarket | Discover stores and shop products', template: '%s | NexaMarket' },
   description: 'Discover products from independent stores, compare prices and shop across the NexaMarket marketplace.',
   applicationName: 'NexaMarket',
+  manifest: '/manifest.webmanifest',
+  icons: { icon: '/nexamarket-icon.svg' },
+  appleWebApp: { capable: true, title: 'NexaMarket', statusBarStyle: 'default' },
   openGraph: {
     type: 'website', siteName: 'NexaMarket', url: siteUrl,
     title: 'NexaMarket | Discover stores and shop products',
@@ -23,4 +27,5 @@ export const metadata: Metadata = {
   },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large' } },
 };
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) { return <html lang="en"><body><MarketplacePreferencesProvider><MarketplacePreferencesBar /><GlobalLocalization /><CartProvider>{children}</CartProvider><GlobalMobileNav /></MarketplacePreferencesProvider></body></html>; }
+export const viewport: Viewport = { themeColor: '#101c3a', width: 'device-width', initialScale: 1 };
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) { return <html lang="en"><body><MarketplacePreferencesProvider><MarketplacePreferencesBar /><GlobalLocalization /><CartProvider>{children}</CartProvider><GlobalMobileNav /><AppInstallPrompt /></MarketplacePreferencesProvider></body></html>; }
