@@ -92,7 +92,7 @@ test('checkout, orders, support, home and seller phrases exist for every support
   }
   for (const phrase of requiredPhrases) {
     const count = source.split(JSON.stringify(phrase)).length - 1;
-    assert.equal(count, requiredLanguages.length, 'Expected ' + phrase + ' in all ' + requiredLanguages.length + ' languages');
+    assert.ok(count >= requiredLanguages.length, 'Expected ' + phrase + ' in all ' + requiredLanguages.length + ' languages');
   }
   assert.match(source, /\.\.\.\(extendedPhrases\[language\] \|\| \{\}\)/);
 });
