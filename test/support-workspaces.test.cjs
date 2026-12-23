@@ -46,5 +46,9 @@ test('administrator profile and security actions live in the account-name dropdo
   assert.match(adminHtml, /Reset \/ change admin password/);
   assert.match(adminHtml, /Admin settings &amp; security/);
   assert.match(adminHtml, /id="admin-password-form"/);
-  assert.match(adminHtml, /data-profile-target/);
+  assert.match(adminHtml, /data-page="admin-profile"/);
+  assert.match(adminHtml, /data-page="admin-edit-profile"/);
+  assert.match(adminHtml, /data-page="admin-password"/);
+  assert.match(adminHtml, /data-page="admin-security"/);
+  assert.match(adminHtml, /data-page="admin-appearance"/);
 });
