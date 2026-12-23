@@ -228,6 +228,8 @@
       <section id="page-payments" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">PAYMENT OPERATIONS</div><h2>Manual payment verification</h2><p>Review customer bank transfer references and confirm cash collected for delivered COD orders. Only confirm after independently checking funds received.</p></div><button id="refresh-manual-payments" class="secondary-button" type="button">↻ Refresh</button></div>
         <div id="manual-payment-list" class="record-list"><div class="loading-state">Loading manual payments…</div></div>
+        <div class="page-intro refund-section-heading"><div><div class="eyebrow">SELLER LEDGER RECONCILIATION</div><h2>Successful payments missing seller entries</h2><p>Recover idempotent seller credits and marketplace commission entries for payments already verified by the payment provider. This does not initiate a bank transfer or move funds.</p></div><button id="refresh-ledger-reconciliation" class="secondary-button" type="button">↻ Refresh ledger checks</button></div>
+        <div id="settlement-reconciliation-list" class="record-list"><div class="loading-state">Checking successful payments…</div></div>
         <div class="page-intro refund-section-heading"><div><div class="eyebrow">REFUND OPERATIONS</div><h2>Refund requests</h2><p>Track full refunds. Process the refund through the bank or payment provider first, then record the external settlement reference here.</p></div><button id="refresh-refunds" class="secondary-button" type="button">↻ Refresh refunds</button></div>
         <div id="refund-request-list" class="record-list"><div class="loading-state">Loading refund requests…</div></div>
       </section>

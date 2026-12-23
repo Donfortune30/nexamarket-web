@@ -59,6 +59,7 @@
   let ledgerEntries = [];
   let ledgerTotals = [];
   let payoutRequests = [];
+  let paystackLiveEnabled = false;
   let agreementPage = 1;
   let agreementPages = 1;
 
@@ -120,7 +121,7 @@
     if(page==='categories') loadCategories();
     if(page==='reviews') {reviewPage=1;loadReviews();productQuestionPage=1;loadAdminProductQuestions();}
     if(page==='orders') {orderPage=1;loadOrders();loadInventoryReconciliation();}
-    if(page==='payments') {loadManualPayments();loadRefundRequests();}
+    if(page==='payments') {loadManualPayments();loadSettlementReconciliation();loadRefundRequests();}
     if(page==='payouts') loadPayoutRequests();
     if(page==='ledger') {ledgerPage=1;loadAdminLedger();}
     if(page==='support') {supportPage=1;loadSupport();}
@@ -920,13 +921,13 @@
         '<article class="metric-card"><span>Items needing attention</span><strong>'+Number(report.summary?.attentionChecks||0)+'</strong><small>Configuration decisions or setup</small></article>';
       $('launch-readiness-supply').innerHTML=[['Approved sellers',report.supply?.approvedVendors],['Pending applications',report.supply?.pendingVendors],['Active products',report.supply?.activeProducts],['Recorded orders',report.supply?.totalOrders]].map(([label,value])=>'<div><span>'+escapeHtml(label)+'</span><strong>'+Number(value||0).toLocaleString()+'</strong></div>').join('');
       $('launch-readiness-delivery').innerHTML='<strong>'+Number(report.delivery?.activeRates||0)+' active delivery rate(s)</strong><p>'+escapeHtml((report.delivery?.states||[]).join(' · ')||'No state/region coverage configured.')+'</p><p>Countries covered: '+escapeHtml((report.delivery?.countries||[]).join(', ')||'None')+'</p>';
-      $('launch-readiness-payments').innerHTML='<p>Available at checkout: <strong>'+escapeHtml((report.payments?.availableMethods||[]).join(', '))+'</strong></p><p>Paystack live: '+(report.payments?.paystackLiveConfigured?'Configured':'Not configured')+'</p><p>Bank transfer: '+(report.payments?.bankTransferConfigured?'Configured':'Not configured')+'</p><p>Cash on delivery: '+(report.payments?.cashOnDeliveryAvailable?'Available':'Unavailable')+'</p>';
+      $('launch-readiness-payments').innerHTML='<p>Available at checkout: <strong>'+escapeHtml((report.payments?.availableMethods||[]).join(', '))+'</strong></p><p>Paystack mode: '+escapeHtml(report.payments?.paystackMode||'not configured')+'</p><p>Sandbox credentials: '+(report.payments?.paystackTestConfigured?'Configured':'Not configured')+'</p><p>Live processing: '+(report.payments?.paystackLiveConfigured?'Enabled':'Not enabled')+'</p><p>Bank transfer: '+(report.payments?.bankTransferConfigured?'Configured':'Not configured')+'</p><p>Cash on delivery: '+(report.payments?.cashOnDeliveryAvailable?'Available':'Unavailable')+'</p>';
       $('launch-readiness-commission').innerHTML=report.commission?.configured?'<strong>'+Number(report.commission.percentage).toFixed(2)+'%</strong><p>Marketplace commission policy is configured.</p>':'<strong>Not configured</strong><p>No commission rate is assumed. Set the intended policy in Store Settings if platform fee revenue is required.</p>';
       $('launch-readiness-checked').textContent='Checked '+date(report.checkedAt);
       checks.innerHTML=(report.checks||[]).map(item=>{
         const cls=item.status==='ready'?'status-approved':item.status==='blocker'?'status-rejected':'status-pending';
         const label=item.status==='ready'?'Ready':item.status==='blocker'?'Blocker':'Attention';
-        const destination={'approved-vendors':'vendors','active-products':'products','delivery-coverage':'shipping-rates','bank-transfer':'store-settings','commission-policy':'store-settings','support-contact':'store-settings'}[item.id];
+        const destination={'approved-vendors':'vendors','active-products':'products','delivery-coverage':'shipping-rates','bank-transfer':'store-settings','commission-policy':'store-settings','settlement-ledger':'payments','support-contact':'store-settings'}[item.id];
         return '<article class="record-card"><div class="record-heading"><div><strong>'+escapeHtml(item.label)+'</strong><p>'+escapeHtml(item.detail)+'</p></div><span class="status-pill '+cls+'">'+label+'</span></div>'+(item.action?'<p class="muted"><strong>Next action:</strong> '+escapeHtml(item.action)+'</p>':'')+(destination?'<div class="record-actions"><button type="button" class="secondary-button" data-readiness-page="'+destination+'">Open workspace →</button></div>':'')+'</article>';
       }).join('')||'<div class="empty-state">No readiness checks are available.</div>';
     } catch(error) {
@@ -969,6 +970,44 @@
     finally { button.disabled=false; }
   }
 
+  async function loadSettlementReconciliation() {
+    const list=$('settlement-reconciliation-list');
+    if(!list)return;
+    list.innerHTML='<div class="loading-state">Checking successful payments…</div>';
+    try {
+      const result=await api('/payments/admin/ledger-reconciliation');
+      const payments=Array.isArray(result?.payments)?result.payments:[];
+      const warning=result?.commissionConfigured
+        ? '<p class="settings-help">Commission policy: <strong>'+Number(result.commissionPercent).toFixed(2)+'%</strong>. Reconciliation writes only missing, idempotent seller-ledger entries.</p>'
+        : '<p class="settings-help"><strong>Commission policy is not configured.</strong> Set the approved percentage in Storefront Settings before posting any seller-ledger entries.</p>';
+      if(!payments.length) {
+        list.innerHTML=warning+'<div class="empty-state"><strong>No successful payments are missing seller-ledger entries</strong>Every successful payment with active seller allocations is represented in the seller ledger.</div>';
+        return;
+      }
+      list.innerHTML=warning+payments.map(payment=>{
+        const order=payment.order||{};
+        const sellers=(order.vendorOrders||[]).map(group=>'<div><span>'+escapeHtml(group.vendor?.name||'Seller')+'</span><strong>'+money(group.subtotal)+'</strong></div>').join('');
+        return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(order.orderNumber||'Order')+'</h3><p>'+escapeHtml(payment.provider||'Payment')+' · verified '+escapeHtml(date(payment.verifiedAt||payment.createdAt))+'</p></div><span class="status-pill status-pending">Ledger missing</span></div><div class="order-total"><span>Verified payment amount</span><strong>'+money(payment.amount)+'</strong></div><div class="detail-grid">'+sellers+'</div><div class="action-buttons"><button class="primary-button" type="button" data-settlement-reconcile="'+escapeHtml(payment.id)+'" '+(result.commissionConfigured?'':'disabled')+'>Post missing seller-ledger entries</button></div></article>';
+      }).join('');
+    } catch(error) {
+      list.innerHTML='<div class="empty-state"><strong>Unable to load settlement reconciliation</strong>'+escapeHtml(error.message)+'</div>';
+    }
+  }
+
+  async function reconcileSettlementLedger(id) {
+    const button=document.querySelector('[data-settlement-reconcile="'+CSS.escape(id)+'"]');
+    if(!confirm('Post the missing seller credit and marketplace commission entries for this already verified payment? This records ledger entries only; it does not transfer funds.'))return;
+    if(button)button.disabled=true;
+    try {
+      const result=await api('/payments/admin/'+encodeURIComponent(id)+'/reconcile-ledger',{method:'POST'});
+      showMessage(result.createdEntries>0?'Posted '+result.createdEntries+' seller-ledger entries. No funds were transferred.':'Ledger entries already existed; no duplicates were created.');
+      await loadSettlementReconciliation();
+    } catch(error) {
+      showMessage(error.message||'Unable to reconcile seller ledger entries.',true);
+      if(button)button.disabled=false;
+    }
+  }
+
   async function loadManualPayments() {
     const list=$('manual-payment-list'); list.innerHTML='<div class="loading-state">Loading manual payments…</div>';
     try {
@@ -992,6 +1031,10 @@
     const status=$('payout-status').value||'ALL';
     try {
       const data=await api('/vendors/admin/payouts?status='+encodeURIComponent(status));
+      try {
+        const readiness=await api('/store-settings/admin/launch-readiness');
+        paystackLiveEnabled=readiness.payments?.paystackLiveConfigured===true;
+      } catch { paystackLiveEnabled=false; }
       payoutRequests=Array.isArray(data)?data:[];
       renderPayoutRequests();
     } catch(error) {
@@ -1015,14 +1058,15 @@
         const transferStatus=request.transferStatus||'NOT_STARTED';
         const transferInfo=request.transferReference?'<div class="detail-grid"><div><span>Paystack transfer status</span><strong>'+escapeHtml(transferStatus.replaceAll('_',' '))+'</strong></div><div><span>Paystack reference</span><strong>'+escapeHtml(request.transferReference)+'</strong></div><div><span>Provider transfer code</span><strong>'+escapeHtml(request.transferCode||'—')+'</strong></div></div>'+(request.transferFailureReason?'<p class="settings-help">'+escapeHtml(request.transferFailureReason)+'</p>':''):'';
         let paystackAction='';
-        if(transferStatus==='OTP_REQUIRED')paystackAction='<button class="primary-button" data-payout-action="otp" data-id="'+escapeHtml(request.id)+'">Enter Paystack OTP</button><button class="secondary-button" data-payout-action="verify" data-id="'+escapeHtml(request.id)+'">Verify status</button>';
+        if(!paystackLiveEnabled)paystackAction='<button class="secondary-button" type="button" disabled>Paystack transfers disabled in test mode</button>';
+        else if(transferStatus==='OTP_REQUIRED')paystackAction='<button class="primary-button" data-payout-action="otp" data-id="'+escapeHtml(request.id)+'">Enter Paystack OTP</button><button class="secondary-button" data-payout-action="verify" data-id="'+escapeHtml(request.id)+'">Verify status</button>';
         else if(transferStatus==='UNKNOWN')paystackAction='<button class="primary-button" data-payout-action="verify" data-id="'+escapeHtml(request.id)+'">Verify Paystack transfer</button><button class="secondary-button" data-payout-action="paystack" data-id="'+escapeHtml(request.id)+'">Retry same reference</button>';
         else if(['PENDING','INITIATING','FINALIZING'].includes(transferStatus))paystackAction='<button class="primary-button" data-payout-action="verify" data-id="'+escapeHtml(request.id)+'">Verify Paystack transfer</button>';
         else paystackAction='<button class="primary-button" data-payout-action="paystack" data-id="'+escapeHtml(request.id)+'">Send with Paystack</button>';
         const transferActive=['PENDING','INITIATING','OTP_REQUIRED','FINALIZING','UNKNOWN'].includes(transferStatus);
         const externalAction=transferActive?'':'<button class="secondary-button" data-payout-action="paid" data-id="'+escapeHtml(request.id)+'">Record external settlement</button>';
         const cancelAction=transferActive?'':'<button class="secondary-button" data-payout-action="cancel" data-id="'+escapeHtml(request.id)+'">Cancel approval</button>';
-        actions='<div class="action-buttons">'+paystackAction+externalAction+cancelAction+'</div>'+transferInfo+'<p class="settings-help">Paystack transfers use marketplace Paystack balance only. Only start a transfer after checking the recipient and amount. Bank-transfer collections must be settled through the external bank process.</p>';
+        actions='<div class="action-buttons">'+paystackAction+externalAction+cancelAction+'</div>'+transferInfo+'<p class="settings-help">'+(paystackLiveEnabled?'Paystack transfers use marketplace Paystack balance only. Only start a transfer after checking the recipient and amount.':'Paystack is in test mode; bank verification and live transfers are disabled. Use the external bank process for any separately completed bank settlement.')+' Bank-transfer collections must be settled through the external bank process.</p>';
       }
       return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(vendor.name||'Seller')+'</h3><p>'+escapeHtml([owner.firstName,owner.lastName].filter(Boolean).join(' ')||'')+' · '+escapeHtml(owner.email||'')+' · '+escapeHtml(date(request.createdAt))+'</p></div><span class="status-pill '+statusClass(request.status)+'">'+escapeHtml(request.status.replaceAll('_',' '))+'</span></div><div class="order-total"><span>Requested settlement</span><strong>'+money(request.amount)+'</strong></div><div class="detail-grid"><div><span>Verified bank account</span><strong>'+escapeHtml(request.bankName)+' · '+escapeHtml(request.accountName)+'</strong></div><div><span>Account ending</span><strong>•••• '+escapeHtml(request.accountNumberLast4)+'</strong></div><div><span>External reference</span><strong>'+escapeHtml(request.externalReference||'Not settled')+'</strong></div><div><span>Reviewed by</span><strong>'+escapeHtml(request.reviewedById||'Awaiting review')+'</strong></div></div>'+(request.reviewNote?'<p class="settings-help">Admin note: '+escapeHtml(request.reviewNote)+'</p>':'')+actions+(history?'<details class="record-actions"><summary>View payout audit history</summary>'+history+'</details>':'')+'</article>';
     }).join('');
@@ -1354,7 +1398,8 @@
   $('mfa-continue').addEventListener('click',async()=>{if(!pendingMfaSession)return;try{await activateAdminSession(pendingMfaSession);pendingMfaSession=null;}catch(error){$('mfa-error').textContent=error.message;$('mfa-error').hidden=false;}});
   $('admin-profile-form').addEventListener('submit',saveAdminProfile);
   $('store-settings-form').addEventListener('submit',saveStoreSettings);
-  $('refresh-manual-payments').addEventListener('click',loadManualPayments);
+  $('refresh-manual-payments').addEventListener('click',()=>{loadManualPayments();loadSettlementReconciliation();});
+  $('refresh-ledger-reconciliation')?.addEventListener('click',loadSettlementReconciliation);
   $('refresh-payouts')?.addEventListener('click',loadPayoutRequests);
   $('payout-status')?.addEventListener('change',loadPayoutRequests);
   $('payout-request-list')?.addEventListener('click',event=>{const button=event.target.closest('[data-payout-action]');if(button)payoutAction(button.dataset.id,button.dataset.payoutAction);});
@@ -1365,6 +1410,7 @@
   $('ledger-next').addEventListener('click',()=>{if(ledgerPage<ledgerPages){ledgerPage++;loadAdminLedger();}});
 
   $('manual-payment-list').addEventListener('click',event=>{const button=event.target.closest('[data-manual-payment-confirm]');if(button)confirmManualPayment(button.dataset.manualPaymentConfirm);});
+  $('settlement-reconciliation-list')?.addEventListener('click',event=>{const button=event.target.closest('[data-settlement-reconcile]');if(button)reconcileSettlementLedger(button.dataset.settlementReconcile);});
   $('refresh-refunds').addEventListener('click',loadRefundRequests);
   $('refund-request-list').addEventListener('click',event=>{const button=event.target.closest('[data-refund-update]');if(button)updateRefundRequest(button.dataset.refundUpdate,button.dataset.refundStatus);});
   $('order-list').addEventListener('click',event=>{const button=event.target.closest('[data-refund-request]');if(button)requestRefund(button.dataset.refundRequest);});
