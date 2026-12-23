@@ -1,6 +1,7 @@
 'use client';
 
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 
 type Bank = { name: string; code: string };
 type Account = { bankName: string; accountName: string; accountNumberLast4: string; verifiedAt: string } | null;
