@@ -93,6 +93,7 @@
     if(token) fetch(API + '/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+token}}).catch(()=>{});
     sessionStorage.removeItem('nexa_admin_token'); sessionStorage.removeItem('nexa_admin_refresh'); token=''; refreshToken=''; currentUser=null;
     $('app-view').hidden=true; $('login-view').hidden=false;
+    $('mfa-view').hidden=true; $('login-form').hidden=false; $('toggle-setup').hidden=false; adminMfaChallenge=''; adminMfaEnrollment=false; pendingMfaSession=null;
     if(message){$('login-error').textContent=message;$('login-error').hidden=false;}
   }
   function openApp(user) {
@@ -141,7 +142,7 @@
   async function showAdminMfa(data) {
     adminMfaChallenge=data.challengeToken;
     adminMfaEnrollment=data.enrollmentRequired===true;
-    $('login-form').hidden=true;
+    $('login-form').hidden=true; $('toggle-setup').hidden=true; $('setup-form').hidden=true;
     $('mfa-view').hidden=false;
     $('mfa-error').hidden=true;
     $('mfa-recovery-panel').hidden=true;
@@ -197,7 +198,7 @@
       throw new Error('Administrator MFA challenge was not issued. Please contact platform support.');
     } catch(error) {
       sessionStorage.removeItem('nexa_admin_token');sessionStorage.removeItem('nexa_admin_refresh');token='';refreshToken='';
-      $('login-error').textContent=error.message || 'Unable to sign in.';$('login-error').hidden=false;
+      if(!$('mfa-view').hidden){$('mfa-error').textContent=error.message||'Unable to complete administrator verification.';$('mfa-error').hidden=false;}else{$('login-error').textContent=error.message || 'Unable to sign in.';$('login-error').hidden=false;}
     } finally {button.disabled=false;button.innerHTML='Sign in securely <span>→</span>';}
   }
   async function bootstrapAdmin(event) {
@@ -1246,6 +1247,9 @@
       $('welcome-name').textContent=profile.firstName||'Administrator';
       $('user-avatar').textContent=(profile.firstName||'A').slice(0,1).toUpperCase();
       applyAppearance();
+      const security=await api('/auth/admin-mfa/status');
+      $('admin-mfa-status').textContent=security.enabled?'Enabled · '+security.recoveryCodesRemaining+' unused recovery codes':'Not enabled';
+      $('admin-mfa-status').classList.toggle('security-good',security.enabled);
     } catch(error){showMessage(error.message,true);}
   }
   async function saveAdminProfile(event) {
