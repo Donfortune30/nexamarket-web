@@ -45,7 +45,7 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
         <div className="store-reputation-grid" aria-label="Seller reputation">
           <div><strong>{reputation.verifiedReviewCount > 0 ? `★ ${Number(reputation.averageRating).toFixed(1)}/5` : 'No rating yet'}</strong><span>{reputation.verifiedReviewCount} verified-purchase {reputation.verifiedReviewCount === 1 ? 'review' : 'reviews'}</span></div>
           <div><strong>{reputation.deliveredOrderCount}</strong><span>Orders delivered</span></div>
-          <div><strong>{products.length}</strong><span>Active products</span></div>
+          <div><strong>{store.activeProductCount ?? products.length}</strong><span>Active products</span></div>
           <div><strong>{new Date(store.createdAt).toLocaleDateString('en-NG', { month: 'short', year: 'numeric' })}</strong><span>Seller since</span></div>
         </div>
         <p className="store-reputation-note">Ratings are calculated from approved reviews by customers with verified delivered purchases. No rating is displayed until verified feedback exists.</p>
