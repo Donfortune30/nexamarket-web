@@ -203,8 +203,13 @@
         <p class="settings-help">Paystack transfers are initiated only after an explicit administrator action. OTPs are submitted directly to Paystack and never stored. A payout is marked paid only after a signed webhook or provider verification confirms success. Bank-transfer-funded earnings must use external settlement.</p>
       </section>
       <section id="page-ledger" class="page-section" hidden>
-        <div class="page-intro"><div><div class="eyebrow">FINANCIAL CONTROLS</div><h2>Seller ledger register</h2><p>Read-only audit view of immutable seller ledger entries. This workspace does not create credits, calculate payouts or move money.</p></div><button id="refresh-ledger" class="secondary-button" type="button">↻ Refresh</button></div>
+        <div class="page-intro"><div><div class="eyebrow">FINANCIAL CONTROLS</div><h2>Seller ledger register</h2><p>Read-only audit view of immutable seller ledger entries. This workspace does not create credits, calculate payouts or move money.</p></div><div class="action-buttons"><button id="export-ledger" class="secondary-button" type="button">Export full ledger CSV</button><button id="refresh-ledger" class="secondary-button" type="button">↻ Refresh</button></div></div>
         <div id="ledger-summary" class="metric-grid"><div class="loading-state">Loading ledger summary…</div></div>
+        <div class="content-card" style="margin:14px 0">
+          <div class="section-heading"><div><div class="eyebrow">SETTLEMENT RECONCILIATION</div><h2>Workflow status vs posted payouts</h2></div><span id="ledger-policy-status" class="settings-help">Loading commission policy…</span></div>
+          <div id="ledger-payout-summary" class="metric-grid"><div class="loading-state">Loading payout request totals…</div></div>
+          <p id="ledger-reconciliation-note" class="settings-help">Payout request amounts are workflow records. Only posted seller payout ledger entries represent accounted settlements.</p>
+        </div>
         <div class="toolbar">
           <label>Entry type<select id="ledger-entry-type"><option value="">All entry types</option><option value="SELLER_CREDIT">Seller credit</option><option value="MARKETPLACE_COMMISSION">Marketplace commission</option><option value="ADJUSTMENT_CREDIT">Adjustment credit</option><option value="ADJUSTMENT_DEBIT">Adjustment debit</option><option value="REFUND_REVERSAL">Refund reversal</option><option value="SELLER_PAYOUT">Seller payout</option><option value="PAYOUT_REVERSAL">Payout reversal</option></select></label>
           <label class="search-field">Vendor ID<input id="ledger-vendor-id" type="search" maxlength="128" placeholder="Filter by vendor ID"></label>
