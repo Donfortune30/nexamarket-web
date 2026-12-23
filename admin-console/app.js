@@ -889,6 +889,7 @@
     } else if(action==='cancel') {
       const note=prompt('Enter the reason for cancelling this unsettled payout request:');
       if(!note||note.trim().length<5)return;
+      payload={note:note.trim()};
     } else if(action==='paid') {
       if(!confirm('Confirm that the bank transfer has already been completed outside NexaMarket.'))return;
       const externalReference=prompt('Enter the external bank transfer reference:');
