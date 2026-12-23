@@ -112,11 +112,11 @@
           </button>
           <div id="admin-account-menu" class="account-menu admin-account-menu" role="menu" hidden>
             <div class="account-menu-heading"><span class="avatar account-menu-avatar" id="account-menu-avatar">D</span><span><strong id="account-menu-name">Administrator</strong><small>Administrator account</small></span></div>
-            <button type="button" role="menuitem" data-page="profile" data-profile-target="admin-profile-form"><span aria-hidden="true">♙</span><span><strong>Admin profile settings</strong><small>View administrator profile</small></span></button>
-            <button type="button" role="menuitem" data-page="profile" data-profile-target="admin-profile-form"><span aria-hidden="true">✎</span><span><strong>Edit / update profile</strong><small>Change your name and profile details</small></span></button>
-            <button type="button" role="menuitem" data-page="profile" data-profile-target="admin-password-form"><span aria-hidden="true">⌑</span><span><strong>Reset / change admin password</strong><small>Update your account password securely</small></span></button>
-            <button type="button" role="menuitem" data-page="profile" data-profile-target="admin-mfa-card"><span aria-hidden="true">⌑</span><span><strong>Admin settings &amp; security</strong><small>MFA and account security</small></span></button>
-            <button type="button" role="menuitem" data-page="profile" data-profile-target="admin-appearance-card"><span aria-hidden="true">◐</span><span><strong>Appearance settings</strong><small>Theme and interface density</small></span></button>
+            <button type="button" role="menuitem" data-page="admin-profile"><span aria-hidden="true">♙</span><span><strong>Admin profile settings</strong><small>View administrator profile</small></span></button>
+            <button type="button" role="menuitem" data-page="admin-edit-profile"><span aria-hidden="true">✎</span><span><strong>Edit / update profile</strong><small>Change your name and profile details</small></span></button>
+            <button type="button" role="menuitem" data-page="admin-password"><span aria-hidden="true">⌑</span><span><strong>Reset / change admin password</strong><small>Update your account password securely</small></span></button>
+            <button type="button" role="menuitem" data-page="admin-security"><span aria-hidden="true">⌑</span><span><strong>Admin settings &amp; security</strong><small>MFA and account security</small></span></button>
+            <button type="button" role="menuitem" data-page="admin-appearance"><span aria-hidden="true">◐</span><span><strong>Appearance settings</strong><small>Theme and interface density</small></span></button>
             <div class="account-menu-divider"></div>
             <button type="button" role="menuitem" id="account-menu-signout"><span aria-hidden="true">↪</span><span><strong>Sign out</strong><small>End administrator session</small></span></button>
           </div>
@@ -363,35 +363,52 @@
           <div id="flash-sale-list" class="record-list"><div class="loading-state">Loading flash sales…</div></div>
         </div>
       </section>
-      <section id="page-profile" class="page-section" hidden>
-        <div class="page-intro"><div><div class="eyebrow">ACCOUNT & WORKSPACE PREFERENCES</div><h2>Admin profile & settings</h2><p>Manage administrator identity, account security and this console’s appearance.</p></div><button id="refresh-admin-profile" class="secondary-button">↻ Refresh</button></div>
-        <div class="settings-grid">
-          <form id="admin-profile-form" class="content-card settings-card">
-            <div class="section-heading"><div><div class="eyebrow">PERSONAL DETAILS</div><h2>Administrator profile</h2></div></div>
-            <label>First name<input id="admin-first-name" name="firstName" required maxlength="80"></label>
-            <label>Last name<input id="admin-last-name" name="lastName" required maxlength="80"></label>
-            <label>Email address<input id="admin-email" type="email" readonly disabled></label>
-            <button class="primary-button" type="submit" id="save-admin-profile">Save profile</button>
-          </form>
-          <form id="admin-password-form" class="content-card settings-card">
-            <div class="section-heading"><div><div class="eyebrow">ACCOUNT SECURITY</div><h2>Change password</h2></div></div>
-            <label>Current password<input id="admin-current-password" type="password" autocomplete="current-password" required maxlength="128"></label>
-            <label>New password<input id="admin-new-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>
-            <label>Confirm new password<input id="admin-confirm-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>
-            <p class="settings-help">Use at least 12 characters. Your current password is verified before the change is saved.</p>
-            <button class="primary-button" type="submit" id="change-admin-password">Update password</button>
-          </form>
-          <div class="content-card settings-card">
-            <div class="section-heading"><div><div class="eyebrow">ADMINISTRATOR SECURITY</div><h2>Multi-factor authentication</h2></div></div>
-            <p class="settings-help">Authenticator-based MFA is required for all administrator workspace access and privileged actions.</p>
-            <strong id="admin-mfa-status">Checking security status…</strong>
+      <section id="page-admin-profile" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">ADMINISTRATOR ACCOUNT</div><h2>Admin profile settings</h2><p>View the identity details associated with your administrator account.</p></div><button id="refresh-admin-profile" class="secondary-button">↻ Refresh</button></div>
+        <div class="content-card settings-card admin-profile-summary">
+          <div class="section-heading"><div><div class="eyebrow">PROFILE OVERVIEW</div><h2>Administrator details</h2></div></div>
+          <div class="detail-grid">
+            <div><span class="settings-help">Full name</span><strong id="admin-profile-summary-name">Loading…</strong></div>
+            <div><span class="settings-help">Email address</span><strong id="admin-profile-summary-email">Loading…</strong></div>
+            <div><span class="settings-help">Account role</span><strong>Platform administrator</strong></div>
           </div>
-          <div class="content-card settings-card">
-            <div class="section-heading"><div><div class="eyebrow">DISPLAY PREFERENCES</div><h2>Appearance</h2></div></div>
-            <label>Colour theme<select id="admin-theme"><option value="light">Light</option><option value="dark">Dark navy</option></select></label>
-            <label>Interface density<select id="admin-density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
-            <p class="settings-help">Appearance preferences are saved in this browser and do not affect customer storefronts.</p>
-          </div>
+          <button class="primary-button" type="button" data-page="admin-edit-profile">Edit profile details</button>
+        </div>
+      </section>
+      <section id="page-admin-edit-profile" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">PERSONAL DETAILS</div><h2>Edit / update profile</h2><p>Update the name displayed on your administrator account.</p></div></div>
+        <form id="admin-profile-form" class="content-card settings-card admin-account-form">
+          <label>First name<input id="admin-first-name" name="firstName" required maxlength="80"></label>
+          <label>Last name<input id="admin-last-name" name="lastName" required maxlength="80"></label>
+          <label>Email address<input id="admin-email" type="email" readonly disabled></label>
+          <button class="primary-button" type="submit" id="save-admin-profile">Save profile</button>
+        </form>
+      </section>
+      <section id="page-admin-password" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">ACCOUNT CREDENTIALS</div><h2>Reset / change admin password</h2><p>Verify your current password before setting a new administrator password.</p></div></div>
+        <form id="admin-password-form" class="content-card settings-card admin-account-form">
+          <label>Current password<input id="admin-current-password" type="password" autocomplete="current-password" required maxlength="128"></label>
+          <label>New password<input id="admin-new-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>
+          <label>Confirm new password<input id="admin-confirm-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>
+          <p class="settings-help">Use at least 12 characters. Your current password is verified before the change is saved.</p>
+          <button class="primary-button" type="submit" id="change-admin-password">Update password</button>
+        </form>
+      </section>
+      <section id="page-admin-security" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">ADMINISTRATOR SECURITY</div><h2>Admin settings &amp; security</h2><p>Review the multi-factor authentication protection on your administrator account.</p></div></div>
+        <div class="content-card settings-card" id="admin-mfa-card">
+          <div class="section-heading"><div><div class="eyebrow">MULTI-FACTOR AUTHENTICATION</div><h2>Authenticator security</h2></div></div>
+          <p class="settings-help">Authenticator-based MFA is required for administrator workspace access and privileged actions.</p>
+          <strong id="admin-mfa-status">Checking security status…</strong>
+          <p class="settings-help">Keep your recovery codes in a secure location. Each recovery code can be used only once.</p>
+        </div>
+      </section>
+      <section id="page-admin-appearance" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">DISPLAY PREFERENCES</div><h2>Appearance settings</h2><p>Change the appearance of this administrator console only.</p></div></div>
+        <div class="content-card settings-card" id="admin-appearance-card">
+          <label>Colour theme<select id="admin-theme"><option value="light">Light</option><option value="dark">Dark navy</option></select></label>
+          <label>Interface density<select id="admin-density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
+          <p class="settings-help">Appearance preferences are saved in this browser and do not affect customer storefronts.</p>
         </div>
       </section>
       <footer class="app-footer">NexaMarket Admin Console <span>·</span> Secure platform operations</footer>
