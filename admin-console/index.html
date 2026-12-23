@@ -58,6 +58,7 @@
         <button class="nav-link" data-page="business-verifications"><span class="nav-icon">▣</span> Business verification</button>
         <button class="nav-link" data-page="orders"><span class="nav-icon">▤</span> Orders</button>
         <button class="nav-link" data-page="payments"><span class="nav-icon">₦</span> Manual payments</button>
+        <button class="nav-link" data-page="payouts"><span class="nav-icon">₦</span> Seller payouts</button>
         <button class="nav-link" data-page="ledger"><span class="nav-icon">▥</span> Financial ledger</button>
         <button class="nav-link" data-page="support"><span class="nav-icon">✉</span> Support</button>
         <button class="nav-link" data-page="newsletter"><span class="nav-icon">✉</span> Newsletter</button>
@@ -193,11 +194,19 @@
         <div class="page-intro refund-section-heading"><div><div class="eyebrow">REFUND OPERATIONS</div><h2>Refund requests</h2><p>Track full refunds. Process the refund through the bank or payment provider first, then record the external settlement reference here.</p></div><button id="refresh-refunds" class="secondary-button" type="button">↻ Refresh refunds</button></div>
         <div id="refund-request-list" class="record-list"><div class="loading-state">Loading refund requests…</div></div>
       </section>
+      <section id="page-payouts" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">SELLER SETTLEMENTS</div><h2>Seller payout requests</h2><p>Review verified seller bank details, approve or decline requests, and record a settlement only after an external bank transfer has actually been completed. This screen does not send money.</p></div><button id="refresh-payouts" class="secondary-button" type="button">↻ Refresh</button></div>
+        <div class="toolbar">
+          <label>Request status<select id="payout-status"><option value="ALL">All requests</option><option value="REQUESTED">Requested</option><option value="APPROVED">Approved</option><option value="PAID">Paid</option><option value="REJECTED">Rejected</option><option value="CANCELLED">Cancelled</option></select></label>
+        </div>
+        <div id="payout-request-list" class="record-list"><div class="loading-state">Loading seller payout requests…</div></div>
+        <p class="settings-help">Never mark a payout as paid before the bank transfer is confirmed in the sending bank account. The external reference and administrator action are written to the immutable seller ledger and payout audit history.</p>
+      </section>
       <section id="page-ledger" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">FINANCIAL CONTROLS</div><h2>Seller ledger register</h2><p>Read-only audit view of immutable seller ledger entries. This workspace does not create credits, calculate payouts or move money.</p></div><button id="refresh-ledger" class="secondary-button" type="button">↻ Refresh</button></div>
         <div id="ledger-summary" class="metric-grid"><div class="loading-state">Loading ledger summary…</div></div>
         <div class="toolbar">
-          <label>Entry type<select id="ledger-entry-type"><option value="">All entry types</option><option value="SELLER_CREDIT">Seller credit</option><option value="MARKETPLACE_COMMISSION">Marketplace commission</option><option value="ADJUSTMENT_CREDIT">Adjustment credit</option><option value="ADJUSTMENT_DEBIT">Adjustment debit</option><option value="REFUND_REVERSAL">Refund reversal</option></select></label>
+          <label>Entry type<select id="ledger-entry-type"><option value="">All entry types</option><option value="SELLER_CREDIT">Seller credit</option><option value="MARKETPLACE_COMMISSION">Marketplace commission</option><option value="ADJUSTMENT_CREDIT">Adjustment credit</option><option value="ADJUSTMENT_DEBIT">Adjustment debit</option><option value="REFUND_REVERSAL">Refund reversal</option><option value="SELLER_PAYOUT">Seller payout</option></select></label>
           <label class="search-field">Vendor ID<input id="ledger-vendor-id" type="search" maxlength="128" placeholder="Filter by vendor ID"></label>
           <button id="filter-ledger" class="secondary-button" type="button">Apply filters</button>
         </div>

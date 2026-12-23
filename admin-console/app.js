@@ -52,6 +52,7 @@
   let ledgerPages = 1;
   let ledgerEntries = [];
   let ledgerTotals = [];
+  let payoutRequests = [];
 
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const money = (value) => new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:2}).format(Number(value || 0));
@@ -97,10 +98,10 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','vendors','business-verifications','customers','products','categories','reviews','orders','payments','ledger','support','newsletter','store-settings','shipping-rates','merchandising','profile'].includes(page)) page='overview';
+    if(!['overview','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','newsletter','store-settings','shipping-rates','merchandising','profile'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='profile'?'Admin profile & settings':page==='payments'?'Manual payment verification':page==='ledger'?'Financial ledger':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='profile'?'Admin profile & settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='vendors') loadVendors();
     if(page==='business-verifications') {businessVerificationPage=1;loadBusinessVerifications();}
@@ -110,6 +111,7 @@
     if(page==='reviews') {reviewPage=1;loadReviews();productQuestionPage=1;loadAdminProductQuestions();}
     if(page==='orders') {orderPage=1;loadOrders();}
     if(page==='payments') {loadManualPayments();loadRefundRequests();}
+    if(page==='payouts') loadPayoutRequests();
     if(page==='ledger') {ledgerPage=1;loadAdminLedger();}
     if(page==='support') {supportPage=1;loadSupport();}
     if(page==='newsletter') {newsletterPage=1;loadNewsletter();}
@@ -840,6 +842,74 @@
     } catch(error){list.innerHTML='<div class="empty-state"><strong>Unable to load manual payments</strong>'+escapeHtml(error.message)+'</div>';}
   }
 
+  async function loadPayoutRequests() {
+    const list=$('payout-request-list');
+    if(!list)return;
+    list.innerHTML='<div class="loading-state">Loading seller payout requests…</div>';
+    const status=$('payout-status').value||'ALL';
+    try {
+      const data=await api('/vendors/admin/payouts?status='+encodeURIComponent(status));
+      payoutRequests=Array.isArray(data)?data:[];
+      renderPayoutRequests();
+    } catch(error) {
+      list.innerHTML='<div class="empty-state"><strong>Unable to load payout requests</strong>'+escapeHtml(error.message)+'</div>';
+    }
+  }
+
+  function renderPayoutRequests() {
+    const list=$('payout-request-list');
+    if(!payoutRequests.length) {
+      list.innerHTML='<div class="empty-state"><strong>No payout requests found</strong>Seller requests will appear here after an approved seller submits a payout request.</div>';
+      return;
+    }
+    list.innerHTML=payoutRequests.map(request=>{
+      const vendor=request.vendor||{}, owner=vendor.owner||{};
+      const history=(request.histories||[]).map(item=>'<div class="detail-grid"><div><span>'+escapeHtml(item.toStatus.replaceAll('_',' '))+' · '+escapeHtml(date(item.createdAt))+'</span><strong>'+escapeHtml(item.note||'Status updated')+'</strong></div></div>').join('');
+      let actions='';
+      if(request.status==='REQUESTED') {
+        actions='<div class="action-buttons"><button class="primary-button" data-payout-action="approve" data-id="'+escapeHtml(request.id)+'">Approve request</button><button class="action-button danger" data-payout-action="reject" data-id="'+escapeHtml(request.id)+'">Decline</button><button class="secondary-button" data-payout-action="cancel" data-id="'+escapeHtml(request.id)+'">Cancel</button></div>';
+      } else if(request.status==='APPROVED') {
+        actions='<div class="action-buttons"><button class="primary-button" data-payout-action="paid" data-id="'+escapeHtml(request.id)+'">Record external settlement</button><button class="secondary-button" data-payout-action="cancel" data-id="'+escapeHtml(request.id)+'">Cancel approval</button></div><p class="settings-help">Approval does not send money. Complete the bank transfer separately, then record its reference here.</p>';
+      }
+      return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(vendor.name||'Seller')+'</h3><p>'+escapeHtml([owner.firstName,owner.lastName].filter(Boolean).join(' ')||'')+' · '+escapeHtml(owner.email||'')+' · '+escapeHtml(date(request.createdAt))+'</p></div><span class="status-pill '+statusClass(request.status)+'">'+escapeHtml(request.status.replaceAll('_',' '))+'</span></div><div class="order-total"><span>Requested settlement</span><strong>'+money(request.amount)+'</strong></div><div class="detail-grid"><div><span>Verified bank account</span><strong>'+escapeHtml(request.bankName)+' · '+escapeHtml(request.accountName)+'</strong></div><div><span>Account ending</span><strong>•••• '+escapeHtml(request.accountNumberLast4)+'</strong></div><div><span>External reference</span><strong>'+escapeHtml(request.externalReference||'Not settled')+'</strong></div><div><span>Reviewed by</span><strong>'+escapeHtml(request.reviewedById||'Awaiting review')+'</strong></div></div>'+(request.reviewNote?'<p class="settings-help">Admin note: '+escapeHtml(request.reviewNote)+'</p>':'')+actions+(history?'<details class="record-actions"><summary>View payout audit history</summary>'+history+'</details>':'')+'</article>';
+    }).join('');
+  }
+
+  async function payoutAction(id, action) {
+    const request=payoutRequests.find(item=>item.id===id);
+    if(!request)return;
+    let path='/vendors/admin/payouts/'+encodeURIComponent(id)+'/'+action;
+    let payload=null;
+    if(action==='approve') {
+      if(!confirm('Approve this seller payout request? This will reserve the balance but will not transfer money.'))return;
+    } else if(action==='reject') {
+      const note=prompt('Enter the reason for declining this payout request:');
+      if(!note||note.trim().length<5)return;
+      payload={note:note.trim()};
+    } else if(action==='cancel') {
+      const note=prompt('Enter the reason for cancelling this unsettled payout request:');
+      if(!note||note.trim().length<5)return;
+      payload={note:note.trim()};
+    } else if(action==='paid') {
+      if(!confirm('Confirm that the bank transfer has already been completed outside NexaMarket.'))return;
+      const externalReference=prompt('Enter the external bank transfer reference:');
+      if(!externalReference||externalReference.trim().length<5)return;
+      const note=prompt('Add the settlement note (bank / date / reconciliation details):');
+      if(!note||note.trim().length<5)return;
+      payload={externalReference:externalReference.trim(),note:note.trim()};
+    } else return;
+    const buttons=document.querySelectorAll('[data-payout-action][data-id="'+CSS.escape(id)+'"]');
+    buttons.forEach(button=>button.disabled=true);
+    try {
+      await api(path,{method:'PATCH',...(payload?{body:JSON.stringify(payload)}:{})});
+      showMessage(action==='paid'?'External settlement recorded in the seller ledger.':'Payout request updated.');
+      await loadPayoutRequests();
+    } catch(error) {
+      showMessage(error.message||'Unable to update payout request.',true);
+      buttons.forEach(button=>button.disabled=false);
+    }
+  }
+
   async function loadAdminLedger() {
     const list=$('ledger-list'), summary=$('ledger-summary');
     if(!list||!summary)return;
@@ -856,7 +926,7 @@
       ledgerTotals=Array.isArray(data.totalsByType)?data.totalsByType:[];
       ledgerPages=Math.max(1,Number(data.pages||1));
       const countByType=new Map(ledgerTotals.map(item=>[item.entryType,item]));
-      const types=['SELLER_CREDIT','MARKETPLACE_COMMISSION','ADJUSTMENT_CREDIT','ADJUSTMENT_DEBIT','REFUND_REVERSAL'];
+      const types=['SELLER_CREDIT','MARKETPLACE_COMMISSION','ADJUSTMENT_CREDIT','ADJUSTMENT_DEBIT','REFUND_REVERSAL','SELLER_PAYOUT'];
       summary.innerHTML=types.map(type=>{
         const item=countByType.get(type)||{amount:0,count:0};
         const label=type.replaceAll('_',' ').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
@@ -1056,6 +1126,9 @@
   $('admin-profile-form').addEventListener('submit',saveAdminProfile);
   $('store-settings-form').addEventListener('submit',saveStoreSettings);
   $('refresh-manual-payments').addEventListener('click',loadManualPayments);
+  $('refresh-payouts')?.addEventListener('click',loadPayoutRequests);
+  $('payout-status')?.addEventListener('change',loadPayoutRequests);
+  $('payout-request-list')?.addEventListener('click',event=>{const button=event.target.closest('[data-payout-action]');if(button)payoutAction(button.dataset.id,button.dataset.payoutAction);});
   $('refresh-ledger').addEventListener('click',loadAdminLedger);
   $('filter-ledger').addEventListener('click',()=>{ledgerPage=1;loadAdminLedger();});
   $('ledger-prev').addEventListener('click',()=>{if(ledgerPage>1){ledgerPage--;loadAdminLedger();}});
