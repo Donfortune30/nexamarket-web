@@ -101,11 +101,12 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','newsletter','store-settings','agreements','shipping-rates','merchandising','profile'].includes(page)) page='overview';
+    if(!['overview','launch-readiness','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','newsletter','store-settings','agreements','shipping-rates','merchandising','profile'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='profile'?'Admin profile & settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='launch-readiness'?'Marketplace launch readiness':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='profile'?'Admin profile & settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
+    if(page==='launch-readiness') loadLaunchReadiness();
     if(page==='vendors') loadVendors();
     if(page==='business-verifications') {businessVerificationPage=1;loadBusinessVerifications();}
     if(page==='customers') {customerPage=1;loadCustomers();}
@@ -831,6 +832,36 @@
     } catch(error) {list.innerHTML='<div class="empty-state">'+escapeHtml(error.message||'Unable to load acceptance records.')+'</div>';showMessage(error.message,true);}
   }
 
+
+  async function loadLaunchReadiness() {
+    const summary=$('launch-readiness-summary');
+    const checks=$('launch-readiness-checks');
+    if(!summary||!checks)return;
+    summary.innerHTML='<div class="loading-state">Running marketplace readiness checks…</div>';
+    checks.innerHTML='<div class="loading-state">Checking marketplace configuration…</div>';
+    try {
+      const report=await api('/store-settings/admin/launch-readiness');
+      const status=report.overallStatus==='ready'?'Ready':report.overallStatus==='blocked'?'Blocked':'Attention required';
+      const statusClassName=report.overallStatus==='ready'?'status-approved':report.overallStatus==='blocked'?'status-rejected':'status-pending';
+      summary.innerHTML='<article class="metric-card highlight"><span>Overall status</span><strong><span class="status-pill '+statusClassName+'">'+status+'</span></strong><small>'+Number(report.summary?.readyChecks||0)+' checks ready of '+Number(report.summary?.totalChecks||0)+'</small></article>'+
+        '<article class="metric-card"><span>Launch blockers</span><strong>'+Number(report.summary?.blockerChecks||0)+'</strong><small>Must be resolved before launch</small></article>'+
+        '<article class="metric-card"><span>Items needing attention</span><strong>'+Number(report.summary?.attentionChecks||0)+'</strong><small>Configuration decisions or setup</small></article>';
+      $('launch-readiness-supply').innerHTML=[['Approved sellers',report.supply?.approvedVendors],['Pending applications',report.supply?.pendingVendors],['Active products',report.supply?.activeProducts],['Recorded orders',report.supply?.totalOrders]].map(([label,value])=>'<div><span>'+escapeHtml(label)+'</span><strong>'+Number(value||0).toLocaleString()+'</strong></div>').join('');
+      $('launch-readiness-delivery').innerHTML='<strong>'+Number(report.delivery?.activeRates||0)+' active delivery rate(s)</strong><p>'+escapeHtml((report.delivery?.states||[]).join(' · ')||'No state/region coverage configured.')+'</p><p>Countries covered: '+escapeHtml((report.delivery?.countries||[]).join(', ')||'None')+'</p>';
+      $('launch-readiness-payments').innerHTML='<p>Available at checkout: <strong>'+escapeHtml((report.payments?.availableMethods||[]).join(', '))+'</strong></p><p>Paystack live: '+(report.payments?.paystackLiveConfigured?'Configured':'Not configured')+'</p><p>Bank transfer: '+(report.payments?.bankTransferConfigured?'Configured':'Not configured')+'</p><p>Cash on delivery: '+(report.payments?.cashOnDeliveryAvailable?'Available':'Unavailable')+'</p>';
+      $('launch-readiness-commission').innerHTML=report.commission?.configured?'<strong>'+Number(report.commission.percentage).toFixed(2)+'%</strong><p>Marketplace commission policy is configured.</p>':'<strong>Not configured</strong><p>No commission rate is assumed. Set the intended policy in Store Settings if platform fee revenue is required.</p>';
+      $('launch-readiness-checked').textContent='Checked '+date(report.checkedAt);
+      checks.innerHTML=(report.checks||[]).map(item=>{
+        const cls=item.status==='ready'?'status-approved':item.status==='blocker'?'status-rejected':'status-pending';
+        const label=item.status==='ready'?'Ready':item.status==='blocker'?'Blocker':'Attention';
+        return '<article class="record-card"><div class="record-heading"><div><strong>'+escapeHtml(item.label)+'</strong><p>'+escapeHtml(item.detail)+'</p></div><span class="status-pill '+cls+'">'+label+'</span></div>'+(item.action?'<p class="muted"><strong>Next action:</strong> '+escapeHtml(item.action)+'</p>':'')+'</article>';
+      }).join('')||'<div class="empty-state">No readiness checks are available.</div>';
+    } catch(error) {
+      summary.innerHTML='<div class="empty-state"><strong>Unable to load launch readiness</strong>'+escapeHtml(error.message)+'</div>';
+      checks.innerHTML='';
+    }
+  }
+
   async function loadStoreSettings() {
     try {
       const settings=await api('/store-settings/admin');
@@ -1370,6 +1401,7 @@
     orderSearchTimer=setTimeout(()=>{orderPage=1;loadOrders();},350);
   });
   $('refresh-orders').addEventListener('click',loadOrders);
+  $('refresh-launch-readiness').addEventListener('click',loadLaunchReadiness);
   $('refresh-inventory-reconciliation').addEventListener('click',loadInventoryReconciliation);
   $('order-prev').addEventListener('click',()=>{if(orderPage>1){orderPage--;loadOrders();}});
   $('order-next').addEventListener('click',()=>{if(orderPage<orderPages){orderPage++;loadOrders();}});

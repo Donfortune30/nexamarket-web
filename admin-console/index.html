@@ -50,6 +50,7 @@
       <div class="workspace-label">PLATFORM MANAGEMENT</div>
       <nav class="side-nav" aria-label="Administration">
         <button class="nav-link active" data-page="overview"><span class="nav-icon">◫</span> Overview</button>
+        <button class="nav-link" data-page="launch-readiness"><span class="nav-icon">✓</span> Launch readiness</button>
         <button class="nav-link" data-page="customers"><span class="nav-icon">♧</span> Customers</button>
         <button class="nav-link" data-page="products"><span class="nav-icon">▧</span> Products</button>
         <button class="nav-link" data-page="categories"><span class="nav-icon">▦</span> Categories</button>
@@ -123,6 +124,19 @@
         <div class="toolbar"><label>Status<select id="business-verification-status"><option value="PENDING">Pending review</option><option value="NEEDS_CORRECTION">Needs correction</option><option value="VERIFIED">Verified</option><option value="REJECTED">Rejected</option><option value="ALL">All records</option></select></label></div>
         <div id="business-verification-list" class="record-list"><div class="loading-state">Loading business verification records…</div></div>
         <div class="page-intro" style="margin-top:16px"><span id="business-verification-page-info" class="muted">Page 1</span><div class="action-buttons"><button id="business-verification-prev" class="secondary-button" disabled>Previous</button><button id="business-verification-next" class="secondary-button" disabled>Next</button></div></div>
+      </section>
+
+      <section id="page-launch-readiness" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">RELEASE GOVERNANCE</div><h2>Marketplace launch readiness</h2><p>Live, read-only checks for catalogue supply, delivery coverage, payment configuration and customer support. This workspace does not change settings.</p></div><button id="refresh-launch-readiness" class="secondary-button" type="button">↻ Refresh checks</button></div>
+        <div id="launch-readiness-summary" class="metric-grid"><div class="loading-state">Loading readiness checks…</div></div>
+        <div class="launch-readiness-grid">
+          <section class="content-card"><div class="section-heading"><h2>Marketplace supply</h2></div><div id="launch-readiness-supply" class="detail-grid"></div></section>
+          <section class="content-card"><div class="section-heading"><h2>Delivery coverage</h2></div><div id="launch-readiness-delivery" class="muted">Loading delivery coverage…</div></section>
+          <section class="content-card"><div class="section-heading"><h2>Payment methods</h2></div><div id="launch-readiness-payments" class="muted">Loading payment readiness…</div></section>
+          <section class="content-card"><div class="section-heading"><h2>Commission policy</h2></div><div id="launch-readiness-commission" class="muted">Loading commission policy…</div></section>
+        </div>
+        <div class="section-heading" style="margin-top:24px"><h2>Readiness checks</h2><span id="launch-readiness-checked" class="muted"></span></div>
+        <div id="launch-readiness-checks" class="record-list"><div class="loading-state">Loading readiness checks…</div></div>
       </section>
 
       <section id="page-customers" class="page-section" hidden>
