@@ -6,6 +6,7 @@ import './support.css';
 
 type Message = { id: string; body: string; senderRole: string; createdAt: string };
 type Ticket = { id: string; subject: string; status: string; createdAt: string; updatedAt: string; vendorOrderId?: string|null; vendor?: { name:string }|null; vendorOrder?: { order:{orderNumber:string} }|null; messages: Message[] };
+type SupportContacts = { supportEmail?: string|null; supportPhone?: string|null };
 
 export default function SupportPage() {
   const [tickets,setTickets] = useState<Ticket[]>([]);
@@ -17,6 +18,7 @@ export default function SupportPage() {
   const [active,setActive] = useState<string|null>(null);
   const [error,setError] = useState('');
   const [notice,setNotice] = useState('');
+  const [supportContacts,setSupportContacts] = useState<SupportContacts>({});
 
   const loadTickets = useCallback(async () => {
     setError('');
@@ -28,7 +30,13 @@ export default function SupportPage() {
     } catch(e) { setError(e instanceof Error?e.message:'Unable to load support requests.'); }
     finally { setLoading(false); }
   },[]);
-  useEffect(()=>{void loadTickets();},[loadTickets]);
+  useEffect(()=>{
+    void loadTickets();
+    fetch('/api/store-settings',{cache:'no-store'})
+      .then(response=>response.ok?response.json():null)
+      .then(data=>{if(data)setSupportContacts({supportEmail:data.supportEmail||null,supportPhone:data.supportPhone||null});})
+      .catch(()=>undefined);
+  },[loadTickets]);
 
   async function createTicket(event:FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSubmitting(true); setError(''); setNotice('');
@@ -61,6 +69,13 @@ export default function SupportPage() {
       <div className="support-intro"><p className="eyebrow">CUSTOMER CARE</p><h1>How can we help?</h1><p>Send our team a message and keep every reply in one place. We’ll respond to your request here.</p></div>
       {error&&<p className="support-alert support-error" role="alert">{error}</p>}
       {notice&&<p className="support-alert support-success" role="status">{notice}</p>}
+      {(supportContacts.supportEmail||supportContacts.supportPhone)&&<section className="support-contact-methods" aria-label="Official NexaMarket support contacts">
+        <div><h2>Official support contacts</h2><p>Reach the NexaMarket support team directly, or send a ticket below.</p></div>
+        <div className="support-contact-links">
+          {supportContacts.supportEmail&&<a href={`mailto:${supportContacts.supportEmail}`}><span>Email support</span><strong>{supportContacts.supportEmail}</strong></a>}
+          {supportContacts.supportPhone&&<a href={`tel:${supportContacts.supportPhone.replace(/[^+0-9]/g,'')}`}><span>Call support</span><strong>{supportContacts.supportPhone}</strong></a>}
+        </div>
+      </section>}
       <section className="support-compose">
         <div><h2>Contact support</h2><p>Tell us what you need help with. Please do not include passwords or payment card details.</p></div>
         <form onSubmit={createTicket}>

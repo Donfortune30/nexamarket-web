@@ -17,7 +17,7 @@ test('launch readiness checks link to the relevant admin workspace', () => {
   assert.match(app, /Sandbox credentials:/);
   assert.match(app, /Paystack transfers disabled in test mode/);
   assert.match(app, /paystackLiveEnabled=readiness\.payments\?\.paystackLiveConfigured===true/);
-  assert.match(app, /'support-contact':'store-settings'/);
+  assert.match(app, /'support-contact':'support-contacts'/);
   assert.match(app, /launch-readiness-checks'\)\.addEventListener\('click'/);
   assert.match(app, /navigate\(button\.dataset\.readinessPage\)/);
 });

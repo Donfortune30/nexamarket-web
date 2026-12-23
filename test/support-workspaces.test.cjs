@@ -1,0 +1,31 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+const adminHtml = read('admin-console/index.html');
+const adminApp = read('admin-console/app.js');
+const customerSupport = read('src/app/support/page.tsx');
+
+test('support inbox and support contact settings are separate Support workspaces', () => {
+  assert.match(adminHtml, /data-page="support">[\s\S]*?Support inbox/);
+  assert.match(adminHtml, /data-page="support-contacts">[\s\S]*?Support contact settings/);
+  assert.match(adminHtml, /id="page-support"/);
+  assert.match(adminHtml, /id="page-support-contacts"/);
+  assert.match(adminHtml, /id="support-contact-form"/);
+  assert.doesNotMatch(adminHtml, /id="store-support-email"/);
+  assert.doesNotMatch(adminHtml, /id="store-support-phone"/);
+  assert.match(adminApp, /if\(page==='support'\)[\s\S]*?loadSupport\(\)/);
+  assert.match(adminApp, /if\(page==='support-contacts'\) loadSupportContactSettings\(\)/);
+  assert.match(adminApp, /supportEmail:email\|\|null/);
+  assert.match(adminApp, /supportPhone:phone\|\|null/);
+});
+
+test('customer support page displays configured public email and phone contacts', () => {
+  assert.match(customerSupport, /fetch\('\/api\/store-settings'/);
+  assert.match(customerSupport, /supportContacts\.supportEmail/);
+  assert.match(customerSupport, /supportContacts\.supportPhone/);
+  assert.match(customerSupport, /mailto:/);
+  assert.match(customerSupport, /tel:/);
+});

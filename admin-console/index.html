@@ -82,7 +82,9 @@
         <button class="nav-link" data-page="payments"><span class="nav-icon">₦</span> Manual payments</button>
         <button class="nav-link" data-page="payouts"><span class="nav-icon">₦</span> Seller payouts</button>
         <button class="nav-link" data-page="ledger"><span class="nav-icon">▥</span> Financial ledger</button>
-        <button class="nav-link" data-page="support"><span class="nav-icon">✉</span> Support</button>
+        <div class="workspace-label">SUPPORT</div>
+        <button class="nav-link" data-page="support"><span class="nav-icon">✉</span> Support inbox</button>
+        <button class="nav-link" data-page="support-contacts"><span class="nav-icon">☎</span> Support contact settings</button>
         <button class="nav-link" data-page="newsletter"><span class="nav-icon">✉</span> Newsletter</button>
         <button class="nav-link" data-page="agreements"><span class="nav-icon">▤</span> Agreement audit</button>
         <button class="nav-link" data-page="store-settings"><span class="nav-icon">⚙</span> Store settings</button>
@@ -215,10 +217,21 @@
         </div>
       </section>
       <section id="page-support" class="page-section" hidden>
-        <div class="page-intro"><div><div class="eyebrow">CUSTOMER CARE</div><h2>Support inbox</h2><p>Review customer requests, reply securely and track resolution status.</p></div><button id="refresh-support" class="secondary-button">↻ Refresh</button></div>
+        <div class="page-intro"><div><div class="eyebrow">CUSTOMER CARE / TICKET MANAGEMENT</div><h2>Support inbox</h2><p>Review customer requests, reply securely and track resolution status.</p></div><button id="refresh-support" class="secondary-button">↻ Refresh</button></div>
         <div class="toolbar"><label>Status<select id="support-status"><option value="ALL">All tickets</option><option value="OPEN">Open</option><option value="IN_PROGRESS">In progress</option><option value="RESOLVED">Resolved</option><option value="CLOSED">Closed</option></select></label><label class="search-field">Search<input id="support-search" type="search" placeholder="Ticket, customer or email"></label></div>
         <div id="support-list" class="record-list"><div class="loading-state">Loading support tickets…</div></div>
         <div class="page-intro" style="margin-top:16px"><span id="support-page-info" class="muted">Page 1</span><div class="action-buttons"><button id="support-prev" class="secondary-button" disabled>Previous</button><button id="support-next" class="secondary-button" disabled>Next</button></div></div>
+      </section>
+      <section id="page-support-contacts" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">CUSTOMER CARE / PUBLIC CONTACT</div><h2>Support contact settings</h2><p>Configure the official NexaMarket support email and phone number shown to customers across the marketplace.</p></div><button id="refresh-support-contacts" class="secondary-button" type="button">↻ Refresh</button></div>
+        <form id="support-contact-form" class="content-card store-settings-form">
+          <div class="settings-grid">
+            <label>Official support email<input id="support-contact-email" type="email" maxlength="254" autocomplete="email" placeholder="support@example.com"><small class="settings-help">Use an inbox that your support team monitors.</small></label>
+            <label>Official support phone<input id="support-contact-phone" type="tel" maxlength="40" autocomplete="tel" placeholder="+234…"><small class="settings-help">Include the country code so customers can call from outside Nigeria.</small></label>
+            <div class="store-wide payment-settings-divider"><strong>Customer visibility</strong><small class="settings-help">Saved details are published through NexaMarket's public store settings and can be displayed in customer support and contact areas. Leave a field empty if you do not want that contact method published.</small></div>
+          </div>
+          <div class="store-settings-footer"><span id="support-contact-updated" class="settings-help">Loading saved contact settings…</span><button id="save-support-contacts" class="primary-button" type="submit">Save support contacts</button></div>
+        </form>
       </section>
       <section id="page-newsletter" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">CUSTOMER ENGAGEMENT</div><h2>Newsletter subscriptions</h2><p>Manage marketing consent, subscriber status and subscription history.</p></div><div class="action-buttons"><button id="export-newsletter" class="secondary-button">Export CSV</button><button id="refresh-newsletter" class="secondary-button">↻ Refresh</button></div></div>
@@ -270,13 +283,11 @@
       </section>
 
       <section id="page-store-settings" class="page-section" hidden>
-        <div class="page-intro"><div><div class="eyebrow">MARKETPLACE CONFIGURATION</div><h2>Storefront settings</h2><p>Manage the public marketplace identity and customer-facing contact details.</p></div><button id="refresh-store-settings" class="secondary-button" type="button">↻ Refresh</button></div>
+        <div class="page-intro"><div><div class="eyebrow">MARKETPLACE CONFIGURATION</div><h2>Storefront settings</h2><p>Manage the public marketplace identity, branding and storefront announcements.</p></div><button id="refresh-store-settings" class="secondary-button" type="button">↻ Refresh</button></div>
         <form id="store-settings-form" class="content-card store-settings-form">
           <div class="settings-grid">
             <label>Store name<input id="store-name" required minlength="2" maxlength="100" autocomplete="organization"></label>
             <label>Tagline<input id="store-tagline" required maxlength="120"></label>
-            <label>Support email<input id="store-support-email" type="email" maxlength="254" autocomplete="email"></label>
-            <label>Support phone<input id="store-support-phone" type="tel" maxlength="40" autocomplete="tel"></label>
             <label class="store-wide">Logo image URL<input id="store-logo-url" type="url" maxlength="2048" placeholder="https://example.com/logo.png"><small class="settings-help">Use a secure HTTPS image URL. File uploads will be added after storage permissions are configured.</small></label>
             <label class="store-wide">Store description<textarea id="store-description" rows="4" maxlength="1000" placeholder="A short description of the marketplace"></textarea></label>
             <label class="store-wide">Announcement banner<input id="store-announcement" maxlength="240" placeholder="Optional message shown to shoppers"></label>
