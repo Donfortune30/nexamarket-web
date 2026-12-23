@@ -88,11 +88,11 @@ const requiredPhrases = [
 
 test('checkout, orders, support, home and seller phrases exist for every supported translation', () => {
   for (const language of requiredLanguages) {
-    assert.match(source, new RegExp('\\\\b' + language + ': \\\\{'), `Missing ${language} translations`);
+    assert.match(source, new RegExp('\\b' + language + ': \\{'), \`Missing \${language} translations\`);
   }
   for (const phrase of requiredPhrases) {
     const count = source.split(JSON.stringify(phrase)).length - 1;
-    assert.equal(count, requiredLanguages.length, `Expected ${phrase} in all ${requiredLanguages.length} languages`);
+    assert.equal(count, requiredLanguages.length, \`Expected \${phrase} in all \${requiredLanguages.length} languages\`);
   }
-  assert.match(source, /\\.\\.\\.\\(extendedPhrases\\[language\\] \\|\\| \\{\\}\\)/);
+  assert.match(source, /\.\.\.\(extendedPhrases\[language\] \|\| \{\}\)/);
 });
