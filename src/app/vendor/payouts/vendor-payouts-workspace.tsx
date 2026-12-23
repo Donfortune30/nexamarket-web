@@ -7,7 +7,7 @@ type Bank = { name: string; code: string };
 type Account = { bankName: string; accountName: string; accountNumberLast4: string; verifiedAt: string } | null;
 type Summary = { currency: string; eligibleEarnings: number; paidOut: number; reserved: number; available: number; payoutAccount: Account; note: string };
 type History = { fromStatus: string | null; toStatus: string; note: string | null; createdAt: string };
-type Payout = { id: string; amount: number; currency: string; status: string; bankName: string; accountName: string; accountNumberLast4: string; reviewNote?: string | null; externalReference?: string | null; paidAt?: string | null; createdAt: string; histories: History[] };
+type Payout = { id: string; amount: number; currency: string; status: string; bankName: string; accountName: string; accountNumberLast4: string; reviewNote?: string | null; externalReference?: string | null; transferReference?: string | null; transferStatus?: string | null; transferFailureReason?: string | null; paidAt?: string | null; createdAt: string; histories: History[] };
 
 const money = (amount: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(Number(amount || 0));
 const inputStyle = { width: '100%', minHeight: 46, padding: '10px 12px', border: '1px solid #d5dce6', borderRadius: 10, background: '#fff', color: '#172033', fontSize: 14 } as const;
@@ -148,6 +148,8 @@ export default function VendorPayoutsWorkspace() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', gap: 10, flexWrap: 'wrap' }}><div><strong style={{ color: '#172033' }}>{money(request.amount)}</strong><p style={{ margin: '4px 0 0', color: '#64748b', fontSize: 12 }}>{request.bankName} · •••• {request.accountNumberLast4} · {new Date(request.createdAt).toLocaleString('en-NG')}</p></div><span className="vendor-status">{request.status.replaceAll('_', ' ')}</span></div>
             {request.reviewNote && <p style={{ margin: 0, color: '#475569', fontSize: 13 }}>Admin note: {request.reviewNote}</p>}
             {request.externalReference && <p style={{ margin: 0, color: '#475569', fontSize: 13 }}>Settlement reference: {request.externalReference}</p>}
+            {request.transferStatus && <p style={{ margin: 0, color: '#475569', fontSize: 13 }}>Paystack transfer: {request.transferStatus.replaceAll('_', ' ')}{request.transferReference ? ' · '+request.transferReference : ''}</p>}
+            {request.transferFailureReason && <p style={{ margin: 0, color: '#92400e', fontSize: 13 }}>{request.transferFailureReason}</p>}
             {(request.histories || []).length > 0 && <details><summary style={{ cursor: 'pointer', color: '#334155', fontSize: 13 }}>View status history</summary><ol style={{ paddingLeft: 20, marginBottom: 0 }}>{request.histories.map((item, index) => <li key={index} style={{ padding: '5px 0', color: '#475569', fontSize: 12 }}><strong>{item.toStatus.replaceAll('_', ' ')}</strong> · {new Date(item.createdAt).toLocaleString('en-NG')}<div>{item.note}</div></li>)}</ol></details>}
           </article>)}
         </div>}
