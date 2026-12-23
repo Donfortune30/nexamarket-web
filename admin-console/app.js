@@ -108,14 +108,14 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','launch-readiness','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','profile'].includes(page)) page='overview';
+    if(!['overview','launch-readiness','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
     const inSupport=page==='support'||page==='support-contacts';
     supportNavToggle.classList.toggle('is-active',inSupport);
     supportNavMenu.hidden=!inSupport;
     supportNavToggle.setAttribute('aria-expanded',String(inSupport));
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='launch-readiness'?'Marketplace launch readiness':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='profile'?'Admin settings & security':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='launch-readiness'?'Marketplace launch readiness':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='launch-readiness') loadLaunchReadiness();
     if(page==='vendors') loadVendors();
@@ -135,7 +135,7 @@
     if(page==='agreements') {agreementPage=1;loadAgreementAcceptances();}
     if(page==='shipping-rates') loadShippingRates();
     if(page==='merchandising') loadMerchandising();
-    if(page==='profile') loadAdminProfile();
+    if(['admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance'].includes(page)) loadAdminProfile();
   }
 
   async function activateAdminSession(session) {
@@ -1363,6 +1363,8 @@
       $('admin-first-name').value=profile.firstName||'';
       $('admin-last-name').value=profile.lastName||'';
       $('admin-email').value=profile.email||'';
+      $('admin-profile-summary-name').textContent=[profile.firstName,profile.lastName].filter(Boolean).join(' ')||'Administrator';
+      $('admin-profile-summary-email').textContent=profile.email||'Not available';
       $('user-name').textContent=[profile.firstName,profile.lastName].filter(Boolean).join(' ')||'Administrator';
       $('welcome-name').textContent=profile.firstName||'Administrator';
       $('user-avatar').textContent=(profile.firstName||'A').slice(0,1).toUpperCase();$('account-menu-avatar').textContent=(profile.firstName||'A').slice(0,1).toUpperCase();$('account-menu-name').textContent=[profile.firstName,profile.lastName].filter(Boolean).join(' ')||'Administrator';
@@ -1550,8 +1552,7 @@
     if(button.closest('#admin-account-menu'))closeAccountMenu();
     if(button.closest('#support-nav-menu'))closeSupportMenu();
     navigate(button.dataset.page);
-    const targetId=button.dataset.profileTarget;
-    if(targetId)requestAnimationFrame(()=>document.getElementById(targetId)?.scrollIntoView({behavior:'smooth',block:'center'}));
+    
   }));
   $('product-create-form').addEventListener('submit',createAdminProduct);
   $('category-form')?.addEventListener('submit',saveCategory);
