@@ -82,13 +82,16 @@
         <button class="nav-link" data-page="payments"><span class="nav-icon">₦</span> Manual payments</button>
         <button class="nav-link" data-page="payouts"><span class="nav-icon">₦</span> Seller payouts</button>
         <button class="nav-link" data-page="ledger"><span class="nav-icon">▥</span> Financial ledger</button>
-        <div class="workspace-label">SUPPORT</div>
-        <button class="nav-link" data-page="support"><span class="nav-icon">✉</span> Support inbox</button>
-        <button class="nav-link" data-page="support-contacts"><span class="nav-icon">☎</span> Support contact settings</button>
+        <div class="nav-group" id="support-nav-group">
+          <button class="nav-group-toggle" id="support-nav-toggle" type="button" aria-expanded="false" aria-controls="support-nav-menu"><span class="nav-icon">✉</span><span>Support</span><span class="nav-group-chevron" aria-hidden="true">▾</span></button>
+          <div class="nav-submenu" id="support-nav-menu" hidden>
+            <button class="nav-link nav-sub-link" data-page="support"><span class="nav-sub-dot"></span> Support inbox</button>
+            <button class="nav-link nav-sub-link" data-page="support-contacts"><span class="nav-sub-dot"></span> Support email &amp; phone</button>
+          </div>
+        </div>
         <button class="nav-link" data-page="newsletter"><span class="nav-icon">✉</span> Newsletter</button>
         <button class="nav-link" data-page="agreements"><span class="nav-icon">▤</span> Agreement audit</button>
         <button class="nav-link" data-page="store-settings"><span class="nav-icon">⚙</span> Store settings</button>
-        <button class="nav-link" data-page="profile"><span class="nav-icon">♙</span> Admin Settings &amp; Security</button>
         <button class="nav-link" data-page="shipping-rates"><span class="nav-icon">⇢</span> Shipping rates</button>
         <button class="nav-link" data-page="merchandising"><span class="nav-icon">✦</span> Merchandising</button>
       </nav>
@@ -107,8 +110,14 @@
             <span class="topbar-user-copy"><strong id="user-name">Administrator</strong><small>Platform administrator</small></span>
             <span class="account-chevron" aria-hidden="true">▾</span>
           </button>
-          <div id="admin-account-menu" class="account-menu" role="menu" hidden>
-            <button type="button" role="menuitem" data-page="profile"><span aria-hidden="true">⚙</span><span><strong>Admin Profile &amp; Settings</strong><small>Profile, security and appearance</small></span></button>
+          <div id="admin-account-menu" class="account-menu admin-account-menu" role="menu" hidden>
+            <div class="account-menu-heading"><span class="avatar account-menu-avatar" id="account-menu-avatar">D</span><span><strong id="account-menu-name">Administrator</strong><small>Administrator account</small></span></div>
+            <button type="button" role="menuitem" data-page="profile" data-profile-target="admin-profile-form"><span aria-hidden="true">♙</span><span><strong>Admin profile settings</strong><small>View administrator profile</small></span></button>
+            <button type="button" role="menuitem" data-page="profile" data-profile-target="admin-profile-form"><span aria-hidden="true">✎</span><span><strong>Edit / update profile</strong><small>Change your name and profile details</small></span></button>
+            <button type="button" role="menuitem" data-page="profile" data-profile-target="admin-password-form"><span aria-hidden="true">⌑</span><span><strong>Reset / change admin password</strong><small>Update your account password securely</small></span></button>
+            <button type="button" role="menuitem" data-page="profile" data-profile-target="admin-mfa-card"><span aria-hidden="true">⌑</span><span><strong>Admin settings &amp; security</strong><small>MFA and account security</small></span></button>
+            <button type="button" role="menuitem" data-page="profile" data-profile-target="admin-appearance-card"><span aria-hidden="true">◐</span><span><strong>Appearance settings</strong><small>Theme and interface density</small></span></button>
+            <div class="account-menu-divider"></div>
             <button type="button" role="menuitem" id="account-menu-signout"><span aria-hidden="true">↪</span><span><strong>Sign out</strong><small>End administrator session</small></span></button>
           </div>
         </div>
