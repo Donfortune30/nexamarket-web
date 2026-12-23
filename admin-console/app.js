@@ -797,7 +797,7 @@
     const rate=shippingRates.find(item=>item.id===id);if(!rate)return;
     editingShippingRateId=id;
     $('shipping-country').value=rate.country;$('shipping-state').value=rate.state;$('shipping-city').value=rate.city||'';
-    $('shipping-method').value=rate.methodName;$('shipping-fee').value=rate.fee;$('shipping-currency').value=rate.currency;
+    $('shipping-method').value=rate.methodName;$('shipping-fee').value=rate.fee;$('shipping-currency').value='NGN';
     $('shipping-min-days').value=rate.minDeliveryDays;$('shipping-max-days').value=rate.maxDeliveryDays;
     $('shipping-form-title').textContent='Edit delivery rate';$('save-shipping-rate').textContent='Update delivery rate';$('cancel-shipping-edit').hidden=false;
     $('shipping-rate-form').scrollIntoView({behavior:'smooth',block:'start'});
