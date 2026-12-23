@@ -239,3 +239,23 @@ body[data-theme="dark"] .sidebar::-webkit-scrollbar-thumb{background:#49627f}
 @media(max-width:700px){.launch-readiness-grid{grid-template-columns:1fr}}
 
 .mfa-secret-panel{margin:18px 0;padding:14px;border:1px solid #dce3ec;border-radius:10px;background:#f4f7fb;display:grid;gap:9px}.mfa-secret{display:block;overflow-wrap:anywhere;font-size:15px;letter-spacing:1px;padding:10px;background:#fff;border-radius:7px;color:#10243d}.mfa-recovery-list{white-space:pre-wrap;word-break:break-word;padding:14px;background:#f4f7fb;border:1px solid #dce3ec;border-radius:9px;font-size:13px;line-height:1.9}.security-good{color:#16835e}.login-card #mfa-view h2{font:800 22px Manrope;margin:12px 0 8px}.login-card #mfa-view form{margin-top:18px}
+/* Grouped Support navigation and account profile dropdown */
+.nav-group{display:grid;gap:4px}
+.nav-group-toggle{width:100%;display:flex;align-items:center;gap:12px;padding:11px 13px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:600 12px Manrope, sans-serif;text-align:left;cursor:pointer}
+.nav-group-toggle:hover,.nav-group-toggle[aria-expanded="true"],.nav-group-toggle.is-active{background:#eaf1fa;color:var(--blue)}
+.nav-group-toggle .nav-icon{width:19px;text-align:center;font-size:15px}
+.nav-group-toggle>span:nth-child(2){flex:1}
+.nav-group-chevron{font-size:12px;transition:transform .18s ease}
+.nav-group-toggle[aria-expanded="true"] .nav-group-chevron{transform:rotate(180deg)}
+.nav-submenu{display:grid;gap:3px;padding:2px 0 5px 24px}
+.nav-sub-link{font-size:11px;padding:9px 12px}
+.nav-sub-dot{width:6px;height:6px;border-radius:50%;background:#91a4bd;flex:0 0 6px}
+.nav-sub-link.active .nav-sub-dot{background:var(--blue)}
+body[data-theme="dark"] .nav-group-toggle:hover,body[data-theme="dark"] .nav-group-toggle[aria-expanded="true"],body[data-theme="dark"] .nav-group-toggle.is-active{background:#18314e;color:#dce8f6}
+.account-menu-heading{display:flex;align-items:center;gap:11px;padding:10px 11px 13px;border-bottom:1px solid var(--line);margin-bottom:5px}
+.account-menu-avatar{width:34px;height:34px;flex:0 0 34px}
+.account-menu-heading strong,.account-menu-heading small{display:block}
+.account-menu-heading strong{font-size:12px;color:var(--ink)}
+.account-menu-heading small{font-size:10px;color:var(--muted);margin-top:3px}
+.account-menu-divider{height:1px;background:var(--line);margin:5px 4px}
+.admin-account-menu{max-height:min(76vh,560px);overflow-y:auto}
