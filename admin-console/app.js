@@ -121,7 +121,7 @@
     if(page==='categories') loadCategories();
     if(page==='reviews') {reviewPage=1;loadReviews();productQuestionPage=1;loadAdminProductQuestions();}
     if(page==='orders') {orderPage=1;loadOrders();loadInventoryReconciliation();}
-    if(page==='payments') {loadManualPayments();loadSettlementReconciliation();loadRefundRequests();}
+    if(page==='payments') {loadManualPayments();loadStalePaystackPayments();loadSettlementReconciliation();loadRefundRequests();}
     if(page==='payouts') loadPayoutRequests();
     if(page==='ledger') {ledgerPage=1;loadAdminLedger();}
     if(page==='support') {supportPage=1;loadSupport();}
@@ -1008,6 +1008,42 @@
     }
   }
 
+  async function loadStalePaystackPayments() {
+    const list=$('stale-paystack-list');
+    if(!list)return;
+    list.innerHTML='<div class="loading-state">Checking stale Paystack payments…</div>';
+    try {
+      const result=await api('/payments/admin/stale-paystack');
+      const payments=Array.isArray(result?.payments)?result.payments:[];
+      if(!payments.length) {
+        list.innerHTML='<div class="empty-state"><strong>No stale Paystack payments found</strong>Unresolved Paystack payments older than 24 hours will appear here.</div>';
+        return;
+      }
+      list.innerHTML=payments.map(payment=>{
+        const ageHours=Math.max(0,Math.floor((Date.now()-new Date(payment.createdAt).getTime())/3600000));
+        return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(payment.order?.orderNumber||'Order')+'</h3><p>Created '+escapeHtml(date(payment.createdAt))+' · '+ageHours+' hours unresolved</p></div><span class="status-pill status-pending">'+escapeHtml(payment.status)+'</span></div><div class="order-total"><span>Payment amount</span><strong>'+money(payment.amount)+'</strong></div><p class="settings-help">The provider reference remains private. Verification checks the original reference and amount against Paystack before changing marketplace records.</p><div class="action-buttons"><button class="primary-button" type="button" data-stale-paystack-verify="'+escapeHtml(payment.id)+'">Verify with Paystack</button></div></article>';
+      }).join('');
+    } catch(error) {
+      list.innerHTML='<div class="empty-state"><strong>Unable to load stale Paystack payments</strong>'+escapeHtml(error.message)+'</div>';
+    }
+  }
+
+  async function verifyStalePaystackPayment(id) {
+    const button=document.querySelector('[data-stale-paystack-verify="'+CSS.escape(id)+'"]');
+    if(!confirm('Verify this payment directly with Paystack? If Paystack confirms success, NexaMarket will reconcile the payment, order and seller ledger. This does not initiate a bank transfer.'))return;
+    if(button)button.disabled=true;
+    try {
+      const result=await api('/payments/admin/stale-paystack/'+encodeURIComponent(id)+'/verify',{method:'POST'});
+      showMessage(result.verified
+        ? 'Paystack confirmed the payment. Marketplace payment and order records were reconciled.'
+        : 'Paystack currently reports '+String(result.providerStatus||'an unresolved status')+'. No marketplace payment state was changed.');
+      await Promise.all([loadStalePaystackPayments(),loadSettlementReconciliation(),loadManualPayments()]);
+    } catch(error) {
+      showMessage(error.message||'Unable to verify the stale Paystack payment.',true);
+      if(button)button.disabled=false;
+    }
+  }
+
   async function loadManualPayments() {
     const list=$('manual-payment-list'); list.innerHTML='<div class="loading-state">Loading manual payments…</div>';
     try {
@@ -1399,6 +1435,8 @@
   $('admin-profile-form').addEventListener('submit',saveAdminProfile);
   $('store-settings-form').addEventListener('submit',saveStoreSettings);
   $('refresh-manual-payments').addEventListener('click',()=>{loadManualPayments();loadSettlementReconciliation();});
+  $('refresh-stale-paystack')?.addEventListener('click',loadStalePaystackPayments);
+  $('stale-paystack-list')?.addEventListener('click',event=>{const button=event.target.closest('[data-stale-paystack-verify]');if(button)verifyStalePaystackPayment(button.dataset.stalePaystackVerify);});
   $('refresh-ledger-reconciliation')?.addEventListener('click',loadSettlementReconciliation);
   $('refresh-payouts')?.addEventListener('click',loadPayoutRequests);
   $('payout-status')?.addEventListener('change',loadPayoutRequests);
