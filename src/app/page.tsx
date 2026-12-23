@@ -65,7 +65,7 @@ export default async function Home() {
     }
   } catch { /* Category navigation remains empty rather than linking to guessed category slugs. */ }
   let featuredProducts: FeaturedProduct[] = [];
-  let topDealProducts: DiscoveryProduct[] = [];
+  let regularProducts: DiscoveryProduct[] = [];
   let recommendedProducts: DiscoveryProduct[] = [];
   let newArrivalProducts: DiscoveryProduct[] = [];
   let specialOfferProducts: DiscoveryProduct[] = [];
@@ -114,16 +114,14 @@ export default async function Home() {
   try {
     const url = new URL('/api/v1/products', getApiBaseUrl());
     url.searchParams.set('limit', '8');
-    url.searchParams.set('sort', 'price_asc');
+    url.searchParams.set('displaySection', 'STANDARD');
     const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
     if (response.ok) {
       const data = await response.json();
-      topDealProducts = Array.isArray(data?.items) ? data.items.filter((item: DiscoveryProduct) => item.stock > 0).slice(0, 8) : [];
+      regularProducts = Array.isArray(data?.items) ? data.items.filter((item: DiscoveryProduct) => item.stock > 0).slice(0, 8) : [];
     }
-  } catch { topDealProducts = []; }
+  } catch { regularProducts = []; }
   [newArrivalProducts, specialOfferProducts] = await Promise.all([loadDisplaySection('NEW_ARRIVAL'), loadDisplaySection('SPECIAL_OFFER')]);
-  const featuredIds = new Set(featuredProducts.map(product => product.id));
-  topDealProducts = topDealProducts.filter(product => !featuredIds.has(product.id));
   return (
     <>
       <header className="topbar site-header">
@@ -181,10 +179,10 @@ export default async function Home() {
           products={recommendedProducts}
         />
         <ProductDiscoverySection
-          title="Top deals"
-          eyebrow="GREAT VALUE FINDS"
-          description="Browse lower-priced products currently available from marketplace sellers."
-          products={topDealProducts}
+          title="Regular listings"
+          eyebrow="SELLER STORE LISTINGS"
+          description="Browse products sellers have added to their regular store collections."
+          products={regularProducts}
         />
 
         <section className="home-section" aria-labelledby="category-heading">

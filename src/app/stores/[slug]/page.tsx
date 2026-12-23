@@ -13,6 +13,21 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
   if (!response.ok) throw new Error('Unable to load this store.');
   const store = await response.json();
 
+  const products = Array.isArray(store.products) ? store.products : [];
+  const regularProducts = products.filter((product: any) => product.displaySection === 'STANDARD');
+  const newArrivalProducts = products.filter((product: any) => product.displaySection === 'NEW_ARRIVAL');
+  const specialOfferProducts = products.filter((product: any) => product.displaySection === 'SPECIAL_OFFER');
+  const renderProducts = (items: any[]) => items.length === 0
+    ? <div className="catalog-state"><p>No products in this section yet. Check back soon.</p></div>
+    : <div className="product-grid">{items.map((product: any) => {
+        const now = Date.now();
+        const promotionActive = product.promotionPrice != null && (!product.promotionStartsAt || new Date(product.promotionStartsAt).getTime() <= now) && (!product.promotionEndsAt || new Date(product.promotionEndsAt).getTime() > now);
+        return <Link className="product-card" href={`/products/${product.id}`} key={product.id}>
+          <div className="product-image">{product.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" /> : <span>Product image</span>}</div>
+          <div className="product-card-body">{product.category && <span className="product-category">{product.category.name}</span>}<h2>{product.name}</h2><strong className="product-price"><MoneyDisplay amount={promotionActive ? product.promotionPrice : product.price} /></strong>{promotionActive && <del className="muted"><MoneyDisplay amount={product.price} /></del>}<span className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? 'In stock' : 'Out of stock'}</span></div>
+        </Link>;
+      })}</div>;
+
   const reputation = store.reputation ?? { averageRating: 0, verifiedReviewCount: 0, deliveredOrderCount: 0, businessVerified: false };
 
   return <main className="catalog-page">
@@ -30,20 +45,23 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
         <div className="store-reputation-grid" aria-label="Seller reputation">
           <div><strong>{reputation.verifiedReviewCount > 0 ? `★ ${Number(reputation.averageRating).toFixed(1)}/5` : 'No rating yet'}</strong><span>{reputation.verifiedReviewCount} verified-purchase {reputation.verifiedReviewCount === 1 ? 'review' : 'reviews'}</span></div>
           <div><strong>{reputation.deliveredOrderCount}</strong><span>Orders delivered</span></div>
-          <div><strong>{store.products.length}</strong><span>Active products</span></div>
+          <div><strong>{store.activeProductCount ?? products.length}</strong><span>Active products</span></div>
           <div><strong>{new Date(store.createdAt).toLocaleDateString('en-NG', { month: 'short', year: 'numeric' })}</strong><span>Seller since</span></div>
         </div>
         <p className="store-reputation-note">Ratings are calculated from approved reviews by customers with verified delivered purchases. No rating is displayed until verified feedback exists.</p>
       </div>
     </section>
     <section className="store-products">
-      <div className="store-products-heading"><h2>Products from this store</h2><Link href="/products">Browse all products</Link></div>
-      {store.products.length === 0 ? <div className="catalog-state"><h2>This store has no active products yet</h2><p>Check back soon for new listings.</p></div> : <div className="product-grid">
-        {store.products.map((product: { id: string; name: string; price: string | number; stock: number; images: string[]; category?: { name: string } | null }) => <Link className="product-card" href={`/products/${product.id}`} key={product.id}>
-          <div className="product-image">{product.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" /> : <span>Product image</span>}</div>
-          <div className="product-card-body">{product.category && <span className="product-category">{product.category.name}</span>}<h2>{product.name}</h2><strong className="product-price"><MoneyDisplay amount={product.price} /></strong><span className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? 'In stock' : 'Out of stock'}</span></div>
-        </Link>)}
-      </div>}
+      <div className="store-products-heading"><h2>Regular listings</h2><Link href="/products?displaySection=STANDARD">Browse regular listings</Link></div>
+      {renderProducts(regularProducts)}
+    </section>
+    <section className="store-products">
+      <div className="store-products-heading"><h2>New arrivals</h2><Link href="/products?displaySection=NEW_ARRIVAL">Browse new arrivals</Link></div>
+      {renderProducts(newArrivalProducts)}
+    </section>
+    <section className="store-products">
+      <div className="store-products-heading"><h2>Special offers</h2><Link href="/products?displaySection=SPECIAL_OFFER">Browse special offers</Link></div>
+      {renderProducts(specialOfferProducts)}
     </section>
   </main>;
 }
