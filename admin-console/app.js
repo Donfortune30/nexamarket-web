@@ -953,7 +953,7 @@
       ledgerTotals=Array.isArray(data.totalsByType)?data.totalsByType:[];
       ledgerPages=Math.max(1,Number(data.pages||1));
       const countByType=new Map(ledgerTotals.map(item=>[item.entryType,item]));
-      const types=['SELLER_CREDIT','MARKETPLACE_COMMISSION','ADJUSTMENT_CREDIT','ADJUSTMENT_DEBIT','REFUND_REVERSAL','SELLER_PAYOUT'];
+      const types=['SELLER_CREDIT','MARKETPLACE_COMMISSION','ADJUSTMENT_CREDIT','ADJUSTMENT_DEBIT','REFUND_REVERSAL','SELLER_PAYOUT','PAYOUT_REVERSAL'];
       summary.innerHTML=types.map(type=>{
         const item=countByType.get(type)||{amount:0,count:0};
         const label=type.replaceAll('_',' ').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
