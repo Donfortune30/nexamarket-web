@@ -10,7 +10,7 @@ const customerSupport = read('src/app/support/page.tsx');
 
 test('support inbox and support contact settings are separate Support workspaces', () => {
   assert.match(adminHtml, /data-page="support">[\s\S]*?Support inbox/);
-  assert.match(adminHtml, /data-page="support-contacts">[\s\S]*?Support contact settings/);
+  assert.match(adminHtml, /data-page="support-contacts">[\s\S]*?Support email &amp; phone/);
   assert.match(adminHtml, /id="page-support"/);
   assert.match(adminHtml, /id="page-support-contacts"/);
   assert.match(adminHtml, /id="support-contact-form"/);
@@ -28,4 +28,23 @@ test('customer support page displays configured public email and phone contacts'
   assert.match(customerSupport, /supportContacts\.supportPhone/);
   assert.match(customerSupport, /mailto:/);
   assert.match(customerSupport, /tel:/);
+});
+
+test('Support is a collapsible navigation group with two independent pages', () => {
+  assert.match(adminHtml, /id="support-nav-toggle"[^>]*>[\s\S]*?Support/);
+  assert.match(adminHtml, /id="support-nav-menu"[^>]*hidden/);
+  assert.match(adminHtml, /data-page="support">[\s\S]*?Support inbox/);
+  assert.match(adminHtml, /data-page="support-contacts">[\s\S]*?Support email &amp; phone/);
+  assert.doesNotMatch(adminHtml, /class="workspace-label">SUPPORT<\/div>/);
+  assert.match(adminApp, /supportNavToggle\.addEventListener\('click'/);
+  assert.match(adminApp, /closeSupportMenu\(\)/);
+});
+test('administrator profile and security actions live in the account-name dropdown', () => {
+  assert.doesNotMatch(adminHtml, /data-page="profile"[^>]*>[^<]*Admin Settings/);
+  assert.match(adminHtml, /id="admin-account-menu"[\s\S]*?Admin profile settings/);
+  assert.match(adminHtml, /Edit \/ update profile/);
+  assert.match(adminHtml, /Reset \/ change admin password/);
+  assert.match(adminHtml, /Admin settings &amp; security/);
+  assert.match(adminHtml, /id="admin-password-form"/);
+  assert.match(adminHtml, /data-profile-target/);
 });

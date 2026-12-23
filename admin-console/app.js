@@ -102,7 +102,7 @@
     $('login-view').hidden=true; $('app-view').hidden=false;
     const fullName=[user.firstName,user.lastName].filter(Boolean).join(' ') || 'Administrator';
     $('user-name').textContent=fullName; $('welcome-name').textContent=user.firstName || 'Administrator';
-    $('user-avatar').textContent=(user.firstName || 'A').slice(0,1).toUpperCase();
+    $('user-avatar').textContent=(user.firstName || 'A').slice(0,1).toUpperCase();$('account-menu-avatar').textContent=(user.firstName || 'A').slice(0,1).toUpperCase();$('account-menu-name').textContent=fullName;
     applyAppearance();
     $('year').textContent=new Date().getFullYear();
     navigate('overview'); loadOverview();
@@ -111,6 +111,10 @@
     if(!['overview','launch-readiness','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','profile'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
+    const inSupport=page==='support'||page==='support-contacts';
+    supportNavToggle.classList.toggle('is-active',inSupport);
+    supportNavMenu.hidden=!inSupport;
+    supportNavToggle.setAttribute('aria-expanded',String(inSupport));
     $('page-title').textContent=page==='overview'?'Platform overview':page==='launch-readiness'?'Marketplace launch readiness':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='profile'?'Admin settings & security':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='launch-readiness') loadLaunchReadiness();
@@ -1361,7 +1365,7 @@
       $('admin-email').value=profile.email||'';
       $('user-name').textContent=[profile.firstName,profile.lastName].filter(Boolean).join(' ')||'Administrator';
       $('welcome-name').textContent=profile.firstName||'Administrator';
-      $('user-avatar').textContent=(profile.firstName||'A').slice(0,1).toUpperCase();
+      $('user-avatar').textContent=(profile.firstName||'A').slice(0,1).toUpperCase();$('account-menu-avatar').textContent=(profile.firstName||'A').slice(0,1).toUpperCase();$('account-menu-name').textContent=[profile.firstName,profile.lastName].filter(Boolean).join(' ')||'Administrator';
       applyAppearance();
       const security=await api('/auth/admin-mfa/status');
       $('admin-mfa-status').textContent=security.enabled?'Enabled · '+security.recoveryCodesRemaining+' unused recovery codes':'Not enabled';
@@ -1377,7 +1381,7 @@
       const profile=await api('/auth/admin/profile',{method:'PATCH',body:JSON.stringify({firstName,lastName})});
       currentUser=profile;
       $('user-name').textContent=firstName+' '+lastName;$('welcome-name').textContent=firstName;
-      $('user-avatar').textContent=firstName.slice(0,1).toUpperCase();
+      $('user-avatar').textContent=firstName.slice(0,1).toUpperCase();$('account-menu-avatar').textContent=firstName.slice(0,1).toUpperCase();$('account-menu-name').textContent=firstName+' '+lastName;
       showMessage('Administrator profile updated.');
     } catch(error){showMessage(error.message,true);}
     finally{button.disabled=false;}
@@ -1513,10 +1517,21 @@
   $('logout-button').addEventListener('click',()=>signOut());
   const accountTrigger=$('admin-account-trigger');
   const accountMenu=$('admin-account-menu');
+  const supportNavToggle=$('support-nav-toggle');
+  const supportNavMenu=$('support-nav-menu');
   function closeAccountMenu() {
     accountMenu.hidden=true;
     accountTrigger.setAttribute('aria-expanded','false');
   }
+  function closeSupportMenu() {
+    supportNavMenu.hidden=true;
+    supportNavToggle.setAttribute('aria-expanded','false');
+  }
+  supportNavToggle.addEventListener('click',()=>{
+    const opening=supportNavMenu.hidden;
+    supportNavMenu.hidden=!opening;
+    supportNavToggle.setAttribute('aria-expanded',String(opening));
+  });
   accountTrigger.addEventListener('click',()=>{
     const opening=accountMenu.hidden;
     accountMenu.hidden=!opening;
@@ -1525,13 +1540,18 @@
   $('account-menu-signout').addEventListener('click',()=>{closeAccountMenu();signOut();});
   document.addEventListener('click',event=>{
     if(!event.target.closest('.topbar-user-wrap'))closeAccountMenu();
+    if(!event.target.closest('#support-nav-group'))closeSupportMenu();
   });
   document.addEventListener('keydown',event=>{
     if(event.key==='Escape'&&!accountMenu.hidden){closeAccountMenu();accountTrigger.focus();}
+    if(event.key==='Escape'&&!supportNavMenu.hidden){closeSupportMenu();supportNavToggle.focus();}
   });
   document.querySelectorAll('[data-page]').forEach(button=>button.addEventListener('click',()=>{
     if(button.closest('#admin-account-menu'))closeAccountMenu();
+    if(button.closest('#support-nav-menu'))closeSupportMenu();
     navigate(button.dataset.page);
+    const targetId=button.dataset.profileTarget;
+    if(targetId)requestAnimationFrame(()=>document.getElementById(targetId)?.scrollIntoView({behavior:'smooth',block:'center'}));
   }));
   $('product-create-form').addEventListener('submit',createAdminProduct);
   $('category-form')?.addEventListener('submit',saveCategory);

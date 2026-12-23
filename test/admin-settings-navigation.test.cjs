@@ -6,8 +6,8 @@ const path = require('node:path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'admin-console/index.html'), 'utf8');
 const app = fs.readFileSync(path.join(__dirname, '..', 'admin-console/app.js'), 'utf8');
 
-test('admin settings and security are directly accessible from the sidebar', () => {
-  assert.match(html, /data-page="profile"><span class="nav-icon">♙<\/span> Admin Settings &amp; Security/);
+test('admin settings and security are accessible from the administrator account menu', () => {
+  assert.match(html, /id="admin-account-menu"[\s\S]*?Admin settings &amp; security/);
   assert.match(html, /id="page-profile"/);
   assert.match(html, /id="admin-mfa-status"/);
   assert.match(html, /id="admin-password-form"/);
