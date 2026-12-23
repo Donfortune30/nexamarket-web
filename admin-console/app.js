@@ -108,10 +108,10 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','launch-readiness','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','newsletter','store-settings','agreements','shipping-rates','merchandising','profile'].includes(page)) page='overview';
+    if(!['overview','launch-readiness','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','profile'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='launch-readiness'?'Marketplace launch readiness':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='profile'?'Admin settings & security':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='launch-readiness'?'Marketplace launch readiness':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='profile'?'Admin settings & security':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='launch-readiness') loadLaunchReadiness();
     if(page==='vendors') loadVendors();
@@ -125,6 +125,7 @@
     if(page==='payouts') loadPayoutRequests();
     if(page==='ledger') {ledgerPage=1;loadAdminLedger();}
     if(page==='support') {supportPage=1;loadSupport();}
+    if(page==='support-contacts') loadSupportContactSettings();
     if(page==='newsletter') {newsletterPage=1;loadNewsletter();}
     if(page==='store-settings') loadStoreSettings();
     if(page==='agreements') {agreementPage=1;loadAgreementAcceptances();}
@@ -927,7 +928,7 @@
       checks.innerHTML=(report.checks||[]).map(item=>{
         const cls=item.status==='ready'?'status-approved':item.status==='blocker'?'status-rejected':'status-pending';
         const label=item.status==='ready'?'Ready':item.status==='blocker'?'Blocker':'Attention';
-        const destination={'approved-vendors':'vendors','active-products':'products','delivery-coverage':'shipping-rates','bank-transfer':'store-settings','commission-policy':'store-settings','settlement-ledger':'payments','support-contact':'store-settings'}[item.id];
+        const destination={'approved-vendors':'vendors','active-products':'products','delivery-coverage':'shipping-rates','bank-transfer':'store-settings','commission-policy':'store-settings','settlement-ledger':'payments','support-contact':'support-contacts'}[item.id];
         return '<article class="record-card"><div class="record-heading"><div><strong>'+escapeHtml(item.label)+'</strong><p>'+escapeHtml(item.detail)+'</p></div><span class="status-pill '+cls+'">'+label+'</span></div>'+(item.action?'<p class="muted"><strong>Next action:</strong> '+escapeHtml(item.action)+'</p>':'')+(destination?'<div class="record-actions"><button type="button" class="secondary-button" data-readiness-page="'+destination+'">Open workspace →</button></div>':'')+'</article>';
       }).join('')||'<div class="empty-state">No readiness checks are available.</div>';
     } catch(error) {
@@ -943,8 +944,6 @@
       $('store-name').value=settings.storeName||'NexaMarket';
       $('store-tagline').value=settings.tagline||'';
       $('store-description').value=settings.description||'';
-      $('store-support-email').value=settings.supportEmail||'';
-      $('store-support-phone').value=settings.supportPhone||'';
       $('store-logo-url').value=settings.logoUrl||'';
       $('store-announcement').value=settings.announcement||'';
       $('store-bank-name').value=settings.bankName||'';
@@ -959,7 +958,7 @@
     event.preventDefault();
     const button=$('save-store-settings'); button.disabled=true;
     try {
-      const payload={storeName:$('store-name').value.trim(),tagline:$('store-tagline').value.trim(),description:$('store-description').value.trim()||null,supportEmail:$('store-support-email').value.trim()||null,supportPhone:$('store-support-phone').value.trim()||null,logoUrl:$('store-logo-url').value.trim()||null,announcement:$('store-announcement').value.trim()||null,bankName:$('store-bank-name').value.trim()||null,bankAccountName:$('store-bank-account-name').value.trim()||null,bankAccountNumber:$('store-bank-account-number').value.trim()||null,bankTransferInstructions:$('store-bank-instructions').value.trim()||null,platformCommissionPercent:$('store-commission-percent').value.trim()===''?null:Number($('store-commission-percent').value)};
+      const payload={storeName:$('store-name').value.trim(),tagline:$('store-tagline').value.trim(),description:$('store-description').value.trim()||null,logoUrl:$('store-logo-url').value.trim()||null,announcement:$('store-announcement').value.trim()||null,bankName:$('store-bank-name').value.trim()||null,bankAccountName:$('store-bank-account-name').value.trim()||null,bankAccountNumber:$('store-bank-account-number').value.trim()||null,bankTransferInstructions:$('store-bank-instructions').value.trim()||null,platformCommissionPercent:$('store-commission-percent').value.trim()===''?null:Number($('store-commission-percent').value)};
       if(payload.storeName.length<2) throw new Error('Store name must contain at least 2 characters.');
       if(payload.platformCommissionPercent!==null&&(!Number.isFinite(payload.platformCommissionPercent)||payload.platformCommissionPercent<0||payload.platformCommissionPercent>100||Math.round(payload.platformCommissionPercent*100)!==payload.platformCommissionPercent*100)) throw new Error('Seller commission must be between 0 and 100 with no more than 2 decimal places.');
       if(payload.logoUrl && new URL(payload.logoUrl).protocol!=='https:') throw new Error('The store logo URL must use HTTPS.');
@@ -968,6 +967,43 @@
       showMessage('Storefront settings saved successfully.');
     } catch(error) { showMessage(error.message||'Unable to save storefront settings.',true); }
     finally { button.disabled=false; }
+  }
+
+  async function loadSupportContactSettings() {
+    const email=$('support-contact-email'), phone=$('support-contact-phone'), updated=$('support-contact-updated');
+    updated.textContent='Loading saved contact settings…';
+    try {
+      const settings=await api('/store-settings/admin');
+      storeSettings=settings;
+      email.value=settings.supportEmail||'';
+      phone.value=settings.supportPhone||'';
+      updated.textContent=settings.updatedAt?'Last updated '+date(settings.updatedAt):'No support contacts have been configured yet.';
+    } catch(error) {
+      updated.textContent='Unable to load support contacts.';
+      showMessage(error.message,true);
+    }
+  }
+  async function saveSupportContactSettings(event) {
+    event.preventDefault();
+    const button=$('save-support-contacts');
+    const email=$('support-contact-email').value.trim();
+    const phone=$('support-contact-phone').value.trim();
+    if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {showMessage('Enter a valid support email address.',true);return;}
+    if(phone && !/^\+?[0-9][0-9\s().-]{6,38}$/.test(phone)) {showMessage('Enter a valid support phone number, including its country code where applicable.',true);return;}
+    if(!storeSettings) {showMessage('Refresh the saved support settings before updating them.',true);return;}
+    button.disabled=true;
+    try {
+      const settings=await api('/store-settings/admin',{method:'PATCH',body:JSON.stringify({
+        storeName:storeSettings.storeName||'NexaMarket',
+        tagline:storeSettings.tagline||'Discover products from independent sellers',
+        supportEmail:email||null,
+        supportPhone:phone||null
+      })});
+      storeSettings=settings;
+      $('support-contact-updated').textContent='Last updated '+date(settings.updatedAt);
+      showMessage('Customer support contact settings saved and published.');
+    } catch(error) {showMessage(error.message||'Unable to save support contacts.',true);}
+    finally {button.disabled=false;}
   }
 
   async function loadSettlementReconciliation() {
@@ -1434,6 +1470,8 @@
   $('mfa-continue').addEventListener('click',async()=>{if(!pendingMfaSession)return;try{await activateAdminSession(pendingMfaSession);pendingMfaSession=null;}catch(error){$('mfa-error').textContent=error.message;$('mfa-error').hidden=false;}});
   $('admin-profile-form').addEventListener('submit',saveAdminProfile);
   $('store-settings-form').addEventListener('submit',saveStoreSettings);
+  $('support-contact-form').addEventListener('submit',saveSupportContactSettings);
+  $('refresh-support-contacts').addEventListener('click',loadSupportContactSettings);
   $('refresh-manual-payments').addEventListener('click',()=>{loadManualPayments();loadSettlementReconciliation();});
   $('refresh-stale-paystack')?.addEventListener('click',loadStalePaystackPayments);
   $('stale-paystack-list')?.addEventListener('click',event=>{const button=event.target.closest('[data-stale-paystack-verify]');if(button)verifyStalePaystackPayment(button.dataset.stalePaystackVerify);});
