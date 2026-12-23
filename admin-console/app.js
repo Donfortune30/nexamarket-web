@@ -941,6 +941,40 @@
     }
   }
 
+
+  async function exportAdminLedger() {
+    const button=$('export-ledger');
+    if(button)button.disabled=true;
+    try {
+      const all=[];
+      const params=new URLSearchParams({page:'1',limit:'100'});
+      const entryType=$('ledger-entry-type').value;
+      const vendorId=$('ledger-vendor-id').value.trim();
+      if(entryType)params.set('entryType',entryType);
+      if(vendorId)params.set('vendorId',vendorId);
+      const first=await api('/vendors/admin/ledger?'+params.toString());
+      all.push(...(Array.isArray(first.items)?first.items:[]));
+      const pages=Math.max(1,Number(first.pages||1));
+      for(let page=2;page<=pages;page++){
+        params.set('page',String(page));
+        const next=await api('/vendors/admin/ledger?'+params.toString());
+        all.push(...(Array.isArray(next.items)?next.items:[]));
+      }
+      const columns=['Created at (UTC)','Entry ID','Entry type','Vendor ID','Vendor name','Order number','Vendor order status','Amount','Currency','Payment provider','Payment reference','Description'];
+      const cell=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+      const rows=all.map(entry=>[new Date(entry.createdAt).toISOString(),entry.id,entry.entryType,entry.vendor?.id,entry.vendor?.name,entry.order?.orderNumber,entry.vendorOrder?.status,Number(entry.amount).toFixed(2),entry.currency,entry.payment?.provider,entry.payment?.providerRef,entry.description]);
+      const blob=new Blob([[columns,...rows].map(row=>row.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8;'});
+      const url=URL.createObjectURL(blob),anchor=document.createElement('a');
+      anchor.href=url;anchor.download='nexamarket-admin-ledger-'+new Date().toISOString().slice(0,10)+'.csv';anchor.click();
+      URL.revokeObjectURL(url);
+      showMessage('Exported '+all.length+' ledger entries.');
+    } catch(error) {
+      showMessage(error.message||'Unable to export ledger.',true);
+    } finally {
+      if(button)button.disabled=false;
+    }
+  }
+
   async function loadAdminLedger() {
     const list=$('ledger-list'), summary=$('ledger-summary');
     if(!list||!summary)return;
@@ -952,7 +986,10 @@
     if(entryType)params.set('entryType',entryType);
     if(vendorId)params.set('vendorId',vendorId);
     try {
-      const data=await api('/vendors/admin/ledger?'+params.toString());
+      const [data,reconciliation]=await Promise.all([
+        api('/vendors/admin/ledger?'+params.toString()),
+        api('/vendors/admin/financial-summary')
+      ]);
       ledgerEntries=Array.isArray(data.items)?data.items:[];
       ledgerTotals=Array.isArray(data.totalsByType)?data.totalsByType:[];
       ledgerPages=Math.max(1,Number(data.pages||1));
@@ -963,6 +1000,19 @@
         const label=type.replaceAll('_',' ').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
         return '<article class="metric-card"><span>'+escapeHtml(label)+'</span><strong>'+money(item.amount)+'</strong><small>'+Number(item.count||0)+' immutable entries</small></article>';
       }).join('');
+      const payoutSummary=$('ledger-payout-summary');
+      if(payoutSummary){
+        const payoutTypes=['REQUESTED','APPROVED','PAID','REJECTED','CANCELLED'];
+        const payoutMap=new Map((reconciliation.payoutRequestsByStatus||[]).map(item=>[item.status,item]));
+        payoutSummary.innerHTML=payoutTypes.map(status=>{
+          const item=payoutMap.get(status)||{count:0,requestedAmount:0};
+          return '<article class="metric-card"><span>'+escapeHtml(status.replaceAll('_',' '))+' requests</span><strong>'+money(item.requestedAmount)+'</strong><small>'+Number(item.count||0)+' requests · workflow amount</small></article>';
+        }).join('');
+      }
+      const policy=$('ledger-policy-status');
+      if(policy)policy.textContent=reconciliation.commissionPolicyPercent===null?'Commission policy: NOT CONFIGURED':'Commission policy: '+Number(reconciliation.commissionPolicyPercent).toFixed(2)+'%';
+      const reconciliationNote=$('ledger-reconciliation-note');
+      if(reconciliationNote)reconciliationNote.textContent=reconciliation.note||'Payout request totals are workflow amounts, not proof of bank settlement.';
       $('ledger-page-info').textContent='Page '+ledgerPage+' of '+ledgerPages+' · '+Number(data.total||0)+' entries';
       $('ledger-prev').disabled=ledgerPage<=1;
       $('ledger-next').disabled=ledgerPage>=ledgerPages;
@@ -1160,6 +1210,7 @@
   $('refresh-payouts')?.addEventListener('click',loadPayoutRequests);
   $('payout-status')?.addEventListener('change',loadPayoutRequests);
   $('payout-request-list')?.addEventListener('click',event=>{const button=event.target.closest('[data-payout-action]');if(button)payoutAction(button.dataset.id,button.dataset.payoutAction);});
+  $('export-ledger')?.addEventListener('click',exportAdminLedger);
   $('refresh-ledger').addEventListener('click',loadAdminLedger);
   $('filter-ledger').addEventListener('click',()=>{ledgerPage=1;loadAdminLedger();});
   $('ledger-prev').addEventListener('click',()=>{if(ledgerPage>1){ledgerPage--;loadAdminLedger();}});
