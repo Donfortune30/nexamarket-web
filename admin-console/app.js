@@ -862,7 +862,8 @@
       checks.innerHTML=(report.checks||[]).map(item=>{
         const cls=item.status==='ready'?'status-approved':item.status==='blocker'?'status-rejected':'status-pending';
         const label=item.status==='ready'?'Ready':item.status==='blocker'?'Blocker':'Attention';
-        return '<article class="record-card"><div class="record-heading"><div><strong>'+escapeHtml(item.label)+'</strong><p>'+escapeHtml(item.detail)+'</p></div><span class="status-pill '+cls+'">'+label+'</span></div>'+(item.action?'<p class="muted"><strong>Next action:</strong> '+escapeHtml(item.action)+'</p>':'')+'</article>';
+        const destination={'approved-vendors':'vendors','active-products':'products','delivery-coverage':'shipping-rates','bank-transfer':'store-settings','commission-policy':'store-settings','support-contact':'store-settings'}[item.id];
+        return '<article class="record-card"><div class="record-heading"><div><strong>'+escapeHtml(item.label)+'</strong><p>'+escapeHtml(item.detail)+'</p></div><span class="status-pill '+cls+'">'+label+'</span></div>'+(item.action?'<p class="muted"><strong>Next action:</strong> '+escapeHtml(item.action)+'</p>':'')+(destination?'<div class="record-actions"><button type="button" class="secondary-button" data-readiness-page="'+destination+'">Open workspace →</button></div>':'')+'</article>';
       }).join('')||'<div class="empty-state">No readiness checks are available.</div>';
     } catch(error) {
       summary.innerHTML='<div class="empty-state"><strong>Unable to load launch readiness</strong>'+escapeHtml(error.message)+'</div>';
@@ -1409,6 +1410,7 @@
     orderSearchTimer=setTimeout(()=>{orderPage=1;loadOrders();},350);
   });
   $('refresh-orders').addEventListener('click',loadOrders);
+  $('launch-readiness-checks').addEventListener('click',event=>{const button=event.target.closest('[data-readiness-page]');if(button)navigate(button.dataset.readinessPage);});
   $('refresh-launch-readiness').addEventListener('click',loadLaunchReadiness);
   $('refresh-inventory-reconciliation').addEventListener('click',()=>{inventoryReconciliationPage=1;loadInventoryReconciliation();});
   $('inventory-reconciliation-prev').addEventListener('click',()=>{if(inventoryReconciliationPage>1){inventoryReconciliationPage--;loadInventoryReconciliation();}});
