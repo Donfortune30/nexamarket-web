@@ -228,3 +228,9 @@ body[data-theme="dark"] .sidebar::-webkit-scrollbar-thumb{background:#49627f}
   .record-card{padding:12px}
   .topbar-user{max-width:100%;overflow-wrap:anywhere}
 }
+
+#page-agreements .record-main{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#page-agreements .record-main>div{display:grid;gap:4px;min-width:0}
+#page-agreements .record-main small{color:var(--muted);overflow-wrap:anywhere}
+#page-agreements .record-meta{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;color:var(--muted);font-size:11px}
+@media(max-width:700px){#page-agreements .record-main{align-items:flex-start;flex-direction:column}#page-agreements .record-meta{flex-direction:column;gap:6px}}
