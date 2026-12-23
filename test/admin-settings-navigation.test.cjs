@@ -7,7 +7,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'admin-console/index.htm
 const app = fs.readFileSync(path.join(__dirname, '..', 'admin-console/app.js'), 'utf8');
 
 test('admin settings and security are accessible from the administrator account menu', () => {
-  assert.match(html, /id="admin-account-menu"[\\s\\S]*?Admin settings &amp; security/);
+  assert.match(html, /id="admin-account-menu"[\s\S]*?Admin settings &amp; security/);
   assert.match(html, /id="page-profile"/);
   assert.match(html, /id="admin-mfa-status"/);
   assert.match(html, /id="admin-password-form"/);
