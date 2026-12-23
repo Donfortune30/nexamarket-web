@@ -59,6 +59,7 @@
   let ledgerEntries = [];
   let ledgerTotals = [];
   let payoutRequests = [];
+  let paystackLiveEnabled = false;
   let agreementPage = 1;
   let agreementPages = 1;
 
@@ -1030,6 +1031,10 @@
     const status=$('payout-status').value||'ALL';
     try {
       const data=await api('/vendors/admin/payouts?status='+encodeURIComponent(status));
+      try {
+        const readiness=await api('/store-settings/admin/launch-readiness');
+        paystackLiveEnabled=readiness.payments?.paystackLiveConfigured===true;
+      } catch { paystackLiveEnabled=false; }
       payoutRequests=Array.isArray(data)?data:[];
       renderPayoutRequests();
     } catch(error) {
@@ -1053,14 +1058,15 @@
         const transferStatus=request.transferStatus||'NOT_STARTED';
         const transferInfo=request.transferReference?'<div class="detail-grid"><div><span>Paystack transfer status</span><strong>'+escapeHtml(transferStatus.replaceAll('_',' '))+'</strong></div><div><span>Paystack reference</span><strong>'+escapeHtml(request.transferReference)+'</strong></div><div><span>Provider transfer code</span><strong>'+escapeHtml(request.transferCode||'—')+'</strong></div></div>'+(request.transferFailureReason?'<p class="settings-help">'+escapeHtml(request.transferFailureReason)+'</p>':''):'';
         let paystackAction='';
-        if(transferStatus==='OTP_REQUIRED')paystackAction='<button class="primary-button" data-payout-action="otp" data-id="'+escapeHtml(request.id)+'">Enter Paystack OTP</button><button class="secondary-button" data-payout-action="verify" data-id="'+escapeHtml(request.id)+'">Verify status</button>';
+        if(!paystackLiveEnabled)paystackAction='<button class="secondary-button" type="button" disabled>Paystack transfers disabled in test mode</button>';
+        else if(transferStatus==='OTP_REQUIRED')paystackAction='<button class="primary-button" data-payout-action="otp" data-id="'+escapeHtml(request.id)+'">Enter Paystack OTP</button><button class="secondary-button" data-payout-action="verify" data-id="'+escapeHtml(request.id)+'">Verify status</button>';
         else if(transferStatus==='UNKNOWN')paystackAction='<button class="primary-button" data-payout-action="verify" data-id="'+escapeHtml(request.id)+'">Verify Paystack transfer</button><button class="secondary-button" data-payout-action="paystack" data-id="'+escapeHtml(request.id)+'">Retry same reference</button>';
         else if(['PENDING','INITIATING','FINALIZING'].includes(transferStatus))paystackAction='<button class="primary-button" data-payout-action="verify" data-id="'+escapeHtml(request.id)+'">Verify Paystack transfer</button>';
         else paystackAction='<button class="primary-button" data-payout-action="paystack" data-id="'+escapeHtml(request.id)+'">Send with Paystack</button>';
         const transferActive=['PENDING','INITIATING','OTP_REQUIRED','FINALIZING','UNKNOWN'].includes(transferStatus);
         const externalAction=transferActive?'':'<button class="secondary-button" data-payout-action="paid" data-id="'+escapeHtml(request.id)+'">Record external settlement</button>';
         const cancelAction=transferActive?'':'<button class="secondary-button" data-payout-action="cancel" data-id="'+escapeHtml(request.id)+'">Cancel approval</button>';
-        actions='<div class="action-buttons">'+paystackAction+externalAction+cancelAction+'</div>'+transferInfo+'<p class="settings-help">Paystack transfers use marketplace Paystack balance only. Only start a transfer after checking the recipient and amount. Bank-transfer collections must be settled through the external bank process.</p>';
+        actions='<div class="action-buttons">'+paystackAction+externalAction+cancelAction+'</div>'+transferInfo+'<p class="settings-help">'+(paystackLiveEnabled?'Paystack transfers use marketplace Paystack balance only. Only start a transfer after checking the recipient and amount.':'Paystack is in test mode; bank verification and live transfers are disabled. Use the external bank process for any separately completed bank settlement.')+' Bank-transfer collections must be settled through the external bank process.</p>';
       }
       return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(vendor.name||'Seller')+'</h3><p>'+escapeHtml([owner.firstName,owner.lastName].filter(Boolean).join(' ')||'')+' · '+escapeHtml(owner.email||'')+' · '+escapeHtml(date(request.createdAt))+'</p></div><span class="status-pill '+statusClass(request.status)+'">'+escapeHtml(request.status.replaceAll('_',' '))+'</span></div><div class="order-total"><span>Requested settlement</span><strong>'+money(request.amount)+'</strong></div><div class="detail-grid"><div><span>Verified bank account</span><strong>'+escapeHtml(request.bankName)+' · '+escapeHtml(request.accountName)+'</strong></div><div><span>Account ending</span><strong>•••• '+escapeHtml(request.accountNumberLast4)+'</strong></div><div><span>External reference</span><strong>'+escapeHtml(request.externalReference||'Not settled')+'</strong></div><div><span>Reviewed by</span><strong>'+escapeHtml(request.reviewedById||'Awaiting review')+'</strong></div></div>'+(request.reviewNote?'<p class="settings-help">Admin note: '+escapeHtml(request.reviewNote)+'</p>':'')+actions+(history?'<details class="record-actions"><summary>View payout audit history</summary>'+history+'</details>':'')+'</article>';
     }).join('');
