@@ -7,7 +7,9 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'admin-console/index.htm
 const app = fs.readFileSync(path.join(__dirname, '..', 'admin-console/app.js'), 'utf8');
 
 test('each administrator account dropdown item opens its own dedicated workspace', () => {
-  const menu = html.slice(html.indexOf('id="admin-account-menu"'), html.indexOf('</div>', html.indexOf('id="admin-account-menu"')) + 6);
+  const menuStart = html.indexOf('id="admin-account-menu"');
+  const menuEnd = html.indexOf('id="account-menu-signout"', menuStart);
+  const menu = html.slice(menuStart, menuEnd);
   for (const page of ['admin-profile', 'admin-edit-profile', 'admin-password', 'admin-security', 'admin-appearance']) {
     assert.match(menu, new RegExp('data-page="' + page + '"'));
     assert.match(html, new RegExp('id="page-' + page + '"'));
