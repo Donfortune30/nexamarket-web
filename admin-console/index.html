@@ -24,6 +24,27 @@
         <p id="login-error" class="notice error" role="alert" hidden></p>
         <button class="primary-button full" type="submit" id="login-button">Sign in securely <span>→</span></button>
       </form>
+      <section id="mfa-view" hidden aria-live="polite">
+        <div class="eyebrow">MULTI-FACTOR SECURITY</div>
+        <h2 id="mfa-title">Administrator verification</h2>
+        <p id="mfa-description" class="muted"></p>
+        <div id="mfa-secret-panel" class="mfa-secret-panel" hidden>
+          <strong>Authenticator setup key</strong>
+          <code id="mfa-secret" class="mfa-secret"></code>
+          <small id="mfa-expiry" class="settings-help">Enter this key manually in your authenticator app.</small>
+        </div>
+        <form id="mfa-code-form">
+          <label for="mfa-code">Authenticator or recovery code</label>
+          <input id="mfa-code" type="text" inputmode="text" autocomplete="one-time-code" maxlength="12" placeholder="6-digit code or 12-character recovery code" required>
+          <p id="mfa-error" class="notice error" role="alert" hidden></p>
+          <button class="primary-button full" id="mfa-submit" type="submit">Verify and continue</button>
+        </form>
+        <div id="mfa-recovery-panel" hidden>
+          <strong>One-time recovery codes</strong>
+          <pre id="mfa-recovery-list" class="mfa-recovery-list"></pre>
+          <button class="primary-button full" id="mfa-continue" type="button">I have saved my recovery codes</button>
+        </div>
+      </section>
       <button type="button" id="toggle-setup" class="setup-toggle">First administrator? Set up initial access</button>
       <form id="setup-form" class="setup-form" hidden>
         <div class="setup-heading">One-time administrator setup</div>
