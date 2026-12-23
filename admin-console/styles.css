@@ -208,3 +208,23 @@ body[data-theme="dark"] .record-card,body[data-theme="dark"] .toolbar{
 }
 body[data-theme="dark"] .module-row:hover{background:#18314e}
 body[data-theme="dark"] .sidebar::-webkit-scrollbar-thumb{background:#49627f}
+
+
+/* Mobile workspace touch-target and narrow-screen safeguards */
+@media(max-width:700px){
+  .nav-link,.logout-button,.menu-button,.secondary-button,.action-button,
+  .action-buttons button{min-height:44px}
+  .toolbar select,.toolbar input{width:100%;min-width:0;min-height:44px}
+  .record-card,.record-card *,.record-main,.record-meta{min-width:0;overflow-wrap:anywhere}
+  .record-main,.record-meta{flex-wrap:wrap}
+  .action-buttons{width:100%;flex-wrap:wrap}
+  .action-buttons button{flex:1 1 130px}
+}
+@media(max-width:360px){
+  .main-panel{padding-left:10px;padding-right:10px}
+  .page-section{padding:18px 0}
+  .metric-grid,.detail-grid{grid-template-columns:minmax(0,1fr)}
+  .toolbar{padding:12px}
+  .record-card{padding:12px}
+  .topbar-user{max-width:100%;overflow-wrap:anywhere}
+}
