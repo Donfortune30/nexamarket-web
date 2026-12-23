@@ -195,18 +195,18 @@
         <div id="refund-request-list" class="record-list"><div class="loading-state">Loading refund requests…</div></div>
       </section>
       <section id="page-payouts" class="page-section" hidden>
-        <div class="page-intro"><div><div class="eyebrow">SELLER SETTLEMENTS</div><h2>Seller payout requests</h2><p>Review verified seller bank details, approve or decline requests, and record a settlement only after an external bank transfer has actually been completed. This screen does not send money.</p></div><button id="refresh-payouts" class="secondary-button" type="button">↻ Refresh</button></div>
+        <div class="page-intro"><div><div class="eyebrow">SELLER SETTLEMENTS</div><h2>Seller payout requests</h2><p>Review seller requests and initiate Paystack transfers from the marketplace balance, complete OTP approval when required, or record an external bank settlement.</p></div><button id="refresh-payouts" class="secondary-button" type="button">↻ Refresh</button></div>
         <div class="toolbar">
           <label>Request status<select id="payout-status"><option value="ALL">All requests</option><option value="REQUESTED">Requested</option><option value="APPROVED">Approved</option><option value="PAID">Paid</option><option value="REJECTED">Rejected</option><option value="CANCELLED">Cancelled</option></select></label>
         </div>
         <div id="payout-request-list" class="record-list"><div class="loading-state">Loading seller payout requests…</div></div>
-        <p class="settings-help">Never mark a payout as paid before the bank transfer is confirmed in the sending bank account. The external reference and administrator action are written to the immutable seller ledger and payout audit history.</p>
+        <p class="settings-help">Paystack transfers are initiated only after an explicit administrator action. OTPs are submitted directly to Paystack and never stored. A payout is marked paid only after a signed webhook or provider verification confirms success. Bank-transfer-funded earnings must use external settlement.</p>
       </section>
       <section id="page-ledger" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">FINANCIAL CONTROLS</div><h2>Seller ledger register</h2><p>Read-only audit view of immutable seller ledger entries. This workspace does not create credits, calculate payouts or move money.</p></div><button id="refresh-ledger" class="secondary-button" type="button">↻ Refresh</button></div>
         <div id="ledger-summary" class="metric-grid"><div class="loading-state">Loading ledger summary…</div></div>
         <div class="toolbar">
-          <label>Entry type<select id="ledger-entry-type"><option value="">All entry types</option><option value="SELLER_CREDIT">Seller credit</option><option value="MARKETPLACE_COMMISSION">Marketplace commission</option><option value="ADJUSTMENT_CREDIT">Adjustment credit</option><option value="ADJUSTMENT_DEBIT">Adjustment debit</option><option value="REFUND_REVERSAL">Refund reversal</option><option value="SELLER_PAYOUT">Seller payout</option></select></label>
+          <label>Entry type<select id="ledger-entry-type"><option value="">All entry types</option><option value="SELLER_CREDIT">Seller credit</option><option value="MARKETPLACE_COMMISSION">Marketplace commission</option><option value="ADJUSTMENT_CREDIT">Adjustment credit</option><option value="ADJUSTMENT_DEBIT">Adjustment debit</option><option value="REFUND_REVERSAL">Refund reversal</option><option value="SELLER_PAYOUT">Seller payout</option><option value="PAYOUT_REVERSAL">Payout reversal</option></select></label>
           <label class="search-field">Vendor ID<input id="ledger-vendor-id" type="search" maxlength="128" placeholder="Filter by vendor ID"></label>
           <button id="filter-ledger" class="secondary-button" type="button">Apply filters</button>
         </div>

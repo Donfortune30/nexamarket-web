@@ -869,7 +869,17 @@
       if(request.status==='REQUESTED') {
         actions='<div class="action-buttons"><button class="primary-button" data-payout-action="approve" data-id="'+escapeHtml(request.id)+'">Approve request</button><button class="action-button danger" data-payout-action="reject" data-id="'+escapeHtml(request.id)+'">Decline</button><button class="secondary-button" data-payout-action="cancel" data-id="'+escapeHtml(request.id)+'">Cancel</button></div>';
       } else if(request.status==='APPROVED') {
-        actions='<div class="action-buttons"><button class="primary-button" data-payout-action="paid" data-id="'+escapeHtml(request.id)+'">Record external settlement</button><button class="secondary-button" data-payout-action="cancel" data-id="'+escapeHtml(request.id)+'">Cancel approval</button></div><p class="settings-help">Approval does not send money. Complete the bank transfer separately, then record its reference here.</p>';
+        const transferStatus=request.transferStatus||'NOT_STARTED';
+        const transferInfo=request.transferReference?'<div class="detail-grid"><div><span>Paystack transfer status</span><strong>'+escapeHtml(transferStatus.replaceAll('_',' '))+'</strong></div><div><span>Paystack reference</span><strong>'+escapeHtml(request.transferReference)+'</strong></div><div><span>Provider transfer code</span><strong>'+escapeHtml(request.transferCode||'—')+'</strong></div></div>'+(request.transferFailureReason?'<p class="settings-help">'+escapeHtml(request.transferFailureReason)+'</p>':''):'';
+        let paystackAction='';
+        if(transferStatus==='OTP_REQUIRED')paystackAction='<button class="primary-button" data-payout-action="otp" data-id="'+escapeHtml(request.id)+'">Enter Paystack OTP</button><button class="secondary-button" data-payout-action="verify" data-id="'+escapeHtml(request.id)+'">Verify status</button>';
+        else if(transferStatus==='UNKNOWN')paystackAction='<button class="primary-button" data-payout-action="verify" data-id="'+escapeHtml(request.id)+'">Verify Paystack transfer</button><button class="secondary-button" data-payout-action="paystack" data-id="'+escapeHtml(request.id)+'">Retry same reference</button>';
+        else if(['PENDING','INITIATING','FINALIZING'].includes(transferStatus))paystackAction='<button class="primary-button" data-payout-action="verify" data-id="'+escapeHtml(request.id)+'">Verify Paystack transfer</button>';
+        else paystackAction='<button class="primary-button" data-payout-action="paystack" data-id="'+escapeHtml(request.id)+'">Send with Paystack</button>';
+        const transferActive=['PENDING','INITIATING','OTP_REQUIRED','FINALIZING','UNKNOWN'].includes(transferStatus);
+        const externalAction=transferActive?'':'<button class="secondary-button" data-payout-action="paid" data-id="'+escapeHtml(request.id)+'">Record external settlement</button>';
+        const cancelAction=transferActive?'':'<button class="secondary-button" data-payout-action="cancel" data-id="'+escapeHtml(request.id)+'">Cancel approval</button>';
+        actions='<div class="action-buttons">'+paystackAction+externalAction+cancelAction+'</div>'+transferInfo+'<p class="settings-help">Paystack transfers use marketplace Paystack balance only. Only start a transfer after checking the recipient and amount. Bank-transfer collections must be settled through the external bank process.</p>';
       }
       return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(vendor.name||'Seller')+'</h3><p>'+escapeHtml([owner.firstName,owner.lastName].filter(Boolean).join(' ')||'')+' · '+escapeHtml(owner.email||'')+' · '+escapeHtml(date(request.createdAt))+'</p></div><span class="status-pill '+statusClass(request.status)+'">'+escapeHtml(request.status.replaceAll('_',' '))+'</span></div><div class="order-total"><span>Requested settlement</span><strong>'+money(request.amount)+'</strong></div><div class="detail-grid"><div><span>Verified bank account</span><strong>'+escapeHtml(request.bankName)+' · '+escapeHtml(request.accountName)+'</strong></div><div><span>Account ending</span><strong>•••• '+escapeHtml(request.accountNumberLast4)+'</strong></div><div><span>External reference</span><strong>'+escapeHtml(request.externalReference||'Not settled')+'</strong></div><div><span>Reviewed by</span><strong>'+escapeHtml(request.reviewedById||'Awaiting review')+'</strong></div></div>'+(request.reviewNote?'<p class="settings-help">Admin note: '+escapeHtml(request.reviewNote)+'</p>':'')+actions+(history?'<details class="record-actions"><summary>View payout audit history</summary>'+history+'</details>':'')+'</article>';
     }).join('');
@@ -879,9 +889,10 @@
     const request=payoutRequests.find(item=>item.id===id);
     if(!request)return;
     let path='/vendors/admin/payouts/'+encodeURIComponent(id)+'/'+action;
+    let method='PATCH';
     let payload=null;
     if(action==='approve') {
-      if(!confirm('Approve this seller payout request? This will reserve the balance but will not transfer money.'))return;
+      if(!confirm('Approve this seller payout request? This reserves the funds but does not send money.'))return;
     } else if(action==='reject') {
       const note=prompt('Enter the reason for declining this payout request:');
       if(!note||note.trim().length<5)return;
@@ -897,12 +908,32 @@
       const note=prompt('Add the settlement note (bank / date / reconciliation details):');
       if(!note||note.trim().length<5)return;
       payload={externalReference:externalReference.trim(),note:note.trim()};
+    } else if(action==='paystack') {
+      if(!confirm('This will immediately instruct Paystack to transfer NGN '+Number(request.amount).toLocaleString('en-NG',{minimumFractionDigits:2})+' from the marketplace Paystack balance to '+request.accountName+' at '+request.bankName+' (•••• '+request.accountNumberLast4+'). Continue?'))return;
+      path='/vendors/admin/payouts/'+encodeURIComponent(id)+'/paystack-transfer';
+      method='POST';
+    } else if(action==='otp') {
+      const otp=prompt('Enter the Paystack transfer approval OTP sent to the marketplace account owner. The code is sent directly to Paystack and is not stored.');
+      if(!otp||!/^\\d{4,10}$/.test(otp.trim()))return;
+      path='/vendors/admin/payouts/'+encodeURIComponent(id)+'/paystack-transfer/finalize';
+      method='POST';
+      payload={otp:otp.trim()};
+    } else if(action==='verify') {
+      path='/vendors/admin/payouts/'+encodeURIComponent(id)+'/paystack-transfer/verify';
+      method='POST';
+      if(!confirm('Check the latest status of this exact Paystack transfer reference?'))return;
     } else return;
     const buttons=document.querySelectorAll('[data-payout-action][data-id="'+CSS.escape(id)+'"]');
     buttons.forEach(button=>button.disabled=true);
     try {
-      await api(path,{method:'PATCH',...(payload?{body:JSON.stringify(payload)}:{})});
-      showMessage(action==='paid'?'External settlement recorded in the seller ledger.':'Payout request updated.');
+      const result=await api(path,{method,...(payload?{body:JSON.stringify(payload)}:{})});
+      if(action==='paystack'&&result.transferStatus==='OTP_REQUIRED')showMessage('Paystack requires OTP approval. Complete the transfer using the OTP action.');
+      else if(action==='paystack'&&result.transferStatus==='PENDING')showMessage('Paystack accepted the transfer. NexaMarket will wait for a verified final status.');
+      else if(action==='verify'&&result.transferStatus==='PENDING')showMessage('The transfer is still processing. It has not been marked paid.');
+      else if(action==='verify'&&result.transferStatus==='UNKNOWN')showMessage('Paystack has not returned a conclusive status. Do not start a new transfer; verify this reference again.',true);
+      else if(action==='paid')showMessage('External settlement recorded in the seller ledger.');
+      else if(action==='verify'&&result.paid)showMessage('Paystack confirmed the transfer as successful.');
+      else showMessage(result.message||'Payout request updated.');
       await loadPayoutRequests();
     } catch(error) {
       showMessage(error.message||'Unable to update payout request.',true);
@@ -926,7 +957,7 @@
       ledgerTotals=Array.isArray(data.totalsByType)?data.totalsByType:[];
       ledgerPages=Math.max(1,Number(data.pages||1));
       const countByType=new Map(ledgerTotals.map(item=>[item.entryType,item]));
-      const types=['SELLER_CREDIT','MARKETPLACE_COMMISSION','ADJUSTMENT_CREDIT','ADJUSTMENT_DEBIT','REFUND_REVERSAL','SELLER_PAYOUT'];
+      const types=['SELLER_CREDIT','MARKETPLACE_COMMISSION','ADJUSTMENT_CREDIT','ADJUSTMENT_DEBIT','REFUND_REVERSAL','SELLER_PAYOUT','PAYOUT_REVERSAL'];
       summary.innerHTML=types.map(type=>{
         const item=countByType.get(type)||{amount:0,count:0};
         const label=type.replaceAll('_',' ').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
