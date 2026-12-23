@@ -874,9 +874,9 @@
         let paystackAction='';
         if(transferStatus==='OTP_REQUIRED')paystackAction='<button class="primary-button" data-payout-action="otp" data-id="'+escapeHtml(request.id)+'">Enter Paystack OTP</button><button class="secondary-button" data-payout-action="verify" data-id="'+escapeHtml(request.id)+'">Verify status</button>';
         else if(transferStatus==='UNKNOWN')paystackAction='<button class="primary-button" data-payout-action="verify" data-id="'+escapeHtml(request.id)+'">Verify Paystack transfer</button><button class="secondary-button" data-payout-action="paystack" data-id="'+escapeHtml(request.id)+'">Retry same reference</button>';
-        else if(['PENDING','INITIATING'].includes(transferStatus))paystackAction='<button class="primary-button" data-payout-action="verify" data-id="'+escapeHtml(request.id)+'">Verify Paystack transfer</button>';
+        else if(['PENDING','INITIATING','FINALIZING'].includes(transferStatus))paystackAction='<button class="primary-button" data-payout-action="verify" data-id="'+escapeHtml(request.id)+'">Verify Paystack transfer</button>';
         else paystackAction='<button class="primary-button" data-payout-action="paystack" data-id="'+escapeHtml(request.id)+'">Send with Paystack</button>';
-        const transferActive=['PENDING','INITIATING','OTP_REQUIRED','UNKNOWN'].includes(transferStatus);
+        const transferActive=['PENDING','INITIATING','OTP_REQUIRED','FINALIZING','UNKNOWN'].includes(transferStatus);
         const externalAction=transferActive?'':'<button class="secondary-button" data-payout-action="paid" data-id="'+escapeHtml(request.id)+'">Record external settlement</button>';
         const cancelAction=transferActive?'':'<button class="secondary-button" data-payout-action="cancel" data-id="'+escapeHtml(request.id)+'">Cancel approval</button>';
         actions='<div class="action-buttons">'+paystackAction+externalAction+cancelAction+'</div>'+transferInfo+'<p class="settings-help">Paystack transfers use marketplace Paystack balance only. Only start a transfer after checking the recipient and amount. Bank-transfer collections must be settled through the external bank process.</p>';
