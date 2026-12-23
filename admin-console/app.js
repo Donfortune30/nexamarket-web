@@ -42,6 +42,8 @@
   let orderSearchTimer;
   let orderRequestSequence = 0;
   let inventoryReconciliationRequest = 0;
+  let inventoryReconciliationPage = 1;
+  let inventoryReconciliationPages = 1;
   let noticeTimer;
   let storeSettings = null;
   let manualPayments = [];
@@ -315,13 +317,17 @@
     const requestId=++inventoryReconciliationRequest;
     list.innerHTML='<div class="loading-state">Checking audited order inventory records…</div>';
     try {
-      const report=await api('/orders/admin/inventory-reconciliation?page=1&limit=100');
+      const report=await api('/orders/admin/inventory-reconciliation?page='+inventoryReconciliationPage+'&limit=100');
       if(requestId!==inventoryReconciliationRequest)return;
-      const summary='Checked '+Number(report.checkedOrders||0).toLocaleString()+' of '+Number(report.totalOrders||0).toLocaleString()+' audited orders · '+Number(report.checkedOrderItems||0).toLocaleString()+' order lines · '+Number(report.discrepancyCount||0).toLocaleString()+' missing reservation records.';
+      inventoryReconciliationPages=Math.max(1,Number(report.pages||1));
+      $('inventory-reconciliation-page-label').textContent='Page '+inventoryReconciliationPage+' of '+inventoryReconciliationPages;
+      $('inventory-reconciliation-prev').disabled=inventoryReconciliationPage<=1;
+      $('inventory-reconciliation-next').disabled=inventoryReconciliationPage>=inventoryReconciliationPages;
+      const summary='Page '+inventoryReconciliationPage+': checked '+Number(report.checkedOrders||0).toLocaleString()+' of '+Number(report.totalOrders||0).toLocaleString()+' audited orders · '+Number(report.checkedOrderItems||0).toLocaleString()+' order lines · '+Number(report.discrepancyCount||0).toLocaleString()+' missing reservation records on this page.';
       $('inventory-reconciliation-summary').textContent=summary;
       $('inventory-reconciliation-cutoff').textContent='Audit coverage begins '+date(report.auditedFrom)+'. Earlier orders are excluded and are not modified.';
       const rows=report.discrepancies||[];
-      list.innerHTML=rows.length?'<div class="record-list">'+rows.map(item=>'<article class="record-card"><div class="record-heading"><div><strong>'+escapeHtml(item.orderNumber)+'</strong><p>'+escapeHtml(item.productName)+' · '+escapeHtml(item.vendorName)+'</p></div><span class="status-pill status-pending">Audit gap</span></div><div class="record-meta"><span>Order status: '+escapeHtml(item.orderStatus)+'</span><span>Quantity: '+escapeHtml(item.orderedQuantity)+'</span><span>Placed: '+escapeHtml(date(item.orderCreatedAt))+'</span></div><p class="muted">No matching stock reservation movement was found. Review the order before taking any manual action.</p></article>').join('')+'</div>':'<div class="empty-state"><strong>No inventory audit gaps found</strong>All checked order lines have matching stock reservation records.</div>';
+      list.innerHTML=rows.length?'<div class="record-list">'+rows.map(item=>'<article class="record-card"><div class="record-heading"><div><strong>'+escapeHtml(item.orderNumber)+'</strong><p>'+escapeHtml(item.productName)+' · '+escapeHtml(item.vendorName)+'</p></div><span class="status-pill status-pending">Audit gap</span></div><div class="record-meta"><span>Order status: '+escapeHtml(item.orderStatus)+'</span><span>Quantity: '+escapeHtml(item.orderedQuantity)+'</span><span>Placed: '+escapeHtml(date(item.orderCreatedAt))+'</span></div><p class="muted">No matching stock reservation movement was found. Review the order before taking any manual action.</p></article>').join('')+'</div>':'<div class="empty-state"><strong>No inventory audit gaps on this page</strong>All checked order lines on this page have matching stock reservation records.</div>';
     } catch(error) {
       if(requestId===inventoryReconciliationRequest)list.innerHTML='<div class="empty-state"><strong>Unable to run inventory reconciliation</strong>'+escapeHtml(error.message)+'</div>';
     }
@@ -1402,7 +1408,9 @@
   });
   $('refresh-orders').addEventListener('click',loadOrders);
   $('refresh-launch-readiness').addEventListener('click',loadLaunchReadiness);
-  $('refresh-inventory-reconciliation').addEventListener('click',loadInventoryReconciliation);
+  $('refresh-inventory-reconciliation').addEventListener('click',()=>{inventoryReconciliationPage=1;loadInventoryReconciliation();});
+  $('inventory-reconciliation-prev').addEventListener('click',()=>{if(inventoryReconciliationPage>1){inventoryReconciliationPage--;loadInventoryReconciliation();}});
+  $('inventory-reconciliation-next').addEventListener('click',()=>{if(inventoryReconciliationPage<inventoryReconciliationPages){inventoryReconciliationPage++;loadInventoryReconciliation();}});
   $('order-prev').addEventListener('click',()=>{if(orderPage>1){orderPage--;loadOrders();}});
   $('order-next').addEventListener('click',()=>{if(orderPage<orderPages){orderPage++;loadOrders();}});
   $('order-list').addEventListener('submit',event=>{
