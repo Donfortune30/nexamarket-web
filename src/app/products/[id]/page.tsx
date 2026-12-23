@@ -12,18 +12,17 @@ export const dynamic = 'force-dynamic';
 
 type ProductSeoRecord = {
   id: string; name: string; description?: string | null; price: string | number;
+  promotionPrice?: string | number | null; promotionStartsAt?: string | null; promotionEndsAt?: string | null;
   currency?: string; images?: string[]; stock: number; createdAt?: string;
   vendor?: { name: string; slug: string };
   category?: { name: string; slug: string } | null;
 };
 
 async function loadProduct(id: string): Promise<ProductSeoRecord | null> {
-  const url = new URL('https://lehjexrkqzqrexkwcgks.supabase.co/functions/v1/public-catalogue');
-  url.searchParams.set('id', id);
-  const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(20000) }).catch(() => null);
+  const url = new URL(`/api/v1/products/${encodeURIComponent(id)}`, getApiBaseUrl());
+  const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(10000) }).catch(() => null);
   if (!response?.ok) return null;
-  const payload = await response.json();
-  return payload?.item ?? null;
+  return await response.json();
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -87,7 +86,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         '@type': 'Offer',
         seller: product.vendor?.name ? { '@type': 'Organization', name: product.vendor.name } : undefined,
         priceCurrency: product.currency || 'NGN',
-        price: Number(product.price).toFixed(2),
+        price: Number(product.promotionPrice != null && (!product.promotionStartsAt || new Date(product.promotionStartsAt).getTime() <= Date.now()) && (!product.promotionEndsAt || new Date(product.promotionEndsAt).getTime() > Date.now()) ? product.promotionPrice : product.price).toFixed(2),
         availability: product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
         url: `https://nexamarket-web.onrender.com/products/${encodeURIComponent(product.id)}`,
       },
@@ -102,10 +101,10 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         <p className="eyebrow">{product.category?.name || 'NEXAMARKET PRODUCT'}</p>
         <h1>{product.name}</h1>
         <p className="product-detail-store">Sold by {product.vendor?.name}</p>
-        <strong className="product-detail-price"><MoneyDisplay amount={product.price} /></strong>
+        {(() => { const now = Date.now(); const active = product.promotionPrice != null && (!product.promotionStartsAt || new Date(product.promotionStartsAt).getTime() <= now) && (!product.promotionEndsAt || new Date(product.promotionEndsAt).getTime() > now); return <><strong className="product-detail-price"><MoneyDisplay amount={active ? product.promotionPrice! : product.price} /></strong>{active && <del className="muted"><MoneyDisplay amount={product.price} /></del>}</>; })()}
         <p className="product-detail-description">{product.description || 'Product details have not been added yet.'}</p>
         <p className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? `${product.stock} available` : 'Currently out of stock'}</p>
-        <div className="product-detail-actions"><AddToCartButton product={{ id: product.id, name: product.name, price: Number(product.price), stock: product.stock, image: product.images?.[0] ?? null, vendorName: product.vendor?.name ?? "Marketplace seller", vendorSlug: product.vendor?.slug ?? "" }} /><WishlistToggle productId={product.id} /><Link className="button" href="/products">Continue shopping</Link></div>
+        <div className="product-detail-actions"><AddToCartButton product={{ id: product.id, name: product.name, price: Number(product.promotionPrice != null && (!product.promotionStartsAt || new Date(product.promotionStartsAt).getTime() <= Date.now()) && (!product.promotionEndsAt || new Date(product.promotionEndsAt).getTime() > Date.now()) ? product.promotionPrice : product.price), stock: product.stock, image: product.images?.[0] ?? null, vendorName: product.vendor?.name ?? "Marketplace seller", vendorSlug: product.vendor?.slug ?? "" }} /><WishlistToggle productId={product.id} /><Link className="button" href="/products">Continue shopping</Link></div>
       </section>
     </div>
     <ProductReviewSection productId={product.id} />
