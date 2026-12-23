@@ -13,6 +13,9 @@ type Product = {
   name: string;
   description?: string | null;
   price: string | number;
+  promotionPrice?: string | number | null;
+  promotionStartsAt?: string | null;
+  promotionEndsAt?: string | null;
   stock: number;
   images: string[];
   vendor: { name: string; slug: string };
@@ -158,11 +161,11 @@ export default function ProductCatalog() {
               {product.category && <span className="product-category">{product.category.name}</span>}
               <h2>{product.name}</h2>
               <p className="product-store">{product.vendor?.name}</p>
-              <strong className="product-price"><MoneyDisplay amount={product.price} /></strong>
+              {(() => { const now = Date.now(); const active = product.promotionPrice != null && (!product.promotionStartsAt || new Date(product.promotionStartsAt).getTime() <= now) && (!product.promotionEndsAt || new Date(product.promotionEndsAt).getTime() > now); return <><strong className="product-price"><MoneyDisplay amount={active ? product.promotionPrice! : product.price} /></strong>{active && <del className="muted"><MoneyDisplay amount={product.price} /></del>}</>; })()}
               <span className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? t('inStock') : t('outOfStock')}</span>
             </div>
           </Link>
-          <div className="product-card-actions"><AddToCartButton product={{ id: product.id, name: product.name, price: Number(product.price), stock: product.stock, image: product.images?.[0] ?? null, vendorName: product.vendor?.name ?? "Marketplace seller", vendorSlug: product.vendor?.slug ?? "" }} /><WishlistToggle productId={product.id} /></div>
+          <div className="product-card-actions"><AddToCartButton product={{ id: product.id, name: product.name, price: Number(product.promotionPrice != null && (!product.promotionStartsAt || new Date(product.promotionStartsAt).getTime() <= Date.now()) && (!product.promotionEndsAt || new Date(product.promotionEndsAt).getTime() > Date.now()) ? product.promotionPrice : product.price), stock: product.stock, image: product.images?.[0] ?? null, vendorName: product.vendor?.name ?? "Marketplace seller", vendorSlug: product.vendor?.slug ?? "" }} /><WishlistToggle productId={product.id} /></div>
         </article>)}
       </div>
     )}
