@@ -13,7 +13,7 @@ jobs:
         with:
           node-version: 20
       - run: npm install --no-audit --no-fund
-      - run: node --test test/localization-coverage.test.cjs test/shipping-admin-currency.test.cjs test/pwa-manifest.test.cjs test/admin-readiness-navigation.test.cjs test/inventory-reconciliation-ui.test.cjs test/admin-settings-navigation.test.cjs
+      - run: node --test test/localization-coverage.test.cjs test/shipping-admin-currency.test.cjs test/pwa-manifest.test.cjs test/admin-readiness-navigation.test.cjs test/inventory-reconciliation-ui.test.cjs test/admin-settings-navigation.test.cjs test/admin-stale-paystack-ui.test.cjs
       - run: npm run build
       - name: Validate standalone admin console assets
         run: |
