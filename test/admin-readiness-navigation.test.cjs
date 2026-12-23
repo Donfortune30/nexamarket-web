@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
+// Readiness shortcuts must only navigate to configuration workspaces; they never apply settings.
 const app = fs.readFileSync(path.join(__dirname, '..', 'admin-console/app.js'), 'utf8');
 
 test('launch readiness checks link to the relevant admin workspace', () => {
