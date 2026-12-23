@@ -4,6 +4,9 @@
   let token = sessionStorage.getItem('nexa_admin_token') || '';
   let refreshToken = sessionStorage.getItem('nexa_admin_refresh') || '';
   let currentUser = null;
+  let adminMfaChallenge = '';
+  let adminMfaEnrollment = false;
+  let pendingMfaSession = null;
   let vendors = [];
   let vendorPage = 1;
   let vendorPages = 1;
@@ -90,6 +93,7 @@
     if(token) fetch(API + '/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+token}}).catch(()=>{});
     sessionStorage.removeItem('nexa_admin_token'); sessionStorage.removeItem('nexa_admin_refresh'); token=''; refreshToken=''; currentUser=null;
     $('app-view').hidden=true; $('login-view').hidden=false;
+    $('mfa-view').hidden=true; $('login-form').hidden=false; $('toggle-setup').hidden=false; adminMfaChallenge=''; adminMfaEnrollment=false; pendingMfaSession=null;
     if(message){$('login-error').textContent=message;$('login-error').hidden=false;}
   }
   function openApp(user) {
@@ -127,6 +131,60 @@
     if(page==='merchandising') loadMerchandising();
     if(page==='profile') loadAdminProfile();
   }
+
+  async function activateAdminSession(session) {
+    token=session.accessToken; refreshToken=session.refreshToken;
+    sessionStorage.setItem('nexa_admin_token',token); sessionStorage.setItem('nexa_admin_refresh',refreshToken);
+    const me=await api('/auth/me');
+    if(me.role!=='ADMIN') throw new Error('Administrator permission could not be verified.');
+    openApp(me);
+  }
+  async function showAdminMfa(data) {
+    adminMfaChallenge=data.challengeToken;
+    adminMfaEnrollment=data.enrollmentRequired===true;
+    $('login-form').hidden=true; $('toggle-setup').hidden=true; $('setup-form').hidden=true;
+    $('mfa-view').hidden=false;
+    $('mfa-error').hidden=true;
+    $('mfa-recovery-panel').hidden=true;
+    $('mfa-code-form').hidden=false;
+    $('mfa-secret-panel').hidden=!adminMfaEnrollment;
+    $('mfa-title').textContent=adminMfaEnrollment?'Secure your administrator account':'Two-step administrator verification';
+    $('mfa-description').textContent=adminMfaEnrollment?'Register an authenticator app, then enter its six-digit code to finish setup.':'Enter the six-digit code from your authenticator app, or use one unused recovery code.';
+    if(adminMfaEnrollment) {
+      const response=await fetch(API+'/auth/admin-mfa/enrollment/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({challengeToken:adminMfaChallenge})});
+      const setup=await response.json().catch(()=>({}));
+      if(!response.ok) throw new Error(setup.message||'MFA enrollment could not be started.');
+      $('mfa-secret').textContent=setup.manualEntryKey;
+      $('mfa-expiry').textContent='Enrollment expires '+new Date(setup.expiresAt).toLocaleTimeString();
+    }
+    $('mfa-code').value='';
+    $('mfa-code').focus();
+  }
+  async function submitAdminMfa(event) {
+    event.preventDefault(); $('mfa-error').hidden=true;
+    const button=$('mfa-submit'); button.disabled=true; button.textContent='Verifying…';
+    try {
+      const code=$('mfa-code').value.trim().toUpperCase();
+      const endpoint=adminMfaEnrollment?'/auth/admin-mfa/enrollment/confirm':'/auth/admin-mfa/verify';
+      const response=await fetch(API+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({challengeToken:adminMfaChallenge,code})});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok) throw new Error(Array.isArray(result.message)?result.message.join(', '):(result.message||'The verification code was rejected.'));
+      if(adminMfaEnrollment) {
+        pendingMfaSession=result;
+        $('mfa-code-form').hidden=true;
+        $('mfa-recovery-list').textContent=result.recoveryCodes.join('\n');
+        $('mfa-recovery-panel').hidden=false;
+        $('mfa-title').textContent='Save your recovery codes';
+        $('mfa-description').textContent='These one-time recovery codes are shown only once. Store them somewhere secure before continuing.';
+      } else {
+        await activateAdminSession(result);
+      }
+    } catch(error) {
+      $('mfa-error').textContent=error.message||'Administrator verification failed.';
+      $('mfa-error').hidden=false;
+    } finally {button.disabled=false;button.textContent='Verify and continue';}
+  }
+
   async function login(event) {
     event.preventDefault(); $('login-error').hidden=true;
     const button=$('login-button'); button.disabled=true; button.textContent='Verifying access…';
@@ -136,13 +194,11 @@
       const data=await response.json().catch(()=>({}));
       if(!response.ok) throw new Error(data.message || 'Email or password is incorrect.');
       if(data.user?.role!=='ADMIN') throw new Error('This account is not authorised for administrator access.');
-      token=data.accessToken; refreshToken=data.refreshToken; sessionStorage.setItem('nexa_admin_token',token); sessionStorage.setItem('nexa_admin_refresh',refreshToken);
-      const me=await api('/auth/me');
-      if(me.role!=='ADMIN') throw new Error('Administrator permission could not be verified.');
-      openApp(me);
+      if(data.mfaRequired===true) { await showAdminMfa(data); return; }
+      throw new Error('Administrator MFA challenge was not issued. Please contact platform support.');
     } catch(error) {
-      sessionStorage.removeItem('nexa_admin_token');token='';
-      $('login-error').textContent=error.message || 'Unable to sign in.';$('login-error').hidden=false;
+      sessionStorage.removeItem('nexa_admin_token');sessionStorage.removeItem('nexa_admin_refresh');token='';refreshToken='';
+      if(!$('mfa-view').hidden){$('mfa-error').textContent=error.message||'Unable to complete administrator verification.';$('mfa-error').hidden=false;}else{$('login-error').textContent=error.message || 'Unable to sign in.';$('login-error').hidden=false;}
     } finally {button.disabled=false;button.innerHTML='Sign in securely <span>→</span>';}
   }
   async function bootstrapAdmin(event) {
@@ -1191,6 +1247,9 @@
       $('welcome-name').textContent=profile.firstName||'Administrator';
       $('user-avatar').textContent=(profile.firstName||'A').slice(0,1).toUpperCase();
       applyAppearance();
+      const security=await api('/auth/admin-mfa/status');
+      $('admin-mfa-status').textContent=security.enabled?'Enabled · '+security.recoveryCodesRemaining+' unused recovery codes':'Not enabled';
+      $('admin-mfa-status').classList.toggle('security-good',security.enabled);
     } catch(error){showMessage(error.message,true);}
   }
   async function saveAdminProfile(event) {
@@ -1291,6 +1350,8 @@
   $('refresh-merchandising').addEventListener('click',loadMerchandising);
 
   $('login-form').addEventListener('submit',login);
+  $('mfa-code-form').addEventListener('submit',submitAdminMfa);
+  $('mfa-continue').addEventListener('click',async()=>{if(!pendingMfaSession)return;try{await activateAdminSession(pendingMfaSession);pendingMfaSession=null;}catch(error){$('mfa-error').textContent=error.message;$('mfa-error').hidden=false;}});
   $('admin-profile-form').addEventListener('submit',saveAdminProfile);
   $('store-settings-form').addEventListener('submit',saveStoreSettings);
   $('refresh-manual-payments').addEventListener('click',loadManualPayments);
