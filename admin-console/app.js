@@ -323,11 +323,19 @@
       $('inventory-reconciliation-page-label').textContent='Page '+inventoryReconciliationPage+' of '+inventoryReconciliationPages;
       $('inventory-reconciliation-prev').disabled=inventoryReconciliationPage<=1;
       $('inventory-reconciliation-next').disabled=inventoryReconciliationPage>=inventoryReconciliationPages;
-      const summary='Page '+inventoryReconciliationPage+': checked '+Number(report.checkedOrders||0).toLocaleString()+' of '+Number(report.totalOrders||0).toLocaleString()+' audited orders · '+Number(report.checkedOrderItems||0).toLocaleString()+' order lines · '+Number(report.discrepancyCount||0).toLocaleString()+' missing reservation records on this page.';
+      const summary='Page '+inventoryReconciliationPage+': checked '+Number(report.checkedOrders||0).toLocaleString()+' of '+Number(report.totalOrders||0).toLocaleString()+' audited orders · '+Number(report.checkedOrderItems||0).toLocaleString()+' order lines · '+Number(report.discrepancyCount||0).toLocaleString()+' inventory integrity findings on this page.';
       $('inventory-reconciliation-summary').textContent=summary;
       $('inventory-reconciliation-cutoff').textContent='Audit coverage begins '+date(report.auditedFrom)+'. Earlier orders are excluded and are not modified.';
       const rows=report.discrepancies||[];
-      list.innerHTML=rows.length?'<div class="record-list">'+rows.map(item=>'<article class="record-card"><div class="record-heading"><div><strong>'+escapeHtml(item.orderNumber)+'</strong><p>'+escapeHtml(item.productName)+' · '+escapeHtml(item.vendorName)+'</p></div><span class="status-pill status-pending">Audit gap</span></div><div class="record-meta"><span>Order status: '+escapeHtml(item.orderStatus)+'</span><span>Quantity: '+escapeHtml(item.orderedQuantity)+'</span><span>Placed: '+escapeHtml(date(item.orderCreatedAt))+'</span></div><p class="muted">No matching stock reservation movement was found. Review the order before taking any manual action.</p></article>').join('')+'</div>':'<div class="empty-state"><strong>No inventory audit gaps on this page</strong>All checked order lines on this page have matching stock reservation records.</div>';
+      const issueDetails={
+        MISSING_STOCK_RESERVATION_MOVEMENT:{label:'Missing reservation',description:'No stock reservation movement was found for this order and product.'},
+        DUPLICATE_STOCK_RESERVATION_MOVEMENTS:{label:'Duplicate reservations',description:'Multiple stock reservation movements exist for this order and product. Review for a duplicate stock decrement.'},
+        STOCK_RESERVATION_QUANTITY_MISMATCH:{label:'Quantity mismatch',description:'The recorded reserved quantity does not match the quantity ordered. Review the movement history before taking action.'}
+      };
+      list.innerHTML=rows.length?'<div class="record-list">'+rows.map(item=>{
+        const issue=issueDetails[item.issue]||{label:'Inventory audit gap',description:'The stock reservation history requires review.'};
+        return '<article class="record-card"><div class="record-heading"><div><strong>'+escapeHtml(item.orderNumber)+'</strong><p>'+escapeHtml(item.productName)+' · '+escapeHtml(item.vendorName)+'</p></div><span class="status-pill status-pending">'+escapeHtml(issue.label)+'</span></div><div class="record-meta"><span>Order status: '+escapeHtml(item.orderStatus)+'</span><span>Ordered: '+escapeHtml(item.orderedQuantity)+'</span><span>Reserved: '+escapeHtml(item.recordedQuantity)+'</span><span>Movement records: '+escapeHtml(item.movementCount)+'</span><span>Placed: '+escapeHtml(date(item.orderCreatedAt))+'</span></div><p class="muted">'+escapeHtml(issue.description)+' Review the order before taking any manual action.</p></article>';
+      }).join('')+'</div>':'<div class="empty-state"><strong>No inventory audit gaps on this page</strong>All checked order lines have one matching reservation record with the expected quantity.</div>';
     } catch(error) {
       if(requestId===inventoryReconciliationRequest)list.innerHTML='<div class="empty-state"><strong>Unable to run inventory reconciliation</strong>'+escapeHtml(error.message)+'</div>';
     }
