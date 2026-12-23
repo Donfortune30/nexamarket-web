@@ -234,3 +234,6 @@ body[data-theme="dark"] .sidebar::-webkit-scrollbar-thumb{background:#49627f}
 #page-agreements .record-main small{color:var(--muted);overflow-wrap:anywhere}
 #page-agreements .record-meta{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;color:var(--muted);font-size:11px}
 @media(max-width:700px){#page-agreements .record-main{align-items:flex-start;flex-direction:column}#page-agreements .record-meta{flex-direction:column;gap:6px}}
+
+.launch-readiness-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}
+@media(max-width:700px){.launch-readiness-grid{grid-template-columns:1fr}}
