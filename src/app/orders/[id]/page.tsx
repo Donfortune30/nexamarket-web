@@ -17,7 +17,8 @@ declare global {
 type OrderItem = { id: string; quantity: number; unitPrice: string | number; lineTotal: string | number; product: { name: string; images: string[] }; vendor: { name: string } };
 type VendorGroup = { id: string; status: string; subtotal: string | number; carrierName?:string|null; trackingNumber?:string|null; trackingUrl?:string|null; estimatedDeliveryAt?:string|null; shippedAt?:string|null; deliveredAt?:string|null; vendor: { name: string }; items: Array<{ id: string; quantity: number; product: { name: string } }>; statusHistory?: Array<{ id: string; fromStatus: string|null; toStatus: string; actorRole: string; createdAt: string }> };
 type StoreSettings = { bankName?: string|null; bankAccountName?: string|null; bankAccountNumber?: string|null; bankTransferInstructions?: string|null };
-type OrderData = { id: string; paymentMethod?: string; orderNumber: string; status: string; subtotal: string | number; deliveryFee: string | number; total: string | number; createdAt: string; shippingAddress: Record<string, string>; items: OrderItem[]; vendorOrders: VendorGroup[]; payment?: { status: string; provider?: string; providerRef?: string | null; transferReference?: string|null } | null };
+type PaystackInstructions = { displayText?: string; accountName?: string | null; accountNumber?: string | null; bankName?: string | null; expiresAt?: string | null; ussdCode?: string | null };
+type OrderData = { id: string; paymentMethod?: string; orderNumber: string; status: string; subtotal: string | number; deliveryFee: string | number; total: string | number; createdAt: string; shippingAddress: Record<string, string>; items: OrderItem[]; vendorOrders: VendorGroup[]; payment?: { status: string; provider?: string; providerRef?: string | null; transferReference?: string|null; providerChannel?: string | null; providerData?: PaystackInstructions | null } | null };
 const money = (value: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(value);
 const stages = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED'];
 const stageLabels = ['Order received', 'Being prepared', 'Shipped', 'Delivered'];
@@ -54,6 +55,8 @@ export default function OrderDetailPage() {
   const [storeSettings, setStoreSettings] = useState<StoreSettings>({});
   const [transferReference, setTransferReference] = useState('');
   const [submittingTransfer, setSubmittingTransfer] = useState(false);
+  const [selectedPaymentChannel, setSelectedPaymentChannel] = useState<'card'|'bank_transfer'|'ussd'>('card');
+  const [checkingPayment, setCheckingPayment] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -67,6 +70,7 @@ export default function OrderDetailPage() {
         if (!response.ok) throw new Error(response.status === 401 ? 'Sign in to view this order.' : data.message || 'Order not found.');
         if (active) {
           setOrder(data);
+          if (data.payment?.providerChannel === 'card' || data.payment?.providerChannel === 'bank_transfer' || data.payment?.providerChannel === 'ussd') setSelectedPaymentChannel(data.payment.providerChannel);
           setError('');
         }
       } catch (error) {
@@ -95,23 +99,50 @@ export default function OrderDetailPage() {
   }, [params.id]);
 
   if (loading) return <main className="orders-page"><p role="status">Loading order…</p></main>;
-  async function startPayment() {
+  async function startPayment(method: 'card'|'bank_transfer'|'ussd' = selectedPaymentChannel) {
     if (!order) return;
     setStartingPayment(true);
     setActionError('');
+    setActionMessage('');
     try {
-      const response = await fetch('/api/payments/orders/' + encodeURIComponent(order.id) + '/initialize', { method: 'POST' });
+      const response = await fetch('/api/payments/orders/' + encodeURIComponent(order.id) + '/initialize', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method }),
+      });
       const data = await response.json();
-      if (!response.ok || typeof data.accessCode !== 'string' || !data.accessCode) throw new Error(data.message || 'Unable to start secure checkout.');
-      if (!window.PaystackPop) throw new Error('Secure checkout is still loading. Please try again in a moment.');
-      const popup = new window.PaystackPop();
-      popup.resumeTransaction(data.accessCode);
-      setActionMessage('Complete payment in the secure checkout window. NexaMarket will update this order after the backend confirms your payment.');
-      setStartingPayment(false);
+      if (!response.ok || typeof data.reference !== 'string') throw new Error(data.message || 'Unable to start this payment method.');
+      if (method === 'card') {
+        if (typeof data.accessCode !== 'string' || !data.accessCode) throw new Error('Secure card checkout could not be started.');
+        if (!window.PaystackPop) throw new Error('Secure card entry is still loading. Please try again in a moment.');
+        const popup = new window.PaystackPop();
+        popup.resumeTransaction(data.accessCode);
+        setActionMessage('Your card payment is securely handled by Paystack. NexaMarket will update this order after the backend independently confirms it.');
+      } else {
+        const instructions = data.instructions || {};
+        setOrder(current => current ? { ...current, payment: { ...(current.payment || { status: 'PENDING' }), provider: 'PAYSTACK', providerRef: data.reference, providerChannel: method, providerData: instructions } } : current);
+        setActionMessage(method === 'ussd'
+          ? 'Your NexaMarket payment request is ready. Dial the displayed USSD code and authorize it with your bank.'
+          : 'Your temporary transfer account is ready. Transfer the exact order amount; confirmation is automatic after Paystack notifies NexaMarket.');
+      }
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Unable to start payment.');
+    } finally {
       setStartingPayment(false);
     }
+  }
+
+  async function checkPaymentStatus() {
+    if (!order?.payment?.providerRef) return;
+    setCheckingPayment(true); setActionError(''); setActionMessage('');
+    try {
+      const response = await fetch('/api/payments/verify/' + encodeURIComponent(order.payment.providerRef), { method: 'POST' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Unable to check payment status.');
+      const refreshed = await fetch('/api/orders/' + encodeURIComponent(order.id), { cache: 'no-store' });
+      if (refreshed.ok) setOrder(await refreshed.json());
+      setActionMessage(result.status === 'success' ? 'Payment confirmed. Your order is now paid.' : result.status === 'failed' ? 'This payment was not completed. Contact marketplace support before retrying.' : 'Payment is still pending. NexaMarket will update this order when confirmation arrives.');
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Unable to check payment status.');
+    } finally { setCheckingPayment(false); }
   }
 
   async function submitTransferReference() {
@@ -167,7 +198,35 @@ export default function OrderDetailPage() {
       {actionError&&<p className="order-cancel-error" role="alert">{actionError}</p>}{actionMessage&&<p className="order-cancel-success" role="status">{actionMessage}</p>}
     </section>
     : order.payment?.provider === 'CASH_ON_DELIVERY' ? <section className="order-cancel-panel"><strong>Cash on delivery selected</strong><p>Your order can be prepared and delivered. Pay the seller on delivery. Marketplace administration will confirm cash collection after delivery; this order is not yet marked paid.</p></section>
-    : <section className="order-cancel-panel"><div><strong>{order.payment?.status === 'PENDING' ? 'Payment awaiting confirmation' : 'Complete your payment'}</strong><p>Continue to secure payment. Your order will only be marked paid after the payment is independently verified.</p></div><button type="button" className="checkout-submit" disabled={startingPayment} onClick={startPayment}>{startingPayment ? 'Opening secure checkout…' : 'Continue to secure payment'}</button>{actionError && <p className="order-cancel-error" role="alert">{actionError}</p>}</section>}
+    : <section className="order-cancel-panel" style={{ display: 'grid', gap: 14 }}>
+      <div><strong>{order.payment?.status === 'PENDING' ? 'Payment awaiting confirmation' : 'Pay securely with NexaMarket'}</strong><p>Choose how you want to pay. Payment processing and verification are handled securely by NexaMarket’s payment service.</p></div>
+      {order.payment?.provider === 'PAYSTACK' && order.payment.providerChannel && order.payment.providerChannel !== 'card' && order.payment.status !== 'SUCCESS' ? <>
+        {order.payment.providerChannel === 'bank_transfer' && <div className="order-bank-details">
+          <p><span>Bank</span><strong>{order.payment.providerData?.bankName || 'Temporary transfer account'}</strong></p>
+          <p><span>Account name</span><strong>{order.payment.providerData?.accountName || 'NexaMarket payment account'}</strong></p>
+          <p><span>Account number</span><strong>{order.payment.providerData?.accountNumber || 'Not returned by payment provider'}</strong></p>
+          {order.payment.providerData?.expiresAt && <p><span>Account expires</span><strong>{new Date(order.payment.providerData.expiresAt).toLocaleString('en-NG')}</strong></p>}
+          <p>{order.payment.providerData?.displayText || 'Transfer the exact order total to this temporary account.'}</p>
+        </div>}
+        {order.payment.providerChannel === 'ussd' && <div style={{ border: '1px solid #d7e2ee', borderRadius: 12, padding: 16, background: '#f8fbff' }}>
+          <p style={{ marginTop: 0 }}>Use your bank’s USSD service to authorize this payment.</p>
+          <strong style={{ fontSize: 22, letterSpacing: 1.2 }}>{order.payment.providerData?.ussdCode || 'USSD instruction unavailable'}</strong>
+          <p>{order.payment.providerData?.displayText}</p>
+          {order.payment.providerData?.ussdCode && <button type="button" className="checkout-submit" onClick={() => { void navigator.clipboard?.writeText(order.payment?.providerData?.ussdCode || ''); }}>Copy USSD code</button>}
+        </div>}
+        <button type="button" className="checkout-submit" disabled={checkingPayment} onClick={checkPaymentStatus}>{checkingPayment ? 'Checking…' : 'I have paid — check status'}</button>
+      </> : <>
+        <div style={{ display: 'grid', gap: 9 }}>
+          <label className="checkout-payment-option"><input type="radio" name="order-payment-channel" checked={selectedPaymentChannel === 'card'} onChange={() => setSelectedPaymentChannel('card')} /><span><strong>Debit / credit card</strong><small>Secure card entry is provided by Paystack. NexaMarket never receives or stores your card number or CVV.</small></span></label>
+          <label className="checkout-payment-option"><input type="radio" name="order-payment-channel" checked={selectedPaymentChannel === 'bank_transfer'} onChange={() => setSelectedPaymentChannel('bank_transfer')} /><span><strong>Bank transfer</strong><small>Get a temporary account for this order. Payment is confirmed automatically.</small></span></label>
+          <label className="checkout-payment-option"><input type="radio" name="order-payment-channel" checked={selectedPaymentChannel === 'ussd'} onChange={() => setSelectedPaymentChannel('ussd')} /><span><strong>USSD</strong><small>Generate a bank USSD code and authorize the payment on your phone.</small></span></label>
+        </div>
+        <button type="button" className="checkout-submit" disabled={startingPayment || (order.payment?.provider === 'PAYSTACK' && !!order.payment.providerRef)} onClick={() => startPayment()}>{startingPayment ? 'Preparing payment…' : 'Continue with selected method'}</button>
+        {order.payment?.provider === 'PAYSTACK' && order.payment.providerRef && <button type="button" className="checkout-submit" disabled={checkingPayment} onClick={checkPaymentStatus}>{checkingPayment ? 'Checking…' : 'Check existing payment status'}</button>}
+      </>}
+      {actionError && <p className="order-cancel-error" role="alert">{actionError}</p>}
+      {actionMessage && <p className="order-cancel-success" role="status">{actionMessage}</p>}
+    </section>}
 
     {order.status === 'PENDING' && (!order.payment || (order.payment.status === 'PENDING' && ((order.payment.provider === 'CASH_ON_DELIVERY') || (order.payment.provider === 'BANK_TRANSFER' && !order.payment.transferReference) || (order.payment.provider === 'PAYSTACK' && !order.payment.providerRef)))) && <section className="order-cancel-panel">
       <div><strong>Changed your mind?</strong><p>This order has not been paid for or started by the sellers. You can cancel it here.</p></div>
