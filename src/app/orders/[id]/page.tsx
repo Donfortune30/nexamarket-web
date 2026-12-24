@@ -17,7 +17,7 @@ declare global {
 type OrderItem = { id: string; quantity: number; unitPrice: string | number; lineTotal: string | number; product: { name: string; images: string[] }; vendor: { name: string } };
 type VendorGroup = { id: string; status: string; subtotal: string | number; carrierName?:string|null; trackingNumber?:string|null; trackingUrl?:string|null; estimatedDeliveryAt?:string|null; shippedAt?:string|null; deliveredAt?:string|null; vendor: { name: string }; items: Array<{ id: string; quantity: number; product: { name: string } }>; statusHistory?: Array<{ id: string; fromStatus: string|null; toStatus: string; actorRole: string; createdAt: string }> };
 type StoreSettings = { bankName?: string|null; bankAccountName?: string|null; bankAccountNumber?: string|null; bankTransferInstructions?: string|null };
-type PaystackInstructions = { displayText?: string; accountName?: string | null; accountNumber?: string | null; bankName?: string | null; expiresAt?: string | null; ussdCode?: string | null };
+type PaystackInstructions = { displayText?: string; accountName?: string | null; accountNumber?: string | null; bankName?: string | null; expiresAt?: string | null; ussdCode?: string | null; nextAction?: string | null };
 type OrderData = { id: string; paymentMethod?: string; orderNumber: string; status: string; subtotal: string | number; deliveryFee: string | number; total: string | number; createdAt: string; shippingAddress: Record<string, string>; items: OrderItem[]; vendorOrders: VendorGroup[]; payment?: { status: string; provider?: string; providerRef?: string | null; transferReference?: string|null; providerChannel?: string | null; providerData?: PaystackInstructions | null } | null };
 const money = (value: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(value);
 const stages = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED'];
@@ -55,8 +55,15 @@ export default function OrderDetailPage() {
   const [storeSettings, setStoreSettings] = useState<StoreSettings>({});
   const [transferReference, setTransferReference] = useState('');
   const [submittingTransfer, setSubmittingTransfer] = useState(false);
-  const [selectedPaymentChannel, setSelectedPaymentChannel] = useState<'card'|'bank_transfer'|'ussd'>('card');
+  const [selectedPaymentChannel, setSelectedPaymentChannel] = useState<'card'|'bank_transfer'|'ussd'|'pay_with_bank'>('card');
   const [checkingPayment, setCheckingPayment] = useState(false);
+  const [payWithBankBanks, setPayWithBankBanks] = useState<Array<{ name: string; code: string }>>([]);
+  const [selectedBankCode, setSelectedBankCode] = useState('');
+  const [bankAccountNumber, setBankAccountNumber] = useState('');
+  const [bankPhone, setBankPhone] = useState('');
+  const [kudaToken, setKudaToken] = useState('');
+  const [bankOtp, setBankOtp] = useState('');
+  const [submittingBankOtp, setSubmittingBankOtp] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -81,6 +88,7 @@ export default function OrderDetailPage() {
       }
     };
     fetch('/api/store-settings',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{if(active&&data)setStoreSettings(data);}).catch(()=>undefined);
+    fetch('/api/payments/pay-with-bank/banks',{cache:'no-store'}).then(r=>r.ok?r.json():[]).then(data=>{if(active&&Array.isArray(data))setPayWithBankBanks(data.filter((bank): bank is {name:string;code:string} => !!bank && typeof bank.name === 'string' && typeof bank.code === 'string'));}).catch(()=>undefined);
     void loadOrder(true);
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') void loadOrder();
@@ -99,14 +107,20 @@ export default function OrderDetailPage() {
   }, [params.id]);
 
   if (loading) return <main className="orders-page"><p role="status">Loading order…</p></main>;
-  async function startPayment(method: 'card'|'bank_transfer'|'ussd' = selectedPaymentChannel) {
+  async function startPayment(method: 'card'|'bank_transfer'|'ussd'|'pay_with_bank' = selectedPaymentChannel) {
     if (!order) return;
     setStartingPayment(true);
     setActionError('');
     setActionMessage('');
     try {
       const response = await fetch('/api/payments/orders/' + encodeURIComponent(order.id) + '/initialize', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method }),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+          method,
+          ...(method === 'pay_with_bank' ? {
+            bankCode: selectedBankCode,
+            ...(selectedBankCode === '50211' ? { phone: bankPhone, token: kudaToken } : { accountNumber: bankAccountNumber }),
+          } : {}),
+        }),
       });
       const data = await response.json();
       if (!response.ok || typeof data.reference !== 'string') throw new Error(data.message || 'Unable to start this payment method.');
@@ -121,7 +135,9 @@ export default function OrderDetailPage() {
         setOrder(current => current ? { ...current, payment: { ...(current.payment || { status: 'PENDING' }), provider: 'PAYSTACK', providerRef: data.reference, providerChannel: method, providerData: instructions } } : current);
         setActionMessage(method === 'ussd'
           ? 'Your NexaMarket payment request is ready. Dial the displayed USSD code and authorize it with your bank.'
-          : 'Your temporary transfer account is ready. Transfer the exact order amount; confirmation is automatic after Paystack notifies NexaMarket.');
+          : method === 'pay_with_bank'
+            ? 'Your bank authorization request has started. Follow the NexaMarket instructions below to complete it.'
+            : 'Your temporary transfer account is ready. Transfer the exact order amount; confirmation is automatic after Paystack notifies NexaMarket.');
       }
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Unable to start payment.');
@@ -143,6 +159,23 @@ export default function OrderDetailPage() {
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Unable to check payment status.');
     } finally { setCheckingPayment(false); }
+  }
+
+  async function submitPayWithBankOtp() {
+    if (!order) return;
+    setSubmittingBankOtp(true); setActionError(''); setActionMessage('');
+    try {
+      const response = await fetch('/api/payments/orders/' + encodeURIComponent(order.id) + '/pay-with-bank/otp', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ otp: bankOtp }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Unable to verify the bank code.');
+      setBankOtp('');
+      const refreshed = await fetch('/api/orders/' + encodeURIComponent(order.id), { cache: 'no-store' });
+      if (refreshed.ok) setOrder(await refreshed.json());
+      setActionMessage(result.status === 'success' ? 'Bank authorization completed. NexaMarket is confirming the payment.' : result.displayText || 'Bank code submitted. Your payment is being processed.');
+    } catch (error) { setActionError(error instanceof Error ? error.message : 'Unable to submit bank code.'); }
+    finally { setSubmittingBankOtp(false); }
   }
 
   async function submitTransferReference() {
@@ -208,6 +241,15 @@ export default function OrderDetailPage() {
           {order.payment.providerData?.expiresAt && <p><span>Account expires</span><strong>{new Date(order.payment.providerData.expiresAt).toLocaleString('en-NG')}</strong></p>}
           <p>{order.payment.providerData?.displayText || 'Transfer the exact order total to this temporary account.'}</p>
         </div>}
+        {order.payment.providerChannel === 'pay_with_bank' && <div className="order-bank-details">
+          <p><span>Bank authorization</span><strong>{order.payment.providerData?.nextAction === 'send_otp' ? 'Verification code required' : 'Processing'}</strong></p>
+          <p>{order.payment.providerData?.displayText || 'Follow your bank’s authorization instructions.'}</p>
+          {order.payment.providerData?.nextAction === 'send_otp' && <div className="order-transfer-form">
+            <label htmlFor="pay-with-bank-otp">Bank verification code</label>
+            <input id="pay-with-bank-otp" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={bankOtp} onChange={event=>setBankOtp(event.target.value.replace(/\D/g,''))} placeholder="Enter the code sent by your bank" />
+            <button type="button" className="checkout-submit" disabled={submittingBankOtp || bankOtp.length < 4} onClick={submitPayWithBankOtp}>{submittingBankOtp ? 'Verifying…' : 'Verify bank code'}</button>
+          </div>}
+        </div>}
         {order.payment.providerChannel === 'ussd' && <div style={{ border: '1px solid #d7e2ee', borderRadius: 12, padding: 16, background: '#f8fbff' }}>
           <p style={{ marginTop: 0 }}>Use your bank’s USSD service to authorize this payment.</p>
           <strong style={{ fontSize: 22, letterSpacing: 1.2 }}>{order.payment.providerData?.ussdCode || 'USSD instruction unavailable'}</strong>
@@ -220,8 +262,26 @@ export default function OrderDetailPage() {
           <label className="checkout-payment-option"><input type="radio" name="order-payment-channel" checked={selectedPaymentChannel === 'card'} onChange={() => setSelectedPaymentChannel('card')} /><span><strong>Debit / credit card</strong><small>Secure card entry is provided by Paystack. NexaMarket never receives or stores your card number or CVV.</small></span></label>
           <label className="checkout-payment-option"><input type="radio" name="order-payment-channel" checked={selectedPaymentChannel === 'bank_transfer'} onChange={() => setSelectedPaymentChannel('bank_transfer')} /><span><strong>Bank transfer</strong><small>Get a temporary account for this order. Payment is confirmed automatically.</small></span></label>
           <label className="checkout-payment-option"><input type="radio" name="order-payment-channel" checked={selectedPaymentChannel === 'ussd'} onChange={() => setSelectedPaymentChannel('ussd')} /><span><strong>USSD</strong><small>Generate a bank USSD code and authorize the payment on your phone.</small></span></label>
+          <label className="checkout-payment-option"><input type="radio" name="order-payment-channel" checked={selectedPaymentChannel === 'pay_with_bank'} onChange={() => setSelectedPaymentChannel('pay_with_bank')} /><span><strong>Pay with Bank</strong><small>Authorize directly from your bank account using its supported verification process.</small></span></label>
         </div>
-        <button type="button" className="checkout-submit" disabled={startingPayment || (order.payment?.provider === 'PAYSTACK' && !!order.payment.providerRef)} onClick={() => startPayment()}>{startingPayment ? 'Preparing payment…' : 'Continue with selected method'}</button>
+        {selectedPaymentChannel === 'pay_with_bank' && <div className="order-transfer-form">
+          <label htmlFor="pay-with-bank-select">Select your bank</label>
+          <select id="pay-with-bank-select" value={selectedBankCode} onChange={event=>setSelectedBankCode(event.target.value)}>
+            <option value="">Choose a supported bank</option>
+            {payWithBankBanks.map(bank=><option key={bank.code} value={bank.code}>{bank.name}</option>)}
+          </select>
+          {selectedBankCode === '50211' ? <>
+            <label htmlFor="pay-with-bank-phone">Kuda phone number</label>
+            <input id="pay-with-bank-phone" inputMode="tel" autoComplete="tel" value={bankPhone} onChange={event=>setBankPhone(event.target.value)} placeholder="+2348012345678" />
+            <label htmlFor="pay-with-bank-kuda-token">6-digit Kuda app token</label>
+            <input id="pay-with-bank-kuda-token" inputMode="numeric" maxLength={6} value={kudaToken} onChange={event=>setKudaToken(event.target.value.replace(/\D/g,''))} placeholder="Enter token from Kuda app" />
+          </> : <>
+            <label htmlFor="pay-with-bank-account">Bank account number</label>
+            <input id="pay-with-bank-account" inputMode="numeric" autoComplete="off" maxLength={10} value={bankAccountNumber} onChange={event=>setBankAccountNumber(event.target.value.replace(/\D/g,''))} placeholder="10-digit account number" />
+          </>}
+          {payWithBankBanks.length === 0 && <p role="status">Supported banks are loading or temporarily unavailable. Refresh this page to try again.</p>}
+        </div>}
+        <button type="button" className="checkout-submit" disabled={startingPayment || (order.payment?.provider === 'PAYSTACK' && !!order.payment.providerRef) || (selectedPaymentChannel === 'pay_with_bank' && (!selectedBankCode || (selectedBankCode === '50211' ? bankPhone.trim().length < 10 || kudaToken.length !== 6 : bankAccountNumber.length !== 10)))} onClick={() => startPayment()}>{startingPayment ? 'Preparing payment…' : 'Continue with selected method'}</button>
         {order.payment?.provider === 'PAYSTACK' && order.payment.providerRef && <button type="button" className="checkout-submit" disabled={checkingPayment} onClick={checkPaymentStatus}>{checkingPayment ? 'Checking…' : 'Check existing payment status'}</button>}
       </>}
       {actionError && <p className="order-cancel-error" role="alert">{actionError}</p>}
