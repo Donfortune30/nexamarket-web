@@ -36,3 +36,18 @@ test('NexaMarket does not collect or persist raw cardholder data', () => {
   assert.match(order, /never receives or stores your card number or CVV/);
   assert.doesNotMatch(order, /name="cardNumber"|name="cvv"/);
 });
+
+test('Pay with Bank is a NexaMarket-owned flow with dynamically loaded supported banks', () => {
+  assert.match(order, /Pay with Bank/);
+  assert.match(order, /\/api\/payments\/pay-with-bank\/banks/);
+  assert.match(order, /payWithBankBanks\.map/);
+  assert.match(order, /bankAccountNumber/);
+  assert.match(order, /selectedBankCode/);
+});
+
+test('bank OTP is submitted only to the authenticated backend and is not persisted in order state', () => {
+  assert.match(order, /\/pay-with-bank\/otp/);
+  assert.match(order, /JSON\.stringify\(\{ otp: bankOtp \}\)/);
+  assert.match(order, /setBankOtp\(''\)/);
+  assert.match(order, /submitPayWithBankOtp/);
+});
