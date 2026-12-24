@@ -5,6 +5,7 @@ import Script from 'next/script';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import OrderSellerSupport from '../order-seller-support';
+import OrderIssueReport from './order-issue-report';
 
 declare global {
   interface Window {
@@ -478,6 +479,7 @@ export default function OrderDetailPage() {
         <p className="order-payment-note">{order.payment?.status === 'SUCCESS' ? 'Marketplace payment has been verified.' : order.payment?.provider === 'BANK_TRANSFER' ? 'Bank transfer is awaiting manual verification. Do not pay a different account.' : order.payment?.provider === 'CASH_ON_DELIVERY' ? 'Payment is due when the order is delivered.' : 'Payment remains pending until the marketplace independently confirms the transaction. Do not share your card details in messages or support chats.'}</p>
       </aside>
     </div>
+    <OrderIssueReport orderId={order.id} orderStatus={order.status} />
     <section className="order-detail-card" style={{marginTop:16}}>
       <h2>Contact your sellers</h2>
       <p style={{color:'#64748b',fontSize:12,lineHeight:1.6}}>Ask a question or request help directly from the seller responsible for each part of this order. Conversations stay private to the order participants and authorized marketplace administrators.</p>
