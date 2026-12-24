@@ -1,0 +1,38 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+const order = read('src/app/orders/[id]/page.tsx');
+const initializeRoute = read('src/app/api/payments/orders/[orderId]/initialize/route.ts');
+const checkout = read('src/app/checkout/page.tsx');
+
+test('NexaMarket order page offers branded card, bank transfer and USSD selection', () => {
+  assert.match(order, /Pay securely with NexaMarket/);
+  assert.match(order, /Debit \/ credit card/);
+  assert.match(order, /Bank transfer/);
+  assert.match(order, /USSD/);
+  assert.match(order, /Continue with selected method/);
+});
+
+test('non-card payment instructions survive order refresh and customers can check status', () => {
+  assert.match(order, /providerChannel\?: string \| null/);
+  assert.match(order, /providerData\?: PaystackInstructions/);
+  assert.match(order, /I have paid — check status/);
+  assert.match(order, /\/api\/payments\/verify\//);
+  assert.match(order, /accountNumber/);
+  assert.match(order, /ussdCode/);
+});
+
+test('checkout API forwards the selected method to the authenticated backend', () => {
+  assert.match(initializeRoute, /request\.json\(\)/);
+  assert.match(initializeRoute, /body: JSON\.stringify\(body\)/);
+  assert.match(checkout, /Choose card, bank transfer or USSD/);
+});
+
+test('NexaMarket does not collect or persist raw cardholder data', () => {
+  assert.match(order, /Secure card entry is provided by Paystack/);
+  assert.match(order, /never receives or stores your card number or CVV/);
+  assert.doesNotMatch(order, /name="cardNumber"|name="cvv"/);
+});
