@@ -33,7 +33,7 @@ jobs:
         run: |
           mkdir -p release
           cp android/app/build/outputs/apk/debug/app-debug.apk release/nexamarket-app-debug.apk
-          sha256sum release/nexamarket-app-debug.apk > release/SHA256SUMS.txt
+          cd release && sha256sum nexamarket-app-debug.apk > SHA256SUMS.txt
           printf '%s\n' 'App: NexaMarket' 'Version: 1.0.1' "Commit: $GITHUB_SHA" "Build: $GITHUB_RUN_ID" > release/BUILD-INFO.txt
       - uses: actions/upload-artifact@v4
         with:
