@@ -69,3 +69,15 @@ test('Pay with Bank follow-up failures are shown as failures, not pending', () =
   assert.match(order, /result\.status === 'failed' \|\| result\.status === 'timeout'/);
   assert.match(order, /Your bank could not authorize this payment/);
 });
+
+
+test('order detail exposes payment attempt history and only offers retry for a terminal failed latest attempt', () => {
+  assert.match(order, /type PaymentAttempt/);
+  assert.match(order, /attempts\?: PaymentAttempt\[\]/);
+  assert.match(order, /Payment attempt history/);
+  assert.match(order, /Check this attempt/);
+  assert.match(order, /canRetryPayment/);
+  assert.match(order, /latestAttempt\?\.status === 'FAILED'/);
+  assert.match(order, /Try payment again/);
+  assert.doesNotMatch(order, /Contact marketplace support before another attempt so the existing payment reference can be reconciled safely/);
+});

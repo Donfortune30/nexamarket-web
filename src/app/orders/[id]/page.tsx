@@ -18,7 +18,8 @@ type OrderItem = { id: string; quantity: number; unitPrice: string | number; lin
 type VendorGroup = { id: string; status: string; subtotal: string | number; carrierName?:string|null; trackingNumber?:string|null; trackingUrl?:string|null; estimatedDeliveryAt?:string|null; shippedAt?:string|null; deliveredAt?:string|null; vendor: { name: string }; items: Array<{ id: string; quantity: number; product: { name: string } }>; statusHistory?: Array<{ id: string; fromStatus: string|null; toStatus: string; actorRole: string; createdAt: string }> };
 type StoreSettings = { bankName?: string|null; bankAccountName?: string|null; bankAccountNumber?: string|null; bankTransferInstructions?: string|null };
 type PaystackInstructions = { displayText?: string; accountName?: string | null; accountNumber?: string | null; bankName?: string | null; expiresAt?: string | null; ussdCode?: string | null; nextAction?: string | null; url?: string | null };
-type OrderData = { id: string; paymentMethod?: string; orderNumber: string; status: string; subtotal: string | number; deliveryFee: string | number; total: string | number; createdAt: string; shippingAddress: Record<string, string>; items: OrderItem[]; vendorOrders: VendorGroup[]; payment?: { status: string; provider?: string; providerRef?: string | null; transferReference?: string|null; providerChannel?: string | null; providerData?: PaystackInstructions | null } | null };
+type PaymentAttempt = { id: string; providerRef: string; providerChannel: string; status: string; amount: string | number; currency: string; verifiedAt?: string | null; createdAt: string };
+type OrderData = { id: string; paymentMethod?: string; orderNumber: string; status: string; subtotal: string | number; deliveryFee: string | number; total: string | number; createdAt: string; shippingAddress: Record<string, string>; items: OrderItem[]; vendorOrders: VendorGroup[]; payment?: { status: string; provider?: string; providerRef?: string | null; transferReference?: string|null; providerChannel?: string | null; providerData?: PaystackInstructions | null; attempts?: PaymentAttempt[] } | null };
 const money = (value: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(value);
 const stages = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED'];
 const stageLabels = ['Order received', 'Being prepared', 'Shipped', 'Delivered'];
@@ -166,16 +167,16 @@ export default function OrderDetailPage() {
     }
   }
 
-  async function checkPaymentStatus() {
-    if (!order?.payment?.providerRef) return;
+  async function checkPaymentStatus(reference = order?.payment?.providerRef) {
+    if (!order || !reference) return;
     setCheckingPayment(true); setActionError(''); setActionMessage('');
     try {
-      const response = await fetch('/api/payments/verify/' + encodeURIComponent(order.payment.providerRef), { method: 'POST' });
+      const response = await fetch('/api/payments/verify/' + encodeURIComponent(reference), { method: 'POST' });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || 'Unable to check payment status.');
       const refreshed = await fetch('/api/orders/' + encodeURIComponent(order.id), { cache: 'no-store' });
       if (refreshed.ok) setOrder(await refreshed.json());
-      setActionMessage(result.status === 'success' ? 'Payment confirmed. Your order is now paid.' : result.status === 'failed' ? 'This payment was not completed. Contact marketplace support before retrying.' : 'Payment is still pending. NexaMarket will update this order when confirmation arrives.');
+      setActionMessage(result.status === 'success' ? 'Payment confirmed. Your order is now paid.' : result.status === 'failed' ? 'This attempt failed. Its reference remains in your payment history; a new attempt is available when the order is eligible.' : 'Payment is still pending. NexaMarket will update this order when confirmation arrives.');
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Unable to check payment status.');
     } finally { setCheckingPayment(false); }
@@ -235,6 +236,8 @@ export default function OrderDetailPage() {
   if (error || !order) return <main className="orders-page"><section className="orders-empty"><h1>Order unavailable</h1><p>{error || 'This order could not be found.'}</p><Link href="/orders">Back to orders</Link></section></main>;
 
   const delivered = order.vendorOrders.length > 0 && order.vendorOrders.every(group => group.status === 'DELIVERED');
+  const latestAttempt = order.payment?.attempts?.[0];
+  const canRetryPayment = order.status === 'PENDING' && order.payment?.provider === 'PAYSTACK' && order.payment.status === 'FAILED' && latestAttempt?.status === 'FAILED';
   return <main className="orders-page">
     <Script src="https://js.paystack.co/v2/inline.js" strategy="afterInteractive" />
     <Link href="/orders" className="cart-back-link">← All orders</Link>
@@ -246,6 +249,18 @@ export default function OrderDetailPage() {
       <span className="order-status">{delivered ? 'Delivered' : pretty(order.status)}</span>
     </header>
 
+    {order.payment?.attempts && order.payment.attempts.length > 0 && <section className="order-detail-card" aria-label="Payment attempt history" style={{ marginBottom: 16 }}>
+      <h2>Payment attempt history</h2>
+      <p style={{ marginTop: 0, color: '#64748b', fontSize: 12 }}>Every attempt is kept for reconciliation, including older references that may receive delayed bank confirmation.</p>
+      <div style={{ display: 'grid', gap: 10 }}>
+        {order.payment.attempts.map((attempt, index) => <article key={attempt.id} style={{ display: 'grid', gap: 5, padding: 12, border: '1px solid #dbe5ef', borderRadius: 10 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}><strong style={{ fontSize: 13 }}>Attempt {order.payment!.attempts!.length - index}</strong><span className="order-status">{pretty(attempt.status)}</span></div>
+          <p style={{ margin: 0, color: '#64748b', fontSize: 11 }}>Method: {pretty(attempt.providerChannel)} · {new Date(attempt.createdAt).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}</p>
+          <p style={{ margin: 0, fontSize: 11, overflowWrap: 'anywhere' }}>Reference: <strong>{attempt.providerRef}</strong></p>
+          {attempt.status === 'PENDING' || attempt.status === 'INITIATED' ? <button type="button" className="checkout-submit" disabled={checkingPayment} onClick={() => checkPaymentStatus(attempt.providerRef)}>{checkingPayment ? 'Checking…' : 'Check this attempt'}</button> : null}
+        </article>)}
+      </div>
+    </section>}
     {order.payment?.status === 'SUCCESS' || order.status === 'PAID' ? <section className="order-cancel-panel"><strong>Payment confirmed</strong><p>{order.payment?.provider === 'BANK_TRANSFER' ? 'Your bank transfer was verified by marketplace administration.' : order.payment?.provider === 'CASH_ON_DELIVERY' ? 'Cash collection has been confirmed by marketplace administration.' : 'Your online payment has been verified.'} Sellers can now access the order for fulfilment.</p></section>
     : order.payment?.provider === 'BANK_TRANSFER' ? <section className="order-cancel-panel"><strong>Direct bank transfer — awaiting verification</strong><p>Transfer the exact order total to the marketplace account below. Your order will not be sent to sellers until an administrator confirms receipt.</p>
       {storeSettings.bankName&&storeSettings.bankAccountName&&storeSettings.bankAccountNumber ? <div className="order-bank-details"><p><span>Bank</span><strong>{storeSettings.bankName}</strong></p><p><span>Account name</span><strong>{storeSettings.bankAccountName}</strong></p><p><span>Account number</span><strong>{storeSettings.bankAccountNumber}</strong></p>{storeSettings.bankTransferInstructions&&<p>{storeSettings.bankTransferInstructions}</p>}</div> : <p role="alert">Bank transfer details are not currently available. Contact marketplace support before making a transfer.</p>}
@@ -255,7 +270,31 @@ export default function OrderDetailPage() {
     : order.payment?.provider === 'CASH_ON_DELIVERY' ? <section className="order-cancel-panel"><strong>Cash on delivery selected</strong><p>Your order can be prepared and delivered. Pay the seller on delivery. Marketplace administration will confirm cash collection after delivery; this order is not yet marked paid.</p></section>
     : <section className="order-cancel-panel" style={{ display: 'grid', gap: 14 }}>
       <div><strong>{order.payment?.status === 'PENDING' ? 'Payment awaiting confirmation' : 'Pay securely with NexaMarket'}</strong><p>Choose how you want to pay. Payment processing and verification are handled securely by NexaMarket’s payment service.</p></div>
-      {order.payment?.provider === 'PAYSTACK' && order.payment.status === 'FAILED' ? <div role="alert" className="order-bank-details"><strong>Payment not completed</strong><p>This payment attempt was declined or timed out. Contact marketplace support before another attempt so the existing payment reference can be reconciled safely.</p></div> : order.payment?.provider === 'PAYSTACK' && order.payment.providerChannel && order.payment.providerChannel !== 'card' && order.payment.status !== 'SUCCESS' ? <>
+      {order.payment?.provider === 'PAYSTACK' && order.payment.status === 'FAILED' ? <div role="alert" className="order-bank-details"><strong>Payment not completed</strong><p>This attempt was confirmed as failed. You can safely start a new attempt; NexaMarket keeps the previous reference in your payment history.</p>{canRetryPayment ? <>
+          <div className="order-transfer-form">
+            <label htmlFor="retry-payment-method">Choose a payment method</label>
+            <select id="retry-payment-method" value={selectedPaymentChannel} onChange={event=>setSelectedPaymentChannel(event.target.value as 'card'|'bank_transfer'|'ussd'|'pay_with_bank')}>
+              <option value="card">Debit / credit card</option><option value="bank_transfer">Bank transfer</option><option value="ussd">USSD</option><option value="pay_with_bank">Pay with Bank</option>
+            </select>
+            {selectedPaymentChannel === 'pay_with_bank' && <>
+              <label htmlFor="retry-pay-with-bank-select">Select your bank</label>
+              <select id="retry-pay-with-bank-select" value={selectedBankCode} onChange={event=>setSelectedBankCode(event.target.value)}>
+                <option value="">Choose a supported bank</option>
+                {payWithBankBanks.map(bank=><option key={bank.code} value={bank.code}>{bank.name}</option>)}
+              </select>
+              {selectedBankCode === '50211' ? <>
+                <label htmlFor="retry-pay-with-bank-phone">Kuda phone number</label>
+                <input id="retry-pay-with-bank-phone" inputMode="tel" value={bankPhone} onChange={event=>setBankPhone(event.target.value)} placeholder="+2348012345678" />
+                <label htmlFor="retry-pay-with-bank-token">6-digit Kuda app token</label>
+                <input id="retry-pay-with-bank-token" inputMode="numeric" maxLength={6} value={kudaToken} onChange={event=>setKudaToken(event.target.value.replace(/\\D/g,''))} />
+              </> : selectedBankCode ? <>
+                <label htmlFor="retry-pay-with-bank-account">Bank account number</label>
+                <input id="retry-pay-with-bank-account" inputMode="numeric" maxLength={10} value={bankAccountNumber} onChange={event=>setBankAccountNumber(event.target.value.replace(/\\D/g,''))} />
+              </> : null}
+            </>}
+          </div>
+          <button type="button" className="checkout-submit" disabled={startingPayment || (selectedPaymentChannel === 'pay_with_bank' && (!selectedBankCode || (selectedBankCode === '50211' ? bankPhone.trim().length < 10 || kudaToken.length !== 6 : bankAccountNumber.length !== 10)))} onClick={() => startPayment(selectedPaymentChannel)}>{startingPayment ? 'Preparing payment…' : 'Try payment again'}</button>
+        </> : <p>Another attempt is unavailable until the previous payment is fully reconciled.</p>}</div> : order.payment?.provider === 'PAYSTACK' && order.payment.providerChannel && order.payment.providerChannel !== 'card' && order.payment.status !== 'SUCCESS' ? <>
         {order.payment.providerChannel === 'bank_transfer' && <div className="order-bank-details">
           <p><span>Bank</span><strong>{order.payment.providerData?.bankName || 'Temporary transfer account'}</strong></p>
           <p><span>Account name</span><strong>{order.payment.providerData?.accountName || 'NexaMarket payment account'}</strong></p>
@@ -300,7 +339,7 @@ export default function OrderDetailPage() {
           <p>{order.payment.providerData?.displayText}</p>
           {order.payment.providerData?.ussdCode && <button type="button" className="checkout-submit" onClick={() => { void navigator.clipboard?.writeText(order.payment?.providerData?.ussdCode || ''); }}>Copy USSD code</button>}
         </div>}
-        <button type="button" className="checkout-submit" disabled={checkingPayment} onClick={checkPaymentStatus}>{checkingPayment ? 'Checking…' : 'I have paid — check status'}</button>
+        <button type="button" className="checkout-submit" disabled={checkingPayment} onClick={() => checkPaymentStatus()}>{checkingPayment ? 'Checking…' : 'I have paid — check status'}</button>
       </> : <>
         <div style={{ display: 'grid', gap: 9 }}>
           <label className="checkout-payment-option"><input type="radio" name="order-payment-channel" checked={selectedPaymentChannel === 'card'} onChange={() => setSelectedPaymentChannel('card')} /><span><strong>Debit / credit card</strong><small>Secure card entry is provided by Paystack. NexaMarket never receives or stores your card number or CVV.</small></span></label>
@@ -326,7 +365,7 @@ export default function OrderDetailPage() {
           {payWithBankBanks.length === 0 && <p role="status">Supported banks are loading or temporarily unavailable. Refresh this page to try again.</p>}
         </div>}
         <button type="button" className="checkout-submit" disabled={startingPayment || (order.payment?.provider === 'PAYSTACK' && !!order.payment.providerRef) || (selectedPaymentChannel === 'pay_with_bank' && (!selectedBankCode || (selectedBankCode === '50211' ? bankPhone.trim().length < 10 || kudaToken.length !== 6 : bankAccountNumber.length !== 10)))} onClick={() => startPayment()}>{startingPayment ? 'Preparing payment…' : 'Continue with selected method'}</button>
-        {order.payment?.provider === 'PAYSTACK' && order.payment.providerRef && <button type="button" className="checkout-submit" disabled={checkingPayment} onClick={checkPaymentStatus}>{checkingPayment ? 'Checking…' : 'Check existing payment status'}</button>}
+        {order.payment?.provider === 'PAYSTACK' && order.payment.providerRef && <button type="button" className="checkout-submit" disabled={checkingPayment} onClick={() => checkPaymentStatus()}>{checkingPayment ? 'Checking…' : 'Check existing payment status'}</button>}
       </>}
       {actionError && <p className="order-cancel-error" role="alert">{actionError}</p>}
       {actionMessage && <p className="order-cancel-success" role="status">{actionMessage}</p>}
