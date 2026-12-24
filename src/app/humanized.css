@@ -81,3 +81,7 @@ html[dir="rtl"] .global-mobile-nav{direction:rtl}
 .checkout-error,.product-review-message,.catalog-error,.vendor-message,.admin-alert,.account-error,.auth-error,.payment-error,.payment-success,.order-cancel-error,.order-cancel-success,.newsletter-message,.email-verification-message,.email-verification-error{
  position:fixed!important;z-index:3000;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,520px);max-width:520px;box-shadow:0 10px 32px rgba(16,28,58,.2);animation:nexamarket-toast-fade 7s ease forwards
 }
+
+.desktop-cart-shortcut{position:fixed;z-index:1100;right:24px;bottom:24px;width:58px;height:58px;display:grid;place-items:center;border-radius:50%;background:#101c3a;color:#fff;font-size:25px;box-shadow:0 8px 26px rgba(16,28,58,.24)}
+.desktop-cart-shortcut .cart-count-badge{top:-3px;right:-3px;border-color:#fff}
+@media(max-width:650px){.desktop-cart-shortcut{display:none}}
