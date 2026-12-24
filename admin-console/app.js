@@ -270,7 +270,7 @@
         api('/vendors/admin/applications?status=APPROVED'),
         api('/vendors/admin/applications?status=REJECTED'),
         api('/orders/admin?status=ALL'),
-        api('/users/admin/customers/summary')
+        api('/users/admin/customers/summary').catch(()=>({total:0}))
       ]);
       $('metric-pending').textContent=pending.total ?? pending.items?.length ?? 0;
       $('metric-approved').textContent=approved.total ?? approved.items?.length ?? 0;
