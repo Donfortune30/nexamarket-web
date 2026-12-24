@@ -49,7 +49,7 @@ export default function CartPage() {
         <div><span>{t('subtotal')}</span><strong><MoneyDisplay amount={subtotal} /></strong></div>
         <div><span>{t('delivery')}</span><span>Calculated at checkout</span></div>
         <div className="cart-summary-total"><span>{t('estimatedTotal')}</span><strong><MoneyDisplay amount={subtotal} /></strong></div>
-        <Link href="/checkout" className="cart-checkout-link" aria-disabled={items.some(line => line.product.stock < line.quantity || line.product.stock < 1)}>Continue to delivery details</Link>
+        <Link href="/checkout" className="cart-checkout-link" aria-disabled={items.some(line => line.product.stock < line.quantity || line.product.stock < 1)}>Proceed to Checkout</Link>
         <p>Your order request will validate current prices and stock. Payment and delivery charges are not collected or calculated yet. Your cart syncs to your account when you sign in; otherwise it stays on this device.</p>
         <Link href="/products" className="cart-continue-link">Continue shopping</Link>
       </aside>
