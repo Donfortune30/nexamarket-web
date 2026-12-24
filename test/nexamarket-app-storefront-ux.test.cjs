@@ -10,6 +10,7 @@ test('customer cart navigation displays the live item count', () => {
   assert.match(nav, /useCart\(\)/);
   assert.match(nav, /cart-count-badge/);
   assert.match(nav, /count>0/);
+  assert.match(nav, /desktop-cart-shortcut/);
 });
 
 test('cart has a clear checkout action when it contains items', () => {
