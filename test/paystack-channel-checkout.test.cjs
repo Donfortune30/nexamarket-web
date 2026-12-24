@@ -64,3 +64,8 @@ test('Pay with Bank status is checked automatically while an order is pending', 
   assert.match(order, /paymentStatus === 'SUCCESS'/);
   assert.match(order, /paymentStatus === 'FAILED'/);
 });
+
+test('Pay with Bank follow-up failures are shown as failures, not pending', () => {
+  assert.match(order, /result\.status === 'failed' \|\| result\.status === 'timeout'/);
+  assert.match(order, /Your bank could not authorize this payment/);
+});
