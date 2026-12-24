@@ -46,8 +46,13 @@ test('Pay with Bank is a NexaMarket-owned flow with dynamically loaded supported
 });
 
 test('bank OTP is submitted only to the authenticated backend and is not persisted in order state', () => {
-  assert.match(order, /\/pay-with-bank\/otp/);
-  assert.match(order, /JSON\.stringify\(\{ otp: bankOtp \}\)/);
-  assert.match(order, /setBankOtp\(''\)/);
-  assert.match(order, /submitPayWithBankOtp/);
+  assert.match(order, /\/pay-with-bank\/action/);
+  assert.match(order, /submitPayWithBankAction/);
+  assert.match(order, /send_otp/);
+  assert.match(order, /send_phone/);
+  assert.match(order, /send_birthday/);
+  assert.match(order, /send_address/);
+  assert.match(order, /open_url/);
+  assert.match(order, /setBankAccountNumber\(''\)/);
+  assert.match(order, /setKudaToken\(''\)/);
 });
