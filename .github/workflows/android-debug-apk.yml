@@ -4,6 +4,10 @@ on:
   push:
     paths:
       - 'android/**'
+      - 'src/**'
+      - 'public/**'
+      - 'package.json'
+      - 'next.config.*'
       - '.github/workflows/android-debug-apk.yml'
 jobs:
   build:
@@ -25,9 +29,15 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
         working-directory: android
+      - name: Prepare verified APK package
+        run: |
+          mkdir -p release
+          cp android/app/build/outputs/apk/debug/app-debug.apk release/nexamarket-app-debug.apk
+          sha256sum release/nexamarket-app-debug.apk > release/SHA256SUMS.txt
+          printf 'App: NexaMarket\\nVersion: 1.0.1\\nCommit: %s\\nBuilt: %s\\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > release/BUILD-INFO.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: nexamarket-app-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: nexamarket-app-debug-v1.0.1
+          path: release/*
           if-no-files-found: error
           retention-days: 30
