@@ -274,7 +274,7 @@ export default function OrderDetailPage() {
             <input id="pay-with-bank-billing-zip" value={bankBillingAddress.zipCode} onChange={event=>setBankBillingAddress(current=>({...current,zipCode:event.target.value}))} maxLength={20} />
             <button type="button" className="checkout-submit" disabled={submittingBankOtp || bankBillingAddress.address.trim().length < 3 || bankBillingAddress.city.trim().length < 2 || bankBillingAddress.state.trim().length < 2} onClick={() => submitPayWithBankAction('address')}>{submittingBankOtp ? 'Submitting…' : 'Continue'}</button>
           </div>}
-          {order.payment.providerData?.nextAction === 'open_url' && order.payment.providerData.url && <a className="checkout-submit" href={order.payment.providerData.url} target="_blank" rel="noopener noreferrer">Continue secure bank verification</a>
+          {order.payment.providerData?.nextAction === 'open_url' && order.payment.providerData.url && <a className="checkout-submit" href={order.payment.providerData.url} target="_blank" rel="noopener noreferrer">Continue secure bank verification</a>}
         </div>}
         {order.payment.providerChannel === 'ussd' && <div style={{ border: '1px solid #d7e2ee', borderRadius: 12, padding: 16, background: '#f8fbff' }}>
           <p style={{ marginTop: 0 }}>Use your bank’s USSD service to authorize this payment.</p>
