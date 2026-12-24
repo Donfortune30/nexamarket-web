@@ -365,7 +365,7 @@ export default function OrderDetailPage() {
           {payWithBankBanks.length === 0 && <p role="status">Supported banks are loading or temporarily unavailable. Refresh this page to try again.</p>}
         </div>}
         <button type="button" className="checkout-submit" disabled={startingPayment || (order.payment?.provider === 'PAYSTACK' && !!order.payment.providerRef) || (selectedPaymentChannel === 'pay_with_bank' && (!selectedBankCode || (selectedBankCode === '50211' ? bankPhone.trim().length < 10 || kudaToken.length !== 6 : bankAccountNumber.length !== 10)))} onClick={() => startPayment()}>{startingPayment ? 'Preparing payment…' : 'Continue with selected method'}</button>
-        {order.payment?.provider === 'PAYSTACK' && order.payment.providerRef && <button type="button" className="checkout-submit" disabled={checkingPayment} onClick={checkPaymentStatus}>{checkingPayment ? 'Checking…' : 'Check existing payment status'}</button>}
+        {order.payment?.provider === 'PAYSTACK' && order.payment.providerRef && <button type="button" className="checkout-submit" disabled={checkingPayment} onClick={() => checkPaymentStatus()}>{checkingPayment ? 'Checking…' : 'Check existing payment status'}</button>}
       </>}
       {actionError && <p className="order-cancel-error" role="alert">{actionError}</p>}
       {actionMessage && <p className="order-cancel-success" role="status">{actionMessage}</p>}
