@@ -270,7 +270,31 @@ export default function OrderDetailPage() {
     : order.payment?.provider === 'CASH_ON_DELIVERY' ? <section className="order-cancel-panel"><strong>Cash on delivery selected</strong><p>Your order can be prepared and delivered. Pay the seller on delivery. Marketplace administration will confirm cash collection after delivery; this order is not yet marked paid.</p></section>
     : <section className="order-cancel-panel" style={{ display: 'grid', gap: 14 }}>
       <div><strong>{order.payment?.status === 'PENDING' ? 'Payment awaiting confirmation' : 'Pay securely with NexaMarket'}</strong><p>Choose how you want to pay. Payment processing and verification are handled securely by NexaMarket’s payment service.</p></div>
-      {order.payment?.provider === 'PAYSTACK' && order.payment.status === 'FAILED' ? <div role="alert" className="order-bank-details"><strong>Payment not completed</strong><p>This attempt was confirmed as failed. You can safely start a new attempt; NexaMarket keeps the previous reference in your payment history.</p>{canRetryPayment ? <button type="button" className="checkout-submit" disabled={startingPayment} onClick={() => startPayment(selectedPaymentChannel)}>{startingPayment ? 'Preparing payment…' : 'Try payment again'}</button> : <p>Another attempt is unavailable until the previous payment is fully reconciled.</p>}</div> : order.payment?.provider === 'PAYSTACK' && order.payment.providerChannel && order.payment.providerChannel !== 'card' && order.payment.status !== 'SUCCESS' ? <>
+      {order.payment?.provider === 'PAYSTACK' && order.payment.status === 'FAILED' ? <div role="alert" className="order-bank-details"><strong>Payment not completed</strong><p>This attempt was confirmed as failed. You can safely start a new attempt; NexaMarket keeps the previous reference in your payment history.</p>{canRetryPayment ? <>
+          <div className="order-transfer-form">
+            <label htmlFor="retry-payment-method">Choose a payment method</label>
+            <select id="retry-payment-method" value={selectedPaymentChannel} onChange={event=>setSelectedPaymentChannel(event.target.value as 'card'|'bank_transfer'|'ussd'|'pay_with_bank')}>
+              <option value="card">Debit / credit card</option><option value="bank_transfer">Bank transfer</option><option value="ussd">USSD</option><option value="pay_with_bank">Pay with Bank</option>
+            </select>
+            {selectedPaymentChannel === 'pay_with_bank' && <>
+              <label htmlFor="retry-pay-with-bank-select">Select your bank</label>
+              <select id="retry-pay-with-bank-select" value={selectedBankCode} onChange={event=>setSelectedBankCode(event.target.value)}>
+                <option value="">Choose a supported bank</option>
+                {payWithBankBanks.map(bank=><option key={bank.code} value={bank.code}>{bank.name}</option>)}
+              </select>
+              {selectedBankCode === '50211' ? <>
+                <label htmlFor="retry-pay-with-bank-phone">Kuda phone number</label>
+                <input id="retry-pay-with-bank-phone" inputMode="tel" value={bankPhone} onChange={event=>setBankPhone(event.target.value)} placeholder="+2348012345678" />
+                <label htmlFor="retry-pay-with-bank-token">6-digit Kuda app token</label>
+                <input id="retry-pay-with-bank-token" inputMode="numeric" maxLength={6} value={kudaToken} onChange={event=>setKudaToken(event.target.value.replace(/\\D/g,''))} />
+              </> : selectedBankCode ? <>
+                <label htmlFor="retry-pay-with-bank-account">Bank account number</label>
+                <input id="retry-pay-with-bank-account" inputMode="numeric" maxLength={10} value={bankAccountNumber} onChange={event=>setBankAccountNumber(event.target.value.replace(/\\D/g,''))} />
+              </> : null}
+            </>}
+          </div>
+          <button type="button" className="checkout-submit" disabled={startingPayment || (selectedPaymentChannel === 'pay_with_bank' && (!selectedBankCode || (selectedBankCode === '50211' ? bankPhone.trim().length < 10 || kudaToken.length !== 6 : bankAccountNumber.length !== 10)))} onClick={() => startPayment(selectedPaymentChannel)}>{startingPayment ? 'Preparing payment…' : 'Try payment again'}</button>
+        </> : <p>Another attempt is unavailable until the previous payment is fully reconciled.</p>}</div> : order.payment?.provider === 'PAYSTACK' && order.payment.providerChannel && order.payment.providerChannel !== 'card' && order.payment.status !== 'SUCCESS' ? <>
         {order.payment.providerChannel === 'bank_transfer' && <div className="order-bank-details">
           <p><span>Bank</span><strong>{order.payment.providerData?.bankName || 'Temporary transfer account'}</strong></p>
           <p><span>Account name</span><strong>{order.payment.providerData?.accountName || 'NexaMarket payment account'}</strong></p>
