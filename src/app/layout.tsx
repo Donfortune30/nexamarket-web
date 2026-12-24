@@ -28,4 +28,4 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large' } },
 };
 export const viewport: Viewport = { themeColor: '#101c3a', width: 'device-width', initialScale: 1 };
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) { return <html lang="en"><body><MarketplacePreferencesProvider><MarketplacePreferencesBar /><GlobalLocalization /><CartProvider>{children}</CartProvider><GlobalMobileNav /><AppInstallPrompt /></MarketplacePreferencesProvider></body></html>; }
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) { return <html lang="en"><body><MarketplacePreferencesProvider><MarketplacePreferencesBar /><GlobalLocalization /><CartProvider>{children}<GlobalMobileNav /></CartProvider><AppInstallPrompt /></MarketplacePreferencesProvider></body></html>; }
