@@ -87,7 +87,17 @@ export default function CheckoutPage() {
     <div className="checkout-layout">
       <form className="checkout-form" onSubmit={submit}><p className="auth-form-audience">Customer checkout form</p><p className="form-legend">Fields marked with a red * are required. Other fields are Optional.</p>
         <div className="checkout-form-title"><h2>Delivery address</h2><Link href="/account/addresses">Manage saved addresses</Link></div>
-        {savedAddresses.length>0&&<label className="saved-address-select field-optional">Use a saved address<select value={selectedAddress} onChange={e=>chooseSaved(e.target.value)}><option value="">Enter a new address</option>{savedAddresses.map(item=><option key={item.id} value={item.id}>{item.label} — {item.addressLine1}, {item.city}{item.isDefault?' (Default)':''}</option>)}</select></label>}
+        {savedAddresses.length>0&&<fieldset className="saved-address-options">
+          <legend>Delivery address</legend>
+          {savedAddresses.map(item=><label className="saved-address-option" key={item.id}>
+            <input type="radio" name="deliveryAddress" value={item.id} checked={selectedAddress===item.id} onChange={()=>chooseSaved(item.id)} />
+            <span><strong>{item.label}{item.isDefault?' · Default':''}</strong><small>{item.fullName} · {item.phone}</small><small>{item.addressLine1}, {item.city}, {item.state}, {item.country}</small></span>
+          </label>)}
+          <label className="saved-address-option">
+            <input type="radio" name="deliveryAddress" value="new" checked={!selectedAddress} onChange={()=>chooseSaved('')} />
+            <span><strong>Use a new address</strong><small>Enter a different delivery address below.</small></span>
+          </label>
+        </fieldset>}
         <div className="checkout-fields">
           <label className="field-required">Full name<input required maxLength={100} autoComplete="name" value={address.fullName} onChange={e=>update('fullName',e.target.value)} /></label>
           <label className="field-required">Phone number<input required maxLength={30} type="tel" autoComplete="tel" value={address.phone} onChange={e=>update('phone',e.target.value)} /></label>
@@ -100,7 +110,7 @@ export default function CheckoutPage() {
           <label className="field-optional checkout-field-wide">Delivery instructions<textarea maxLength={300} value={address.deliveryInstructions} onChange={e=>update('deliveryInstructions',e.target.value)} /></label>
         </div>
         <section className="checkout-delivery-quote" aria-live="polite" aria-atomic="true">
-          <h2>Delivery estimate</h2>
+          <h2>Delivery estimate</h2><p className="checkout-delivery-admin-note">Delivery times are set by NexaMarket and updated by the marketplace team.</p>
           {deliveryQuote.status === 'idle' && <p>Enter your city and state to check delivery availability.</p>}
           {deliveryQuote.status === 'loading' && <p role="status">Checking delivery options…</p>}
           {deliveryQuote.status === 'error' && <p>We could not check delivery right now. You can still submit; the server will revalidate the address before creating an order.</p>}
