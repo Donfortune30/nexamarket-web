@@ -1193,7 +1193,7 @@
       method='POST';
     } else if(action==='otp') {
       const otp=prompt('Enter the Paystack transfer approval OTP sent to the marketplace account owner. The code is sent directly to Paystack and is not stored.');
-      if(!otp||!/^\\d{4,10}$/.test(otp.trim()))return;
+      if(!otp||!/^[0-9]{4,10}$/.test(otp.trim()))return;
       path='/vendors/admin/payouts/'+encodeURIComponent(id)+'/paystack-transfer/finalize';
       method='POST';
       payload={otp:otp.trim()};
