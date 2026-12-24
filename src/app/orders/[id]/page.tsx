@@ -77,11 +77,13 @@ export default function OrderDetailPage() {
         let data = await response.json();
         if (!response.ok) throw new Error(response.status === 401 ? 'Sign in to view this order.' : data.message || 'Order not found.');
         if (data.payment?.provider === 'PAYSTACK' && data.payment.providerChannel === 'pay_with_bank' && data.payment.status === 'PENDING' && data.payment.providerRef) {
-          const statusResponse = await fetch('/api/payments/verify/' + encodeURIComponent(data.payment.providerRef), { method: 'POST' });
-          if (statusResponse.ok) {
-            const latest = await fetch(`/api/orders/${encodeURIComponent(params.id)}`, { cache: 'no-store' });
-            if (latest.ok) data = await latest.json();
-          }
+          try {
+            const statusResponse = await fetch('/api/payments/verify/' + encodeURIComponent(data.payment.providerRef), { method: 'POST' });
+            if (statusResponse.ok) {
+              const latest = await fetch(`/api/orders/${encodeURIComponent(params.id)}`, { cache: 'no-store' });
+              if (latest.ok) data = await latest.json();
+            }
+          } catch { /* Order details remain available when the payment provider is temporarily unreachable. */ }
         }
         if (active) {
           setOrder(data);
