@@ -62,7 +62,6 @@ export default function OrderDetailPage() {
   const [bankAccountNumber, setBankAccountNumber] = useState('');
   const [bankPhone, setBankPhone] = useState('');
   const [kudaToken, setKudaToken] = useState('');
-  const [bankOtp, setBankOtp] = useState('');
   const [bankActionValue, setBankActionValue] = useState('');
   const [bankBillingAddress, setBankBillingAddress] = useState({ address: '', city: '', state: '', zipCode: '' });
   const [submittingBankOtp, setSubmittingBankOtp] = useState(false);
@@ -175,7 +174,6 @@ export default function OrderDetailPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || 'Unable to continue bank authorization.');
       setBankActionValue('');
-      setBankOtp('');
       setBankBillingAddress({ address: '', city: '', state: '', zipCode: '' });
       const refreshed = await fetch('/api/orders/' + encodeURIComponent(order.id), { cache: 'no-store' });
       if (refreshed.ok) setOrder(await refreshed.json());
