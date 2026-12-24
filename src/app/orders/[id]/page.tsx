@@ -399,6 +399,22 @@ export default function OrderDetailPage() {
       {actionMessage && <p className="order-cancel-success" role="status">{actionMessage}</p>}
     </section>}
 
+    {order.payment?.status === 'SUCCESS' && order.status !== 'REFUNDED' && <section className="order-detail-card" aria-label="Refund request" style={{ marginBottom: 16, display: 'grid', gap: 10 }}>
+      <div><h2 style={{ marginBottom: 5 }}>Refund request</h2><p style={{ margin: 0, color: '#64748b', fontSize: 12, lineHeight: 1.6 }}>If there is a problem with this purchase, submit a request for marketplace review. Refunds are not automatic; an administrator will review the request and update its status.</p></div>
+      {refundRequest ? <div role="status" style={{ border: '1px solid #dbe5ef', borderRadius: 10, padding: 13, background: '#f8fafc', display: 'grid', gap: 6 }}>
+        <strong>Request status: {pretty(refundRequest.status)}</strong>
+        <span style={{ color: '#64748b', fontSize: 12 }}>Submitted {new Date(refundRequest.requestedAt).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+        <p style={{ margin: 0, fontSize: 12 }}>Reason: {refundRequest.reason}</p>
+        {refundRequest.resolutionNote && <p style={{ margin: 0, fontSize: 12 }}>Marketplace update: {refundRequest.resolutionNote}</p>}
+        {refundRequest.processedAt && <span style={{ color: '#64748b', fontSize: 12 }}>Updated {new Date(refundRequest.processedAt).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}</span>}
+      </div> : <div style={{ display: 'grid', gap: 8 }}>
+        <label htmlFor="refund-request-reason" style={{ fontWeight: 750, fontSize: 12 }}>Why are you requesting a refund?</label>
+        <textarea id="refund-request-reason" value={refundReason} onChange={event => setRefundReason(event.target.value.slice(0, 500))} maxLength={500} rows={4} placeholder="Describe the issue with your order (5–500 characters)." style={{ width: '100%', boxSizing: 'border-box', padding: 12, border: '1px solid #cbd5e1', borderRadius: 9, font: 'inherit', fontSize: 13, resize: 'vertical' }} />
+        <span style={{ color: '#718096', fontSize: 11 }}>{refundReason.trim().length}/500 characters</span>
+        <button type="button" className="checkout-submit" disabled={submittingRefund || refundReason.trim().length < 5} onClick={submitRefundRequest}>{submittingRefund ? 'Submitting request…' : 'Submit refund request'}</button>
+        {refundError && <p className="order-cancel-error" role="alert">{refundError}</p>}
+      </div>}
+    </section>}
     {order.status === 'PENDING' && (!order.payment || (order.payment.status === 'PENDING' && ((order.payment.provider === 'CASH_ON_DELIVERY') || (order.payment.provider === 'BANK_TRANSFER' && !order.payment.transferReference) || (order.payment.provider === 'PAYSTACK' && !order.payment.providerRef)))) && <section className="order-cancel-panel">
       <div><strong>Changed your mind?</strong><p>This order has not been paid for or started by the sellers. You can cancel it here.</p></div>
       {!confirmCancel ? <button type="button" className="order-cancel-button" onClick={() => { setConfirmCancel(true); setActionError(''); }}>Cancel order</button> : <div className="order-cancel-confirm">
