@@ -960,3 +960,11 @@ button{touch-action:manipulation}
 .app-install-prompt button:focus-visible{outline:3px solid #59d3b4;outline-offset:3px}
 @media(min-width:900px){.app-install-prompt{bottom:20px}}
 @media(max-width:380px){.app-install-prompt{right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);width:calc(100vw - 16px);padding:12px;gap:8px}.app-install-action{padding:0 9px}}
+
+/* Cleaner product reviews */
+.product-reviews{gap:14px}
+.product-reviews-heading h2{margin:0}
+.product-review-form{background:#fff;border:0;border-top:1px solid #edf0f5;border-bottom:1px solid #edf0f5;border-radius:0;padding:16px 0}
+.product-review-card{border-top:0;border-bottom:1px solid #edf0f5;padding:14px 0}
+.product-review-list{display:grid;gap:0}
+.product-review-card:last-child{border-bottom:0}
