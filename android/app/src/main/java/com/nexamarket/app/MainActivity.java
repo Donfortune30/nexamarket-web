@@ -13,6 +13,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.ValueCallback;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 
@@ -21,6 +22,8 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private WebView webView;
     private ProgressBar progress;
+    private static final int FILE_CHOOSER_REQUEST_CODE = 4102;
+    private ValueCallback<Uri[]> fileUploadCallback;
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -70,6 +73,31 @@ public class MainActivity extends Activity {
             }
         });
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fileUploadCallback != null) fileUploadCallback.onReceiveValue(null);
+                fileUploadCallback = callback;
+                try {
+                    Intent picker = params.createIntent();
+                    startActivityForResult(picker, FILE_CHOOSER_REQUEST_CODE);
+                    return true;
+                } catch (Exception error) {
+                    try {
+                        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        picker.addCategory(Intent.CATEGORY_OPENABLE);
+                        picker.setType("*/*");
+                        picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                        String[] types = params.getAcceptTypes();
+                        if (types != null && types.length > 0) picker.putExtra(Intent.EXTRA_MIME_TYPES, types);
+                        startActivityForResult(picker, FILE_CHOOSER_REQUEST_CODE);
+                        return true;
+                    } catch (Exception unavailable) {
+                        fileUploadCallback = null;
+                        callback.onReceiveValue(null);
+                        return false;
+                    }
+                }
+            }
+
             @Override public void onProgressChanged(WebView view, int newProgress) {
                 progress.setProgress(newProgress);
                 progress.setVisibility(newProgress >= 100 ? View.GONE : View.VISIBLE);
@@ -77,6 +105,18 @@ public class MainActivity extends Activity {
         });
         if (savedInstanceState != null) webView.restoreState(savedInstanceState);
         else webView.loadUrl(HOME);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
+            if (fileUploadCallback != null) {
+                Uri[] results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+                fileUploadCallback.onReceiveValue(results);
+                fileUploadCallback = null;
+            }
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
     }
 
     private int dp(int value) { return (int)(value * getResources().getDisplayMetrics().density); }
@@ -92,6 +132,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (fileUploadCallback != null) { fileUploadCallback.onReceiveValue(null); fileUploadCallback = null; }
         if (webView != null) { webView.stopLoading(); webView.destroy(); }
         super.onDestroy();
     }
