@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 type OrderCase = {
   id: string;
@@ -24,7 +24,7 @@ export default function OrderIssueReport({ orderId, orderStatus }: { orderId: st
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const response = await fetch(`/api/orders/${encodeURIComponent(orderId)}/cases`, { cache: 'no-store' });
@@ -37,9 +37,9 @@ export default function OrderIssueReport({ orderId, orderStatus }: { orderId: st
     } finally {
       setLoading(false);
     }
-  }
+  }, [orderId]);
 
-  useEffect(() => { void load(); }, [orderId]);
+  useEffect(() => { void load(); }, [load]);
 
   async function submit() {
     setSubmitting(true);
