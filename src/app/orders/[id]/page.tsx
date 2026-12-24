@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import OrderSellerSupport from '../order-seller-support';
 import OrderIssueReport from './order-issue-report';
+import DeliveryConfirmation from './delivery-confirmation';
 
 declare global {
   interface Window {
@@ -16,7 +17,7 @@ declare global {
 }
 
 type OrderItem = { id: string; quantity: number; unitPrice: string | number; lineTotal: string | number; product: { name: string; images: string[] }; vendor: { name: string } };
-type VendorGroup = { id: string; status: string; subtotal: string | number; carrierName?:string|null; trackingNumber?:string|null; trackingUrl?:string|null; estimatedDeliveryAt?:string|null; shippedAt?:string|null; deliveredAt?:string|null; vendor: { name: string }; items: Array<{ id: string; quantity: number; product: { name: string } }>; statusHistory?: Array<{ id: string; fromStatus: string|null; toStatus: string; actorRole: string; createdAt: string }> };
+type VendorGroup = { id: string; status: string; subtotal: string | number; carrierName?:string|null; trackingNumber?:string|null; trackingUrl?:string|null; estimatedDeliveryAt?:string|null; shippedAt?:string|null; deliveredAt?:string|null; vendor: { name: string }; items: Array<{ id: string; quantity: number; product: { name: string } }>; statusHistory?: Array<{ id: string; fromStatus: string|null; toStatus: string; actorRole: string; note?: string | null; createdAt: string }> };
 type StoreSettings = { bankName?: string|null; bankAccountName?: string|null; bankAccountNumber?: string|null; bankTransferInstructions?: string|null };
 type PaystackInstructions = { displayText?: string; accountName?: string | null; accountNumber?: string | null; bankName?: string | null; expiresAt?: string | null; ussdCode?: string | null; nextAction?: string | null; url?: string | null };
 type PaymentAttempt = { id: string; providerRef: string; providerChannel: string; status: string; amount: string | number; currency: string; verifiedAt?: string | null; createdAt: string };
@@ -441,13 +442,14 @@ export default function OrderDetailPage() {
           {group.deliveredAt&&<p style={{margin:0,fontSize:11,color:'#718096'}}>Delivered {new Date(group.deliveredAt).toLocaleString('en-NG',{dateStyle:'medium',timeStyle:'short'})}</p>}
           {group.trackingUrl&&<a href={group.trackingUrl} target="_blank" rel="noopener noreferrer" style={{display:'inline-flex',width:'fit-content',fontSize:12,fontWeight:800,color:'#087f68',textDecoration:'underline'}}>Track with delivery company ↗</a>}
         </section>}
+        <DeliveryConfirmation orderId={order.id} vendorOrderId={group.id} initialConfirmedAt={group.statusHistory?.find(event => event.actorRole === 'CUSTOMER' && event.note === 'Customer confirmed receipt of this shipment.')?.createdAt || null} />
         <details style={{ margin: '8px 0', borderTop: '1px solid #edf0f5', paddingTop: 8 }}>
           <summary style={{ cursor: 'pointer', fontSize: 12, fontWeight: 750, color: '#334155' }}>View fulfilment history</summary>
           <ol aria-label={`Fulfilment history for ${group.vendor.name}`} style={{ display: 'grid', gap: 9, margin: '10px 0 4px', paddingLeft: 18 }}>
             <li style={{ color: '#475569', fontSize: 11 }}>Order placed · {new Date(order.createdAt).toLocaleString('en-NG')}</li>
             {(group.statusHistory || []).map(event => <li key={event.id} style={{ color: '#475569', fontSize: 11 }}>
               <strong>{pretty(event.fromStatus || 'ORDER_PLACED')} → {pretty(event.toStatus)}</strong>
-              <span style={{ display: 'block', color: '#718096' }}>{event.actorRole === 'VENDOR' ? 'Seller update' : 'Marketplace update'} · {new Date(event.createdAt).toLocaleString('en-NG')}</span>
+              <span style={{ display: 'block', color: '#718096' }}>{event.actorRole === 'VENDOR' ? 'Seller update' : event.actorRole === 'CUSTOMER' ? 'Customer confirmation' : 'Marketplace update'} · {new Date(event.createdAt).toLocaleString('en-NG')}</span>
             </li>)}
           </ol>
         </details>
