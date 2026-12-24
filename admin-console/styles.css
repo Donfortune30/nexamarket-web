@@ -259,3 +259,10 @@ body[data-theme="dark"] .nav-group-toggle:hover,body[data-theme="dark"] .nav-gro
 .account-menu-heading small{font-size:10px;color:var(--muted);margin-top:3px}
 .account-menu-divider{height:1px;background:var(--line);margin:5px 4px}
 .admin-account-menu{max-height:min(76vh,560px);overflow-y:auto}
+
+/* Support stands out until selected; selected state is intentionally softer */
+.nav-group-toggle{color:#e5edf8;font-weight:800;background:transparent}
+.nav-group-toggle:hover,.nav-group-toggle[aria-expanded="true"],.nav-group-toggle.is-active{background:#1a3554;color:#a9bfdc}
+.nav-group-toggle.is-active{font-weight:750}
+.global-message{position:fixed;z-index:9999;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,560px);margin:0;padding:13px 16px;border-radius:11px;box-shadow:0 12px 34px rgba(7,20,38,.22);animation:admin-message-fade 5.5s ease forwards}
+@keyframes admin-message-fade{0%,70%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-10px);visibility:hidden}}
