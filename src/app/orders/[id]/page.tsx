@@ -449,7 +449,7 @@ export default function OrderDetailPage() {
             <li style={{ color: '#475569', fontSize: 11 }}>Order placed · {new Date(order.createdAt).toLocaleString('en-NG')}</li>
             {(group.statusHistory || []).map(event => <li key={event.id} style={{ color: '#475569', fontSize: 11 }}>
               <strong>{pretty(event.fromStatus || 'ORDER_PLACED')} → {pretty(event.toStatus)}</strong>
-              <span style={{ display: 'block', color: '#718096' }}>{event.actorRole === 'VENDOR' ? 'Seller update' : 'Marketplace update'} · {new Date(event.createdAt).toLocaleString('en-NG')}</span>
+              <span style={{ display: 'block', color: '#718096' }}>{event.actorRole === 'VENDOR' ? 'Seller update' : event.actorRole === 'CUSTOMER' ? 'Customer confirmation' : 'Marketplace update'} · {new Date(event.createdAt).toLocaleString('en-NG')}</span>
             </li>)}
           </ol>
         </details>
