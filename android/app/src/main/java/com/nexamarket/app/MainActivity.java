@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
         webView = new WebView(this);
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
-        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.rgb(24,169,133)));
+        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.rgb(40,85,166)));
         root.addView(webView, new FrameLayout.LayoutParams(-1, -1));
         FrameLayout.LayoutParams progressParams = new FrameLayout.LayoutParams(-1, dp(3));
         root.addView(progress, progressParams);
