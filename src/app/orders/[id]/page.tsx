@@ -195,7 +195,7 @@ export default function OrderDetailPage() {
       setBankBillingAddress({ address: '', city: '', state: '', zipCode: '' });
       const refreshed = await fetch('/api/orders/' + encodeURIComponent(order.id), { cache: 'no-store' });
       if (refreshed.ok) setOrder(await refreshed.json());
-      setActionMessage(result.status === 'success' ? 'Bank authorization completed. NexaMarket is confirming the payment.' : result.displayText || 'Your bank authorization is being processed.');
+      setActionMessage(result.status === 'success' ? 'Bank authorization completed. NexaMarket is confirming the payment.' : result.status === 'failed' || result.status === 'timeout' ? result.displayText || 'Your bank could not authorize this payment. Contact support before retrying.' : result.displayText || 'Your bank authorization is being processed.');
     } catch (error) { setActionError(error instanceof Error ? error.message : 'Unable to continue bank authorization.'); }
     finally { setSubmittingBankOtp(false); }
   }
