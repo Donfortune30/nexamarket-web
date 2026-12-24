@@ -1,4 +1,5 @@
 'use client';
+import './customer-account-settings.css';
 import { FormEvent, useState } from 'react';
 type Props={firstName:string;lastName:string;phone?:string|null};
 export default function CustomerAccountSettings({firstName,lastName,phone}:Props){
