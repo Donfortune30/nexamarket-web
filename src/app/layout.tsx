@@ -5,7 +5,7 @@ import GlobalMobileNav from './components/global-mobile-nav';
 import AppInstallPrompt from './components/app-install-prompt';
 import GlobalLocalization from './components/global-localization';
 import { CartProvider } from './components/cart-context';
-import { MarketplacePreferencesBar, MarketplacePreferencesProvider } from './components/marketplace-preferences';
+import { MarketplacePreferencesProvider } from './components/marketplace-preferences';
 const siteUrl = 'https://nexamarket-web.onrender.com';
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -28,4 +28,4 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large' } },
 };
 export const viewport: Viewport = { themeColor: '#101c3a', width: 'device-width', initialScale: 1 };
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) { return <html lang="en"><body><MarketplacePreferencesProvider><MarketplacePreferencesBar /><GlobalLocalization /><CartProvider>{children}<GlobalMobileNav /></CartProvider><AppInstallPrompt /></MarketplacePreferencesProvider></body></html>; }
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) { return <html lang="en"><body><MarketplacePreferencesProvider><GlobalLocalization /><CartProvider>{children}<GlobalMobileNav /></CartProvider><AppInstallPrompt /></MarketplacePreferencesProvider></body></html>; }

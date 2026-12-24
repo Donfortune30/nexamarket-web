@@ -265,16 +265,18 @@
   }
   async function loadOverview() {
     try {
-      const [pending,approved,rejected,orders]=await Promise.all([
+      const [pending,approved,rejected,orders,customerSummary]=await Promise.all([
         api('/vendors/admin/applications?status=PENDING'),
         api('/vendors/admin/applications?status=APPROVED'),
         api('/vendors/admin/applications?status=REJECTED'),
-        api('/orders/admin?status=ALL')
+        api('/orders/admin?status=ALL'),
+        api('/users/admin/customers/summary').catch(()=>({total:0}))
       ]);
       $('metric-pending').textContent=pending.total ?? pending.items?.length ?? 0;
       $('metric-approved').textContent=approved.total ?? approved.items?.length ?? 0;
       $('metric-rejected').textContent=rejected.total ?? rejected.items?.length ?? 0;
       $('metric-orders').textContent=orders.total ?? orders.items?.length ?? 0;
+      $('metric-customers').textContent=customerSummary.total ?? 0;
       $('pending-count').textContent=pending.total ?? pending.items?.length ?? 0;
     } catch(error) { if(error.message!=='Session expired.') showMessage(error.message,true); }
   }
@@ -498,9 +500,20 @@
         ? '<div class="record-actions"><label>Reason for suspension<textarea rows="2" data-customer-note="'+escapeHtml(user.id)+'" placeholder="Record the reason for restricting this account"></textarea></label><div class="action-buttons"><button class="action-button danger" data-customer-action="suspend" data-id="'+escapeHtml(user.id)+'">Suspend account</button></div></div>'
         : '<div class="record-actions"><label>Reactivation note<textarea rows="2" data-customer-note="'+escapeHtml(user.id)+'" placeholder="Optional note for the account history"></textarea></label><div class="action-buttons"><button class="action-button" data-customer-action="activate" data-id="'+escapeHtml(user.id)+'">Reactivate account</button></div></div>';
       const history=(user.statusHistory||[]).map(item=>'<li><strong>'+(item.toActive?'Reactivated':'Suspended')+'</strong><time>'+escapeHtml(date(item.createdAt))+'</time>'+(item.note?'<p>'+escapeHtml(item.note)+'</p>':'')+'</li>').join('');
-      const editor='<details class="history"><summary>Edit customer profile</summary><form data-customer-edit-form="'+escapeHtml(user.id)+'"><div class="product-editor-grid"><label>First name<input name="firstName" required minlength="1" maxlength="80" value="'+escapeHtml(user.firstName)+'"></label><label>Last name<input name="lastName" required minlength="1" maxlength="80" value="'+escapeHtml(user.lastName)+'"></label><label class="product-editor-wide">Phone number<input name="phone" type="tel" value="'+escapeHtml(user.phone||'')+'" placeholder="+234…"></label></div><div class="action-buttons"><button class="action-button" type="submit">Save customer profile</button></div></form></details>';
+      const editor='<details class="history"><summary>Edit customer profile</summary><form data-customer-edit-form="'+escapeHtml(user.id)+'"><div class="product-editor-grid"><label>First name<input name="firstName" required minlength="1" maxlength="80" value="'+escapeHtml(user.firstName)+'"></label><label>Last name<input name="lastName" required minlength="1" maxlength="80" value="'+escapeHtml(user.lastName)+'"></label><label class="product-editor-wide">Phone number<input name="phone" type="tel" value="'+escapeHtml(user.phone||'')+'" placeholder="+234…"></label></div><div class="action-buttons"><button class="action-button" type="submit">Save customer profile</button></div></form></details>'+(user.role==='CUSTOMER'?'<div class="record-actions"><button class="action-button" type="button" data-customer-reset="'+escapeHtml(user.id)+'">Send password reset email</button></div>':'');
       return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(name||'Marketplace customer')+'</h3><p>Account ID · '+escapeHtml(user.id)+'</p></div><span class="status-pill '+(user.isActive?'status-approved':'status-suspended')+'">'+(user.isActive?'ACTIVE':'SUSPENDED')+'</span></div><div class="detail-grid">'+details.map(([label,value])=>'<div><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value??'—')+'</strong></div>').join('')+'</div>'+vendor+editor+action+(history?'<details class="history"><summary>Account status history ('+user.statusHistory.length+')</summary><ol>'+history+'</ol></details>':'<p class="history">No account status changes recorded.</p>')+'</article>';
     }).join('');
+  }
+
+  async function sendCustomerPasswordReset(id,button) {
+    const customer=customers.find(item=>item.id===id);
+    if(!customer || customer.role!=='CUSTOMER') return;
+    button.disabled=true;
+    try {
+      const result=await api('/auth/admin/customers/'+encodeURIComponent(id)+'/password-reset',{method:'POST'});
+      showMessage(result.message||'Password reset email sent to the customer.');
+    } catch(error) { showMessage(error.message,true); }
+    finally { button.disabled=false; }
   }
 
   async function saveCustomerProfile(event) {
@@ -1583,7 +1596,7 @@
   $('refresh-customers').addEventListener('click',loadCustomers);
   $('customer-prev').addEventListener('click',()=>{if(customerPage>1){customerPage--;loadCustomers();}});
   $('customer-next').addEventListener('click',()=>{if(customerPage<customerPages){customerPage++;loadCustomers();}});
-  $('customer-list').addEventListener('click',event=>{const button=event.target.closest('[data-customer-action]');if(button)customerAction(button.dataset.id,button.dataset.customerAction);});
+  $('customer-list').addEventListener('click',event=>{const button=event.target.closest('[data-customer-action]');if(button)customerAction(button.dataset.id,button.dataset.customerAction);const reset=event.target.closest('[data-customer-reset]');if(reset)sendCustomerPasswordReset(reset.dataset.customerReset,reset);});
   $('customer-list').addEventListener('submit',saveCustomerProfile);
   $('vendor-status').addEventListener('change',()=>{vendorPage=1;loadVendors();});
   $('vendor-search').addEventListener('input',()=>{

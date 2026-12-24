@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
 export type MarketLanguage = 'en' | 'fr' | 'es' | 'pt' | 'de' | 'ar' | 'zh' | 'hi' | 'sw' | 'ha' | 'yo' | 'ig';
-export type MarketCurrency = 'NGN' | 'USD' | 'GBP' | 'EUR' | 'GHS' | 'KES' | 'ZAR' | 'CAD';
+export type MarketCurrency = string;
 
 const languages: { code: MarketLanguage; label: string; locale: string }[] = [
   { code: 'en', label: 'English', locale: 'en-NG' },
@@ -19,17 +19,6 @@ const languages: { code: MarketLanguage; label: string; locale: string }[] = [
   { code: 'yo', label: 'Yorùbá', locale: 'yo-NG' },
   { code: 'ig', label: 'Igbo', locale: 'ig-NG' },
 ];
-const currencies: { code: MarketCurrency; label: string }[] = [
-  { code: 'NGN', label: 'NGN — Nigerian naira' },
-  { code: 'USD', label: 'USD — US dollar' },
-  { code: 'GBP', label: 'GBP — British pound' },
-  { code: 'EUR', label: 'EUR — Euro' },
-  { code: 'GHS', label: 'GHS — Ghanaian cedi' },
-  { code: 'KES', label: 'KES — Kenyan shilling' },
-  { code: 'ZAR', label: 'ZAR — South African rand' },
-  { code: 'CAD', label: 'CAD — Canadian dollar' },
-];
-
 const messages: Partial<Record<MarketLanguage, Record<string, string>>> = {
   en: { product: 'product', products: 'products', loadingProducts: 'Loading products…', noProducts: 'No products found', tryAnotherSearch: 'Try another search or category. New stores and products are being added.', previous: 'Previous', next: 'Next', page: 'Page', productImage: 'Product image', searchProductsLabel: 'Search products and stores', shop: 'Shop', stores: 'Stores', cart: 'Cart', wishlist: 'Wishlist', account: 'Account', signIn: 'Sign in', createAccount: 'Create account', preferences: 'Shopping preferences', language: 'Language', currency: 'Currency', ratesUnavailable: 'Live exchange rates are unavailable. Prices are shown in NGN.', searchProducts: 'Search products, brands or stores', search: 'Search', category: 'Category', allCategories: 'All categories', sortBy: 'Sort by', newest: 'Newest', priceLowHigh: 'Price: low to high', priceHighLow: 'Price: high to low', inStock: 'In stock', outOfStock: 'Out of stock', yourCart: 'Your cart', emptyCart: 'Your cart is empty', continueShopping: 'Continue shopping', orderSummary: 'Order summary', subtotal: 'Subtotal', delivery: 'Delivery', estimatedTotal: 'Estimated total', deliveryInfo: 'Delivery information', submitOrder: 'Submit order request' },
   ha: { product: 'kaya', products: 'kaya', loadingProducts: 'Ana loda kaya…', noProducts: 'Ba a sami kaya ba', tryAnotherSearch: 'Gwada wani bincike ko rukuni. Ana ƙara sababbin shaguna da kaya.', previous: 'Na baya', next: 'Na gaba', page: 'Shafi', productImage: 'Hoton kaya', searchProductsLabel: 'Nemo kaya da shaguna', shop: 'Kasuwa', stores: 'Shaguna', cart: 'Kwali', wishlist: 'Abubuwan so', account: 'Asusu', signIn: 'Shiga', createAccount: 'Ƙirƙiri asusu', preferences: 'Zaɓin sayayya', language: 'Harshe', currency: 'Kuɗi', ratesUnavailable: 'Ba a samu farashin musayar kai tsaye ba. Ana nuna farashi a NGN.', searchProducts: 'Nemo kaya, alamu ko shaguna', search: 'Nema', category: 'Rukuni', allCategories: 'Dukkan rukuni', sortBy: 'Tsara ta', newest: 'Sababbi', priceLowHigh: 'Farashi: daga ƙasa zuwa sama', priceHighLow: 'Farashi: daga sama zuwa ƙasa', inStock: 'Akwai kaya', outOfStock: 'Kaya sun ƙare', yourCart: 'Kwalinka', emptyCart: 'Kwalinka babu komai', continueShopping: 'Ci gaba da sayayya', orderSummary: 'Taƙaitaccen oda', subtotal: 'Jimilla', delivery: 'Isarwa', estimatedTotal: 'Jimillar da aka ƙiyasta', deliveryInfo: 'Bayanin isarwa', submitOrder: 'Aika buƙatar oda' },
@@ -64,17 +53,48 @@ export function MarketplacePreferencesProvider({ children }: { children: React.R
     try {
       const saved = JSON.parse(localStorage.getItem('nexa-market-preferences') || '{}');
       if (languages.some(item => item.code === saved.language)) setLanguageState(saved.language);
-      if (currencies.some(item => item.code === saved.currency)) setCurrencyState(saved.currency);
+      if (typeof saved.currency === 'string' && /^[A-Z]{3}$/.test(saved.currency)) setCurrencyState(saved.currency);
     } catch { /* Keep safe defaults when local storage is unavailable. */ }
+    const browserLocale = navigator.languages?.[0] || navigator.language || 'en-NG';
+    const localeParts = browserLocale.split('-');
+    const region = localeParts.slice(1).find(part => /^[A-Za-z]{2}$/.test(part))?.toUpperCase();
+    const languageCode = localeParts[0]?.toLowerCase();
+    if (languages.some(item => item.code === languageCode)) setLanguageState(languageCode as MarketLanguage);
+    let hasSavedCurrency = false;
+    try {
+      const saved = JSON.parse(localStorage.getItem('nexa-market-preferences') || '{}');
+      hasSavedCurrency = typeof saved.currency === 'string' && /^[A-Z]{3}$/.test(saved.currency);
+    } catch { /* Use device defaults. */ }
+    if (!hasSavedCurrency) {
+      const detectCurrency = async () => {
+        try {
+          const response = await fetch('https://ipapi.co/json/', { cache: 'no-store' });
+          const location = response.ok ? await response.json() : null;
+          const detected = location?.currency;
+          if (typeof detected === 'string' && /^[A-Z]{3}$/.test(detected)) {
+            setCurrencyState(detected);
+            return;
+          }
+        } catch { /* Fall back to the phone's configured region. */ }
+        if (region) {
+          try {
+            const response = await fetch('https://restcountries.com/v3.1/alpha/' + encodeURIComponent(region) + '?fields=currencies', { cache: 'force-cache' });
+            const country = response.ok ? await response.json() : null;
+            const detected = Object.keys(country?.currencies || {})[0];
+            if (detected && /^[A-Z]{3}$/.test(detected)) setCurrencyState(detected);
+          } catch { /* Keep NGN if both automatic lookups are unavailable. */ }
+        }
+      };
+      void detectCurrency();
+    }
     setHydrated(true);
     let active = true;
     fetch('/api/auth/me', { cache: 'no-store' })
       .then(response => response.ok ? response.json() : null)
       .then(profile => {
         if (!active) return;
-        if (profile && languages.some(item => item.code === profile.preferredLanguage) && currencies.some(item => item.code === profile.preferredCurrency)) {
+        if (profile && languages.some(item => item.code === profile.preferredLanguage)) {
           setLanguageState(profile.preferredLanguage);
-          setCurrencyState(profile.preferredCurrency);
           setSignedIn(true);
         }
         setAccountPreferencesLoaded(true);
@@ -85,8 +105,8 @@ export function MarketplacePreferencesProvider({ children }: { children: React.R
       .then(data => {
         if (!active || data?.result !== 'success' || data?.base_code !== 'NGN') throw new Error('Invalid exchange-rate response');
         const next: Partial<Record<MarketCurrency, number>> = { NGN: 1 };
-        for (const item of currencies) {
-          if (item.code !== 'NGN' && Number.isFinite(data.rates?.[item.code]) && data.rates[item.code] > 0) next[item.code] = data.rates[item.code];
+        for (const [code, rate] of Object.entries(data.rates || {})) {
+          if (/^[A-Z]{3}$/.test(code) && Number.isFinite(rate) && Number(rate) > 0) next[code] = Number(rate);
         }
         setRates(next);
         setRatesReady(true);
@@ -144,11 +164,4 @@ export function useMarketplacePreferences() {
   return value;
 }
 
-export function MarketplacePreferencesBar() {
-  const { language, currency, setLanguage, setCurrency, rateError, ratesReady, t } = useMarketplacePreferences();
-  return <div className="market-preferences" aria-label={t('preferences')}>
-    <label><span>{t('language')}</span><select value={language} onChange={event => setLanguage(event.target.value as MarketLanguage)}>{languages.map(item => <option key={item.code} value={item.code}>{item.label}</option>)}</select></label>
-    <label><span>{t('currency')}</span><select value={currency} onChange={event => setCurrency(event.target.value as MarketCurrency)}>{currencies.map(item => <option key={item.code} value={item.code}>{item.code}</option>)}</select></label>
-    {rateError && currency !== 'NGN' && ratesReady && <span className="market-rate-note" role="status">{t('ratesUnavailable')}</span>}
-  </div>;
-}
+export function MarketplacePreferencesBar() { return null; }
