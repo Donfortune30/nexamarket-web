@@ -66,10 +66,10 @@ export default function ProductReviewSection({ productId }: { productId: string 
   const reviews = data.items ?? [];
   return <section className="product-reviews" aria-labelledby="product-reviews-title">
     <div className="product-reviews-heading">
-      <div><p className="eyebrow">CUSTOMER FEEDBACK</p><h2 id="product-reviews-title">Ratings &amp; reviews</h2></div>
+      <div><h2 id="product-reviews-title">Ratings &amp; reviews</h2></div>
       <div className="product-rating-summary"><strong>{Number(data.averageRating ?? 0).toFixed(1)} <span aria-hidden="true">★</span></strong><small>{data.total ?? 0} {(data.total ?? 0) === 1 ? 'review' : 'reviews'}</small></div>
     </div>
-    <form className="product-review-form" onSubmit={submitReview}><p className="auth-form-audience">Customer review form</p><p className="form-legend">Your rating is required. The review title and comments are Optional.</p>
+    <form className="product-review-form" onSubmit={submitReview}>
       <h3>Share your experience</h3>
       <fieldset className="product-rating-picker">
         <legend className="field-required">Your rating</legend>
@@ -83,7 +83,7 @@ export default function ProductReviewSection({ productId }: { productId: string 
       <label className="field-optional" htmlFor="review-comment">Your review</label>
       <textarea id="review-comment" value={comment} onChange={event => setComment(event.target.value)} maxLength={2000} rows={4} placeholder="What should other shoppers know?" />
       <button className="button" type="submit" disabled={submitting}>{submitting ? 'Submitting…' : 'Submit review'}</button>
-      <p className="product-review-hint">Only customers with a delivered order containing this product can submit or update a review. Verified purchase status is assigned automatically.</p>
+      
       {message && <p className="product-review-message" role="status">{message} {message.toLowerCase().includes('sign in') && <Link href="/login">Sign in</Link>}</p>}
     </form>
     <div className="product-review-list" aria-live="polite">
