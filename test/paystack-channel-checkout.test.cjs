@@ -32,7 +32,7 @@ test('checkout API forwards the selected method to the authenticated backend', (
 });
 
 test('NexaMarket does not collect or persist raw cardholder data', () => {
-  assert.match(order, /Card entry is provided by Paystack/);
+  assert.match(order, /Secure card entry is provided by Paystack/);
   assert.match(order, /never receives or stores your card number or CVV/);
   assert.doesNotMatch(order, /name="cardNumber"|name="cvv"/);
 });
