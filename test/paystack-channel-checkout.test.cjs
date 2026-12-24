@@ -56,3 +56,11 @@ test('bank OTP is submitted only to the authenticated backend and is not persist
   assert.match(order, /setBankAccountNumber\(''\)/);
   assert.match(order, /setKudaToken\(''\)/);
 });
+
+test('Pay with Bank status is checked automatically while an order is pending', () => {
+  assert.match(order, /providerChannel === 'pay_with_bank' && data\.payment\.status === 'PENDING'/);
+  assert.match(order, /\/api\/payments\/verify\//);
+  assert.match(order, /}, 15000\)/);
+  assert.match(order, /paymentStatus === 'SUCCESS'/);
+  assert.match(order, /paymentStatus === 'FAILED'/);
+});

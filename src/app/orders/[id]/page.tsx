@@ -74,8 +74,17 @@ export default function OrderDetailPage() {
       inFlight = true;
       try {
         const response = await fetch(`/api/orders/${encodeURIComponent(params.id)}`, { cache: 'no-store' });
-        const data = await response.json();
+        let data = await response.json();
         if (!response.ok) throw new Error(response.status === 401 ? 'Sign in to view this order.' : data.message || 'Order not found.');
+        if (data.payment?.provider === 'PAYSTACK' && data.payment.providerChannel === 'pay_with_bank' && data.payment.status === 'PENDING' && data.payment.providerRef) {
+          try {
+            const statusResponse = await fetch('/api/payments/verify/' + encodeURIComponent(data.payment.providerRef), { method: 'POST' });
+            if (statusResponse.ok) {
+              const latest = await fetch(`/api/orders/${encodeURIComponent(params.id)}`, { cache: 'no-store' });
+              if (latest.ok) data = await latest.json();
+            }
+          } catch { /* Order details remain available when the payment provider is temporarily unreachable. */ }
+        }
         if (active) {
           setOrder(data);
           if (data.payment?.providerChannel === 'card' || data.payment?.providerChannel === 'bank_transfer' || data.payment?.providerChannel === 'ussd' || data.payment?.providerChannel === 'pay_with_bank') setSelectedPaymentChannel(data.payment.providerChannel);
@@ -93,7 +102,7 @@ export default function OrderDetailPage() {
     void loadOrder(true);
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') void loadOrder();
-    }, 30000);
+    }, 15000);
     const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') void loadOrder();
     };
@@ -134,12 +143,21 @@ export default function OrderDetailPage() {
       } else {
         if (method === 'pay_with_bank') { setBankAccountNumber(''); setBankPhone(''); setKudaToken(''); }
         const instructions = data.instructions || {};
-        setOrder(current => current ? { ...current, payment: { ...(current.payment || { status: 'PENDING' }), provider: 'PAYSTACK', providerRef: data.reference, providerChannel: method, providerData: instructions } } : current);
-        setActionMessage(method === 'ussd'
-          ? 'Your NexaMarket payment request is ready. Dial the displayed USSD code and authorize it with your bank.'
-          : method === 'pay_with_bank'
-            ? 'Your bank authorization request has started. Follow the NexaMarket instructions below to complete it.'
-            : 'Your temporary transfer account is ready. Transfer the exact order amount; confirmation is automatic after Paystack notifies NexaMarket.');
+        const paymentStatus = data.status === 'success' ? 'SUCCESS' : data.status === 'failed' || data.status === 'timeout' ? 'FAILED' : 'PENDING';
+        setOrder(current => current ? { ...current, payment: { ...(current.payment || { status: paymentStatus }), status: paymentStatus, provider: 'PAYSTACK', providerRef: data.reference, providerChannel: method, providerData: instructions } } : current);
+        if (paymentStatus === 'SUCCESS') {
+          const refreshed = await fetch('/api/orders/' + encodeURIComponent(order.id), { cache: 'no-store' });
+          if (refreshed.ok) setOrder(await refreshed.json());
+          setActionMessage('Payment confirmed. Your order is now paid.');
+        } else if (paymentStatus === 'FAILED') {
+          setActionMessage('This payment was not completed. Contact marketplace support before starting another attempt.');
+        } else {
+          setActionMessage(method === 'ussd'
+            ? 'Your NexaMarket payment request is ready. Dial the displayed USSD code and authorize it with your bank.'
+            : method === 'pay_with_bank'
+              ? 'Your bank authorization request has started. Follow the NexaMarket instructions below to complete it.'
+              : 'Your temporary transfer account is ready. Transfer the exact order amount; confirmation is automatic after Paystack notifies NexaMarket.');
+        }
       }
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Unable to start payment.');
@@ -237,7 +255,7 @@ export default function OrderDetailPage() {
     : order.payment?.provider === 'CASH_ON_DELIVERY' ? <section className="order-cancel-panel"><strong>Cash on delivery selected</strong><p>Your order can be prepared and delivered. Pay the seller on delivery. Marketplace administration will confirm cash collection after delivery; this order is not yet marked paid.</p></section>
     : <section className="order-cancel-panel" style={{ display: 'grid', gap: 14 }}>
       <div><strong>{order.payment?.status === 'PENDING' ? 'Payment awaiting confirmation' : 'Pay securely with NexaMarket'}</strong><p>Choose how you want to pay. Payment processing and verification are handled securely by NexaMarket’s payment service.</p></div>
-      {order.payment?.provider === 'PAYSTACK' && order.payment.providerChannel && order.payment.providerChannel !== 'card' && order.payment.status !== 'SUCCESS' ? <>
+      {order.payment?.provider === 'PAYSTACK' && order.payment.status === 'FAILED' ? <div role="alert" className="order-bank-details"><strong>Payment not completed</strong><p>This payment attempt was declined or timed out. Contact marketplace support before another attempt so the existing payment reference can be reconciled safely.</p></div> : order.payment?.provider === 'PAYSTACK' && order.payment.providerChannel && order.payment.providerChannel !== 'card' && order.payment.status !== 'SUCCESS' ? <>
         {order.payment.providerChannel === 'bank_transfer' && <div className="order-bank-details">
           <p><span>Bank</span><strong>{order.payment.providerData?.bankName || 'Temporary transfer account'}</strong></p>
           <p><span>Account name</span><strong>{order.payment.providerData?.accountName || 'NexaMarket payment account'}</strong></p>
