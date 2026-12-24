@@ -339,7 +339,7 @@ export default function OrderDetailPage() {
           <p>{order.payment.providerData?.displayText}</p>
           {order.payment.providerData?.ussdCode && <button type="button" className="checkout-submit" onClick={() => { void navigator.clipboard?.writeText(order.payment?.providerData?.ussdCode || ''); }}>Copy USSD code</button>}
         </div>}
-        <button type="button" className="checkout-submit" disabled={checkingPayment} onClick={checkPaymentStatus}>{checkingPayment ? 'Checking…' : 'I have paid — check status'}</button>
+        <button type="button" className="checkout-submit" disabled={checkingPayment} onClick={() => checkPaymentStatus()}>{checkingPayment ? 'Checking…' : 'I have paid — check status'}</button>
       </> : <>
         <div style={{ display: 'grid', gap: 9 }}>
           <label className="checkout-payment-option"><input type="radio" name="order-payment-channel" checked={selectedPaymentChannel === 'card'} onChange={() => setSelectedPaymentChannel('card')} /><span><strong>Debit / credit card</strong><small>Secure card entry is provided by Paystack. NexaMarket never receives or stores your card number or CVV.</small></span></label>
