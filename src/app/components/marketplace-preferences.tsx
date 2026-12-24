@@ -65,14 +65,27 @@ export function MarketplacePreferencesProvider({ children }: { children: React.R
       const saved = JSON.parse(localStorage.getItem('nexa-market-preferences') || '{}');
       hasSavedCurrency = typeof saved.currency === 'string' && /^[A-Z]{3}$/.test(saved.currency);
     } catch { /* Use device defaults. */ }
-    if (!hasSavedCurrency && region) {
-      fetch('https://restcountries.com/v3.1/alpha/' + encodeURIComponent(region) + '?fields=currencies', { cache: 'force-cache' })
-        .then(response => response.ok ? response.json() : null)
-        .then(country => {
-          const detected = Object.keys(country?.currencies || {})[0];
-          if (detected && /^[A-Z]{3}$/.test(detected)) setCurrencyState(detected);
-        })
-        .catch(() => { /* Keep NGN if country lookup is unavailable. */ });
+    if (!hasSavedCurrency) {
+      const detectCurrency = async () => {
+        try {
+          const response = await fetch('https://ipapi.co/json/', { cache: 'no-store' });
+          const location = response.ok ? await response.json() : null;
+          const detected = location?.currency;
+          if (typeof detected === 'string' && /^[A-Z]{3}$/.test(detected)) {
+            setCurrencyState(detected);
+            return;
+          }
+        } catch { /* Fall back to the phone's configured region. */ }
+        if (region) {
+          try {
+            const response = await fetch('https://restcountries.com/v3.1/alpha/' + encodeURIComponent(region) + '?fields=currencies', { cache: 'force-cache' });
+            const country = response.ok ? await response.json() : null;
+            const detected = Object.keys(country?.currencies || {})[0];
+            if (detected && /^[A-Z]{3}$/.test(detected)) setCurrencyState(detected);
+          } catch { /* Keep NGN if both automatic lookups are unavailable. */ }
+        }
+      };
+      void detectCurrency();
     }
     setHydrated(true);
     let active = true;
