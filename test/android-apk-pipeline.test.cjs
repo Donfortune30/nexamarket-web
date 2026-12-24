@@ -21,5 +21,5 @@ test('Android APK release pipeline rebuilds after storefront changes and publish
   assert.match(workflow, /:app:assembleDebug/);
   assert.ok(workflow.includes('cd release && sha256sum nexamarket-app-debug.apk > SHA256SUMS.txt'));
   assert.match(workflow, /name: nexamarket-app-debug-v1\.0\.1/);
-  assert.match(workflow, /release\/BUILD-INFO\.txt/);
+  assert.ok(workflow.includes('> BUILD-INFO.txt'));
 });
