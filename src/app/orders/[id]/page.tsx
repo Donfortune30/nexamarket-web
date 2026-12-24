@@ -19,6 +19,7 @@ type VendorGroup = { id: string; status: string; subtotal: string | number; carr
 type StoreSettings = { bankName?: string|null; bankAccountName?: string|null; bankAccountNumber?: string|null; bankTransferInstructions?: string|null };
 type PaystackInstructions = { displayText?: string; accountName?: string | null; accountNumber?: string | null; bankName?: string | null; expiresAt?: string | null; ussdCode?: string | null; nextAction?: string | null; url?: string | null };
 type PaymentAttempt = { id: string; providerRef: string; providerChannel: string; status: string; amount: string | number; currency: string; verifiedAt?: string | null; createdAt: string };
+type RefundRequest = { id: string; status: string; amount: string | number; currency: string; reason: string; resolutionNote?: string | null; requestedAt: string; processedAt?: string | null };
 type OrderData = { id: string; paymentMethod?: string; orderNumber: string; status: string; subtotal: string | number; deliveryFee: string | number; total: string | number; createdAt: string; shippingAddress: Record<string, string>; items: OrderItem[]; vendorOrders: VendorGroup[]; payment?: { status: string; provider?: string; providerRef?: string | null; transferReference?: string|null; providerChannel?: string | null; providerData?: PaystackInstructions | null; attempts?: PaymentAttempt[] } | null };
 const money = (value: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(value);
 const stages = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED'];
@@ -66,6 +67,10 @@ export default function OrderDetailPage() {
   const [bankActionValue, setBankActionValue] = useState('');
   const [bankBillingAddress, setBankBillingAddress] = useState({ address: '', city: '', state: '', zipCode: '' });
   const [submittingBankOtp, setSubmittingBankOtp] = useState(false);
+  const [refundRequest, setRefundRequest] = useState<RefundRequest | null>(null);
+  const [refundReason, setRefundReason] = useState('');
+  const [submittingRefund, setSubmittingRefund] = useState(false);
+  const [refundError, setRefundError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -86,8 +91,14 @@ export default function OrderDetailPage() {
             }
           } catch { /* Order details remain available when the payment provider is temporarily unreachable. */ }
         }
+        let refundData: RefundRequest | null = null;
+        try {
+          const refundResponse = await fetch('/api/payments/orders/' + encodeURIComponent(params.id) + '/refund-request', { cache: 'no-store' });
+          if (refundResponse.ok) refundData = await refundResponse.json();
+        } catch { /* The order remains viewable if refund status is temporarily unavailable. */ }
         if (active) {
           setOrder(data);
+          setRefundRequest(refundData);
           if (data.payment?.providerChannel === 'card' || data.payment?.providerChannel === 'bank_transfer' || data.payment?.providerChannel === 'ussd' || data.payment?.providerChannel === 'pay_with_bank') setSelectedPaymentChannel(data.payment.providerChannel);
           setError('');
         }
@@ -212,6 +223,23 @@ export default function OrderDetailPage() {
       setActionMessage('Transfer reference submitted. Your order will remain on hold until the marketplace verifies the funds.');
     } catch (error) { setActionError(error instanceof Error ? error.message : 'Unable to submit transfer reference.'); }
     finally { setSubmittingTransfer(false); }
+  }
+
+  async function submitRefundRequest() {
+    if (!order) return;
+    setSubmittingRefund(true);
+    setRefundError('');
+    try {
+      const response = await fetch('/api/payments/orders/' + encodeURIComponent(order.id) + '/refund-request', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: refundReason }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Unable to submit your refund request.');
+      setRefundRequest(data);
+      setRefundReason('');
+    } catch (error) {
+      setRefundError(error instanceof Error ? error.message : 'Unable to submit your refund request.');
+    } finally { setSubmittingRefund(false); }
   }
 
   async function cancelOrder() {
