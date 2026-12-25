@@ -1166,6 +1166,22 @@
     }
   }
 
+  async function loadSettlementEligibility() {
+    const panel=$('settlement-eligibility-overview');
+    if(!panel)return;
+    panel.innerHTML='<div class="loading-state">Loading read-only settlement eligibility…</div>';
+    try {
+      const data=await api('/vendors/admin/payouts/eligibility');
+      const sellers=Array.isArray(data.sellers)?data.sellers:[];
+      panel.innerHTML='<div class="section-heading"><div><div class="eyebrow">READ-ONLY SETTLEMENT CONTROL</div><h2>Eligible seller balances</h2></div><span class="settings-help">Post-delivery hold: '+escapeHtml(data.holdHours)+' hours</span></div>'+
+        '<div class="metric-grid"><article class="metric-card"><span>Approved sellers</span><strong>'+Number(data.sellerCount||0)+'</strong></article><article class="metric-card"><span>Eligible shipments</span><strong>'+Number(data.eligibleShipmentCount||0)+'</strong></article><article class="metric-card"><span>Eligible amount</span><strong>'+money(data.eligibleAmount)+'</strong></article></div>'+
+        (sellers.length?'<div class="record-list">'+sellers.map(seller=>'<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(seller.vendorName)+'</h3><p>'+Number(seller.eligibleCount||0)+' eligible shipment(s)</p></div><strong>'+money(seller.eligibleAmount)+'</strong></div><div class="detail-grid"><div><span>Available to request</span><strong>'+money(seller.availableToRequest)+'</strong></div><div><span>Reserved in open requests</span><strong>'+money(seller.reserved)+'</strong></div></div></article>').join('')+'</div>':'<div class="empty-state">No approved sellers found.</div>')+
+        '<p class="settings-help">'+escapeHtml(data.note||'Read-only overview. No money movement is performed.')+'</p>';
+    } catch(error) {
+      panel.innerHTML='<div class="empty-state"><strong>Eligibility overview unavailable</strong>'+escapeHtml(error.message)+'</div>';
+    }
+  }
+
   function renderPayoutRequests() {
     const list=$('payout-request-list');
     if(!payoutRequests.length) {
