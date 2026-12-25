@@ -1161,6 +1161,7 @@
       } catch { paystackLiveEnabled=false; }
       payoutRequests=Array.isArray(data)?data:[];
       renderPayoutRequests();
+      await loadSettlementEligibility();
     } catch(error) {
       list.innerHTML='<div class="empty-state"><strong>Unable to load payout requests</strong>'+escapeHtml(error.message)+'</div>';
     }
