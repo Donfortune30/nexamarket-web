@@ -12,6 +12,7 @@ test('checkout loads authenticated reward terms and previews a capped points dis
   assert.match(page, /Use your loyalty points/);
   assert.match(page, /Use maximum/);
   assert.match(page, /Loyalty points discount/);
+  assert.match(page, /minimumRedemptionPoints/);
 });
 
 test('checkout includes selected points in the idempotency fingerprint and order request', () => {
@@ -28,4 +29,11 @@ test('Admin Console can configure and activate redemption after checkout safegua
   assert.match(js, /redemptionEnabled:\$\('rewards-redemption-enabled'\)\.checked/);
   assert.match(js, /payload\.redemptionEnabled/);
   assert.match(js, /pointsPerNaira<1/);
+});
+
+test('order details disclose the points deduction and applied reward discount', () => {
+  const page = read('src/app/orders/[id]/page.tsx');
+  assert.match(page, /rewardDiscount/);
+  assert.match(page, /pointsRedeemed/);
+  assert.match(page, /Loyalty points discount/);
 });
