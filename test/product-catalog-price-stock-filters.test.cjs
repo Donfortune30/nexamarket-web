@@ -8,8 +8,10 @@ test('product catalog exposes shareable price and in-stock filters', () => {
   assert.ok(source.includes("params.set('minPrice', minPrice)"));
   assert.ok(source.includes("params.set('maxPrice', maxPrice)"));
   assert.ok(source.includes("params.set('inStockOnly', 'true')"));
-  assert.ok(source.includes('Minimum price (NGN)'));
-  assert.ok(source.includes('Maximum price (NGN)'));
+  assert.ok(source.includes('Minimum price ({displayCurrency})'));
+  assert.ok(source.includes('toBaseAmount(minPrice)'));
+  assert.ok(source.includes('toBaseAmount(maxPrice)'));
+  assert.ok(source.includes('Maximum price ({displayCurrency})'));
   assert.ok(source.includes('In-stock products only'));
   assert.ok(source.includes('checked={inStockOnly}'));
 
