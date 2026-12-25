@@ -1964,6 +1964,7 @@
   $('product-question-next').addEventListener('click',()=>{if(productQuestionPage<productQuestionPages){productQuestionPage++;loadAdminProductQuestions();}});
   $('product-question-list').addEventListener('click',event=>{const button=event.target.closest('[data-product-question-action]');if(button)moderateProductQuestion(button.dataset.id,button.dataset.productQuestionAction);});
   $('customer-status').addEventListener('change',()=>{customerPage=1;loadCustomers();});
+  $('customer-role').addEventListener('change',()=>{customerPage=1;loadCustomers();});
   $('customer-search').addEventListener('input',()=>{customerPage=1;loadCustomers();});
   $('refresh-customers').addEventListener('click',loadCustomers);
   $('customer-prev').addEventListener('click',()=>{if(customerPage>1){customerPage--;loadCustomers();}});
