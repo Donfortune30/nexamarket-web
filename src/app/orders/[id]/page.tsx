@@ -7,6 +7,7 @@ import { useParams } from 'next/navigation';
 import OrderSellerSupport from '../order-seller-support';
 import OrderIssueReport from './order-issue-report';
 import DeliveryConfirmation from './delivery-confirmation';
+import ReturnRequestPanel from './return-request-panel';
 
 declare global {
   interface Window {
@@ -443,6 +444,7 @@ export default function OrderDetailPage() {
           {group.trackingUrl&&<a href={group.trackingUrl} target="_blank" rel="noopener noreferrer" style={{display:'inline-flex',width:'fit-content',fontSize:12,fontWeight:800,color:'#087f68',textDecoration:'underline'}}>Track with delivery company ↗</a>}
         </section>}
         <DeliveryConfirmation orderId={order.id} vendorOrderId={group.id} initialConfirmedAt={group.statusHistory?.find(event => event.actorRole === 'CUSTOMER' && event.note === 'Customer confirmed receipt of this shipment.')?.createdAt || null} />
+        <ReturnRequestPanel orderId={order.id} vendorOrderId={group.id} vendorName={group.vendor.name} delivered={group.status === 'DELIVERED' && Boolean(group.deliveredAt)} items={group.items} />
         <details style={{ margin: '8px 0', borderTop: '1px solid #edf0f5', paddingTop: 8 }}>
           <summary style={{ cursor: 'pointer', fontSize: 12, fontWeight: 750, color: '#334155' }}>View fulfilment history</summary>
           <ol aria-label={`Fulfilment history for ${group.vendor.name}`} style={{ display: 'grid', gap: 9, margin: '10px 0 4px', paddingLeft: 18 }}>
