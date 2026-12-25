@@ -105,7 +105,7 @@ export default function ProductCatalog() {
         const data: Result & { message?: string } = await response.json();
         if (!response.ok) throw new Error(data.message || 'Search suggestions are unavailable.');
         setSuggestions(Array.isArray(data.items) ? data.items : []);
-        setSuggestionsOpen(true);
+        setSuggestionsOpen(document.activeElement?.id === 'product-search');
         setActiveSuggestion(-1);
       } catch {
         if (!controller.signal.aborted) {
@@ -220,7 +220,7 @@ export default function ProductCatalog() {
           aria-controls="product-search-suggestions"
           aria-activedescendant={activeSuggestion >= 0 ? `product-suggestion-${activeSuggestion}` : undefined}
           onFocus={() => { if (suggestions.length > 0) setSuggestionsOpen(true); }}
-          onBlur={() => window.setTimeout(() => setSuggestionsOpen(false), 150)}
+          onBlur={() => window.setTimeout(() => { if (document.activeElement?.id !== 'product-search') setSuggestionsOpen(false); }, 150)}
           onKeyDown={handleSuggestionKeyDown}
           onChange={e => { setQuery(e.target.value); setActiveSuggestion(-1); }}
           placeholder={t("searchProducts")}
