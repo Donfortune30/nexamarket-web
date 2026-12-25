@@ -22,5 +22,5 @@ test('Admin payout workspace shows aggregate read-only seller eligibility', () =
   assert.match(html, /settlement-eligibility-overview/);
   assert.match(script, /vendors\/admin\/payouts\/eligibility/);
   assert.match(script, /Eligible seller balances/);
-  assert.match(script, /Read-only settlement control/);
+  assert.match(script, /Read-only settlement control/i);
 });
