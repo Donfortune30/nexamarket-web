@@ -6,9 +6,9 @@ const path = require('node:path');
 const storefront = fs.readFileSync(path.join(__dirname, '..', 'src/app/page.tsx'), 'utf8');
 const admin = fs.readFileSync(path.join(__dirname, '..', 'admin-console/app.js'), 'utf8');
 
+test('storefront brand label strips accidental escaped newline markers', () => {
   assert.match(storefront, /const storeName = .*\.replace\(/);
   assert.ok(storefront.includes('aria-label={`${storeName} home`}>{storeName}</Link>'));
-  assert.match(storefront, /aria-label=\{\$\{storeName\} home\}>\{storeName\}<\/Link>/);
 });
 
 test('MFA session activation reuses verified admin identity without another profile request', () => {
