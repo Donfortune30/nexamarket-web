@@ -12,5 +12,5 @@ test('approved seller dashboard shows a 30-day paid sales trend and prior-period
   assert.match(page, /previousPeriodGross/);
   assert.match(page, /changePercent/);
   assert.match(page, /Confirmed paid orders/);
-  assert.match(page, /not a payout or settlement balance/);
+  assert.match(page, /dashboard\.revenueNote/);
 });
