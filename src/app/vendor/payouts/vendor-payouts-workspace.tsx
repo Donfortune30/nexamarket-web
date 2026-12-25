@@ -39,7 +39,7 @@ export default function VendorPayoutsWorkspace() {
         fetch('/api/vendor/payout-account', { cache: 'no-store' }),
         fetch('/api/vendor/payouts/eligibility', { cache: 'no-store' }),
       ]);
-      const [summaryData, requestData, bankData] = await Promise.all([
+      const [summaryData, requestData, bankData, eligibilityData] = await Promise.all([
         summaryResponse.json(), requestsResponse.json(), banksResponse.json(), eligibilityResponse.json(),
       ]);
       if (!summaryResponse.ok) throw new Error(summaryData.message || 'Unable to load your payout balance.');
