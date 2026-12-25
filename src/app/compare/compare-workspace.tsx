@@ -22,12 +22,15 @@ type ComparedProduct = {
   reviewCount?: number;
 };
 
-function currentPrice(product: ComparedProduct) {
+function isPromotionActive(product: ComparedProduct) {
   const now = Date.now();
-  const active = product.promotionPrice != null
+  return product.promotionPrice != null
     && (!product.promotionStartsAt || new Date(product.promotionStartsAt).getTime() <= now)
     && (!product.promotionEndsAt || new Date(product.promotionEndsAt).getTime() > now);
-  return active ? product.promotionPrice! : product.price;
+}
+
+function currentPrice(product: ComparedProduct) {
+  return isPromotionActive(product) ? product.promotionPrice! : product.price;
 }
 
 export default function CompareWorkspace() {
@@ -41,6 +44,7 @@ export default function CompareWorkspace() {
     if (productIds.length === 0) {
       setProducts([]);
       setError('');
+      setLoading(false);
       return;
     }
     let cancelled = false;
@@ -81,7 +85,7 @@ export default function CompareWorkspace() {
           </div>
         </th>)}</tr></thead>
         <tbody>
-          <tr><th scope="row">Price</th>{products.map(product => <td key={product.id}><strong><MoneyDisplay amount={currentPrice(product)} /></strong>{product.promotionPrice != null && Number(product.promotionPrice) !== Number(product.price) && <del className="muted"><MoneyDisplay amount={product.price} /></del>}</td>)}</tr>
+          <tr><th scope="row">Price</th>{products.map(product => <td key={product.id}><strong><MoneyDisplay amount={currentPrice(product)} /></strong>{isPromotionActive(product) && Number(product.promotionPrice) !== Number(product.price) && <del className="muted"><MoneyDisplay amount={product.price} /></del>}</td>)}</tr>
           <tr><th scope="row">Seller</th>{products.map(product => <td key={product.id}>{product.vendor?.name || 'Marketplace seller'}</td>)}</tr>
           <tr><th scope="row">Category</th>{products.map(product => <td key={product.id}>{product.category?.name || 'Uncategorised'}</td>)}</tr>
           <tr><th scope="row">Availability</th>{products.map(product => <td key={product.id}><span className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? `${product.stock} available` : 'Out of stock'}</span></td>)}</tr>
