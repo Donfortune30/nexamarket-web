@@ -20,4 +20,8 @@ test('product catalog exposes shareable price and in-stock filters', () => {
   assert.ok(edgeFunction.includes('query.lte("price", maxPrice)'));
   assert.ok(edgeFunction.includes('query.gt("stock", 0)'));
   assert.ok(edgeFunction.includes('Minimum price cannot exceed maximum price.'));
+
+  const preferences = fs.readFileSync(path.join(__dirname, '..', 'src/app/components/marketplace-preferences.tsx'), 'utf8');
+  assert.ok(preferences.includes('displayCurrency: currency !=='));
+  assert.ok(preferences.includes('return numeric / (rates[effectiveCurrency] || 1)'));
 });
