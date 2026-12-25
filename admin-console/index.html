@@ -162,7 +162,7 @@
           <article class="metric-card highlight"><span>Pending vendor applications</span><strong id="metric-pending">—</strong><small>Require an administrator decision</small><button data-page="vendors" class="text-action">Review applications →</button></article>
           <article class="metric-card"><span>Approved vendors</span><strong id="metric-approved">—</strong><small>Approved seller accounts</small><button data-page="vendors" class="text-action">Manage vendors →</button></article>
           <article class="metric-card"><span>Rejected applications</span><strong id="metric-rejected">—</strong><small>Applications not approved</small><button data-page="vendors" class="text-action">View applications →</button></article>
-          <article class="metric-card"><span>Registered customers</span><strong id="metric-customers">—</strong><small>Customer accounts created</small><button data-page="customers" class="text-action">View customers →</button></article><article class="metric-card"><span>Marketplace orders</span><strong id="metric-orders">—</strong><small>Orders recorded by the platform</small><button data-page="orders" class="text-action">View orders →</button></article>
+          <article class="metric-card"><span>Registered customers</span><strong id="metric-customers">—</strong><small>Customer accounts created</small><button data-page="customers" class="text-action">View customers →</button></article><article class="metric-card"><span>Registered sellers</span><strong id="metric-sellers">—</strong><small>Seller user accounts created</small><button data-page="customers" class="text-action">Manage sellers →</button></article><article class="metric-card"><span>Marketplace orders</span><strong id="metric-orders">—</strong><small>Orders recorded by the platform</small><button data-page="orders" class="text-action">View orders →</button></article>
         </div>
         <div class="content-card quick-actions">
           <div class="section-heading"><div><div class="eyebrow">OPERATIONS</div><h2>Workspace modules</h2></div><span>Restricted access</span></div>
@@ -227,9 +227,9 @@
       </section>
 
       <section id="page-customers" class="page-section" hidden>
-        <div class="page-intro"><div><div class="eyebrow">CUSTOMER GOVERNANCE</div><h2>Customer accounts</h2><p>Search customer and seller accounts, review account history and manage access.</p></div><button id="refresh-customers" class="secondary-button">↻ Refresh</button></div>
-        <div class="toolbar"><label>Status<select id="customer-status"><option value="ALL">All accounts</option><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option></select></label><label class="search-field">Search<input id="customer-search" type="search" placeholder="Name, email or phone"></label></div>
-        <div id="customer-list" class="record-list"><div class="loading-state">Loading customer accounts…</div></div>
+        <div class="page-intro"><div><div class="eyebrow">CUSTOMER GOVERNANCE</div><h2>Customer &amp; seller accounts</h2><p>Search registered customers and sellers, inspect account history, and restrict or restore accounts that breach NexaMarket policies.</p></div><button id="refresh-customers" class="secondary-button">↻ Refresh</button></div>
+        <div class="toolbar"><label>Account type<select id="customer-role"><option value="ALL">Customers &amp; sellers</option><option value="CUSTOMER">Customers only</option><option value="VENDOR">Sellers only</option></select></label><label>Status<select id="customer-status"><option value="ALL">All accounts</option><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option></select></label><label class="search-field">Search<input id="customer-search" type="search" placeholder="Name, email or phone"></label></div>
+        <div id="customer-list" class="record-list"><div class="loading-state">Loading customer and seller accounts…</div></div>
         <div class="page-intro" style="margin-top:16px"><span id="customer-page-info" class="muted">Page 1</span><div class="action-buttons"><button id="customer-prev" class="secondary-button" disabled>Previous</button><button id="customer-next" class="secondary-button" disabled>Next</button></div></div>
       </section>
       <section id="page-products" class="page-section" hidden>
