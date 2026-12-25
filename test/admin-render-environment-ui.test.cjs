@@ -26,3 +26,12 @@ test('environment variables page is mobile responsive', () => {
   assert.match(css, /\.render-env-form/);
   assert.match(css, /@media\(max-width:560px\)/);
 });
+
+test('Environment Variables is prominent and reachable in a scrollable settings navigation on small screens', () => {
+  const settingsStart = html.indexOf('id="growth-nav-menu"');
+  const settingsEnd = html.indexOf('</div>', settingsStart);
+  const settingsMenu = html.slice(settingsStart, html.indexOf('</div>', html.indexOf('data-page="environment-variables"', settingsStart)));
+  assert.ok(settingsMenu.indexOf('data-page="environment-variables"') < settingsMenu.indexOf('data-page="newsletter"'));
+  assert.match(css, /\.side-nav\{[^}]*overflow-y:auto/);
+  assert.match(css, /\.sidebar-spacer\{[^}]*min-height:10px/);
+});
