@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 
 type Item = { id: string; quantity: number; product: { name: string } };
 type ReturnRecord = {
@@ -45,7 +45,7 @@ export default function ReturnRequestPanel({ orderId, vendorOrderId, vendorName,
 
   const activeRequest = requests.find(item => !['REJECTED', 'CLOSED', 'EXCHANGE_COMPLETED'].includes(item.status));
 
-  async function submit(event: React.FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
     const selected = items.filter(item => (quantities[item.id] || 0) > 0)
       .map(item => ({ orderItemId: item.id, quantity: quantities[item.id] }));
