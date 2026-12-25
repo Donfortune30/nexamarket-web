@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, KeyboardEvent, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import WishlistToggle from '../components/wishlist-toggle';
 import ProductCompareButton from '../components/product-compare-button';
 import AddToCartButton from '../components/add-to-cart-button';
@@ -27,10 +28,15 @@ type Result = { items: Product[]; page: number; pages: number; total: number };
 
 export default function ProductCatalog() {
   const { t, displayCurrency, toBaseAmount } = useMarketplacePreferences();
+  const router = useRouter();
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [query, setQuery] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState('');
+  const [suggestions, setSuggestions] = useState<Product[]>([]);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const [activeSuggestion, setActiveSuggestion] = useState(-1);
   const [category, setCategory] = useState('');
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
@@ -77,6 +83,45 @@ export default function ProductCatalog() {
     }).catch(() => { if (active) setCategories([]); });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    const term = query.trim();
+    if (term.length < 2) {
+      setSuggestions([]);
+      setSuggestionsOpen(false);
+      setSuggestionsLoading(false);
+      setActiveSuggestion(-1);
+      return;
+    }
+
+    const controller = new AbortController();
+    setSuggestionsOpen(false);
+    setSuggestionsLoading(false);
+    const timer = window.setTimeout(async () => {
+      setSuggestionsLoading(true);
+      try {
+        const params = new URLSearchParams({ q: term, page: '1', limit: '5', sort: 'newest' });
+        const response = await fetch(`/api/products?${params.toString()}`, { signal: controller.signal });
+        const data: Result & { message?: string } = await response.json();
+        if (!response.ok) throw new Error(data.message || 'Search suggestions are unavailable.');
+        setSuggestions(Array.isArray(data.items) ? data.items : []);
+        setSuggestionsOpen(true);
+        setActiveSuggestion(-1);
+      } catch {
+        if (!controller.signal.aborted) {
+          setSuggestions([]);
+          setSuggestionsOpen(false);
+        }
+      } finally {
+        if (!controller.signal.aborted) setSuggestionsLoading(false);
+      }
+    }, 250);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -131,16 +176,66 @@ export default function ProductCatalog() {
     return () => controller.abort();
   }, [page, submittedQuery, category, minPrice, maxPrice, inStockOnly, displaySection, sort, toBaseAmount]);
 
+  function handleSuggestionKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (!suggestionsOpen || suggestions.length === 0) {
+      if (event.key === 'Escape') setSuggestionsOpen(false);
+      return;
+    }
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveSuggestion(current => Math.min(current + 1, suggestions.length - 1));
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveSuggestion(current => Math.max(current - 1, 0));
+    } else if (event.key === 'Enter' && activeSuggestion >= 0) {
+      event.preventDefault();
+      router.push(`/products/${suggestions[activeSuggestion].id}`);
+      setSuggestionsOpen(false);
+    } else if (event.key === 'Escape') {
+      setSuggestionsOpen(false);
+      setActiveSuggestion(-1);
+    }
+  }
+
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPage(1);
     setSubmittedQuery(query.trim());
+    setSuggestionsOpen(false);
+    setActiveSuggestion(-1);
   }
 
   return <section className="catalog-content">
     <form className="catalog-search" onSubmit={search}>
       <label className="field-optional" htmlFor="product-search">{t('searchProductsLabel')}</label>
-      <input id="product-search" value={query} onChange={e => setQuery(e.target.value)} placeholder={t("searchProducts")} />
+      <div className="catalog-search-input-wrap">
+        <input
+          id="product-search"
+          type="search"
+          value={query}
+          autoComplete="off"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={suggestionsOpen && suggestions.length > 0}
+          aria-controls="product-search-suggestions"
+          aria-activedescendant={activeSuggestion >= 0 ? `product-suggestion-${activeSuggestion}` : undefined}
+          onFocus={() => { if (suggestions.length > 0) setSuggestionsOpen(true); }}
+          onBlur={() => window.setTimeout(() => setSuggestionsOpen(false), 150)}
+          onKeyDown={handleSuggestionKeyDown}
+          onChange={e => { setQuery(e.target.value); setActiveSuggestion(-1); }}
+          placeholder={t("searchProducts")}
+        />
+        {suggestionsLoading && <span className="catalog-search-loading" role="status">Searching…</span>}
+        {suggestionsOpen && suggestions.length > 0 && <ul className="catalog-search-suggestions" id="product-search-suggestions" role="listbox">
+          {suggestions.map((product, index) => <li id={`product-suggestion-${index}`} role="option" aria-selected={activeSuggestion === index} key={product.id}>
+            <Link href={`/products/${product.id}`} onClick={() => setSuggestionsOpen(false)}>
+              {product.images?.[0] ? <img src={product.images[0]} alt="" loading="lazy" /> : <span className="catalog-suggestion-image-placeholder" />}
+              <span className="catalog-suggestion-details"><strong>{product.name}</strong><small>{product.category?.name || product.vendor?.name || 'Marketplace product'}</small></span>
+              <strong className="catalog-suggestion-price"><MoneyDisplay amount={product.price} /></strong>
+            </Link>
+          </li>)}
+        </ul>}
+      </div>
       <button type="submit">{t('search')}</button>
     </form>
 
