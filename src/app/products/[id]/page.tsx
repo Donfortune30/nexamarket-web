@@ -8,6 +8,7 @@ import ProductReviewSection from '../../components/product-review-section';
 import ProductQuestionSection from '../../components/product-question-section';
 import BackInStockButton from './back-in-stock-button';
 import ProductDiscoverySection, { type DiscoveryProduct } from '../../components/product-discovery-section';
+import ProductPurchasePanel from '../../components/product-purchase-panel';
 import { getApiBaseUrl } from '../../../lib/api-url';
 
 export const dynamic = 'force-dynamic';
@@ -95,18 +96,33 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     }).replace(/</g, '\\u003c') }} />
 
     <header className="catalog-header"><Link className="brand" href="/">NEXA<span>MARKET</span></Link><nav><Link href="/products">All products</Link><Link href="/account">My account</Link></nav></header>
-    <div className="product-detail">
-      <div className="product-detail-image">
-        {product.images?.[0] ? <img src={product.images[0]} alt={product.name} /> : <span>Product image</span>}
-      </div>
-      <section className="product-detail-info">
+    <div className="product-detail nexa-product-detail">
+      <ProductPurchasePanel
+        images={product.images || []}
+        product={{
+          id: product.id,
+          name: product.name,
+          price: Number(product.promotionPrice != null && (!product.promotionStartsAt || new Date(product.promotionStartsAt).getTime() <= Date.now()) && (!product.promotionEndsAt || new Date(product.promotionEndsAt).getTime() > Date.now()) ? product.promotionPrice : product.price),
+          stock: product.stock,
+          image: product.images?.[0] ?? null,
+          vendorName: product.vendor?.name ?? 'Marketplace seller',
+          vendorSlug: product.vendor?.slug ?? '',
+        }}
+      />
+      <section className="product-detail-info nexa-product-info">
         <p className="eyebrow">{product.category?.name || 'NEXAMARKET PRODUCT'}</p>
         <h1>{product.name}</h1>
-        <p className="product-detail-store">Sold by {product.vendor?.name}</p>
-        {(() => { const now = Date.now(); const active = product.promotionPrice != null && (!product.promotionStartsAt || new Date(product.promotionStartsAt).getTime() <= now) && (!product.promotionEndsAt || new Date(product.promotionEndsAt).getTime() > now); return <><strong className="product-detail-price"><MoneyDisplay amount={active ? product.promotionPrice! : product.price} /></strong>{active && <del className="muted"><MoneyDisplay amount={product.price} /></del>}</>; })()}
-        <p className="product-detail-description">{product.description || 'Product details have not been added yet.'}</p>
-        <p className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? `${product.stock} available` : 'Currently out of stock'}</p>
-        <div className="product-detail-actions"><AddToCartButton product={{ id: product.id, name: product.name, price: Number(product.promotionPrice != null && (!product.promotionStartsAt || new Date(product.promotionStartsAt).getTime() <= Date.now()) && (!product.promotionEndsAt || new Date(product.promotionEndsAt).getTime() > Date.now()) ? product.promotionPrice : product.price), stock: product.stock, image: product.images?.[0] ?? null, vendorName: product.vendor?.name ?? "Marketplace seller", vendorSlug: product.vendor?.slug ?? "" }} />{product.stock <= 0 && <BackInStockButton productId={product.id} />}<WishlistToggle productId={product.id} /><ProductCompareButton productId={product.id} /><Link className="button" href="/products">Continue shopping</Link></div>
+        <p className="product-detail-store">Sold by <strong>{product.vendor?.name || 'Marketplace seller'}</strong></p>
+        {(() => { const now = Date.now(); const active = product.promotionPrice != null && (!product.promotionStartsAt || new Date(product.promotionStartsAt).getTime() <= now) && (!product.promotionEndsAt || new Date(product.promotionEndsAt).getTime() > now); return <div className="nexa-price-summary"><strong className="product-detail-price"><MoneyDisplay amount={active ? product.promotionPrice! : product.price} /></strong>{active && <del className="muted"><MoneyDisplay amount={product.price} /></del>}</div>; })()}
+        <div className="nexa-product-description-block">
+          <h2>Product details</h2>
+          <p className="product-detail-description">{product.description || 'Product details have not been added yet.'}</p>
+        </div>
+        <div className="nexa-product-secondary-actions">
+          <WishlistToggle productId={product.id} />
+          <ProductCompareButton productId={product.id} />
+          {product.stock <= 0 && <BackInStockButton productId={product.id} />}
+        </div>
       </section>
     </div>
     <ProductReviewSection productId={product.id} />
