@@ -299,6 +299,7 @@
       $('metric-rejected').textContent=rejected.total ?? rejected.items?.length ?? 0;
       $('metric-orders').textContent=orders.total ?? orders.items?.length ?? 0;
       $('metric-customers').textContent=customerSummary.total ?? 0;
+      $('metric-sellers').textContent=customerSummary.sellersTotal ?? 0;
       $('pending-count').textContent=pending.total ?? pending.items?.length ?? 0;
     } catch(error) { if(error.message!=='Session expired.') showMessage(error.message,true); }
   }
@@ -663,6 +664,7 @@
     try {
       const params=new URLSearchParams({page:String(customerPage)});
       if($('customer-status').value!=='ALL') params.set('status',$('customer-status').value);
+      if($('customer-role').value!=='ALL') params.set('role',$('customer-role').value);
       if($('customer-search').value.trim()) params.set('q',$('customer-search').value.trim());
       const data=await api('/users/admin/customers?'+params.toString());
       customers=data.items||[]; customerPages=data.pages||1;
@@ -736,7 +738,7 @@
     const button=document.querySelector('[data-customer-action][data-id="'+CSS.escape(id)+'"]'); if(button)button.disabled=true;
     try {
       await api('/users/admin/customers/'+encodeURIComponent(id)+'/status',{method:'PATCH',body:JSON.stringify({status:action==='suspend'?'SUSPENDED':'ACTIVE',note:note||undefined})});
-      showMessage(action==='suspend'?'Customer account suspended and audit history recorded.':'Customer account reactivated and audit history recorded.');
+      showMessage(action==='suspend'?'Account suspended and audit history recorded.':'Account reactivated and audit history recorded.');
       await loadCustomers();
     } catch(error) {showMessage(error.message,true);if(button)button.disabled=false;}
   }
