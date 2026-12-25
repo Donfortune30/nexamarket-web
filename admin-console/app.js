@@ -44,6 +44,9 @@
   let orderPages = 1;
   let orderSearchTimer;
   let orderRequestSequence = 0;
+  let disputePage = 1;
+  let disputePages = 1;
+  let disputeSearchTimer;
   let inventoryReconciliationRequest = 0;
   let inventoryReconciliationPage = 1;
   let inventoryReconciliationPages = 1;
@@ -108,16 +111,17 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','launch-readiness','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance'].includes(page)) page='overview';
+    if(!['overview','launch-readiness','disputes','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
     const inSupport=page==='support'||page==='support-contacts';
     supportNavToggle.classList.toggle('is-active',inSupport);
     supportNavMenu.hidden=!inSupport;
     supportNavToggle.setAttribute('aria-expanded',String(inSupport));
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='launch-readiness'?'Marketplace launch readiness':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='launch-readiness') loadLaunchReadiness();
+    if(page==='disputes') {disputePage=1;loadDisputes();}
     if(page==='vendors') loadVendors();
     if(page==='business-verifications') {businessVerificationPage=1;loadBusinessVerifications();}
     if(page==='customers') {customerPage=1;loadCustomers();}
@@ -478,6 +482,34 @@
       showMessage('Operational case updated.');
       await loadOrders();
     } catch(error) {showMessage(error.message,true);}
+  }
+
+
+  async function loadDisputes() {
+    const list=$('dispute-list');
+    list.innerHTML='<div class="loading-state">Loading order disputes…</div>';
+    try {
+      const params=new URLSearchParams({status:$('dispute-status').value,page:String(disputePage),limit:'25'});
+      const query=$('dispute-search').value.trim(); if(query) params.set('q',query);
+      const data=await api('/orders/admin/cases?'+params.toString());
+      disputePages=data.pages||1;
+      $('dispute-page-info').textContent='Page '+(data.page||1)+' of '+disputePages+' · '+(data.total||0)+' cases';
+      $('dispute-prev').disabled=disputePage<=1;$('dispute-next').disabled=disputePage>=disputePages;
+      $('dispute-counts').innerHTML=['OPEN','IN_REVIEW','RESOLVED','CLOSED'].map(status=>'<article class="metric-card"><span>'+status.replace('_',' ')+'</span><strong>'+Number(data.counts?.[status]||0)+'</strong><small>Order issues</small></article>').join('');
+      if(!(data.items||[]).length){list.innerHTML='<div class="empty-state"><strong>No order issues found</strong>Try another status or search.</div>';return;}
+      list.innerHTML=data.items.map(item=>{
+        const history=(item.history||[]).map(event=>'<li><strong>'+escapeHtml(event.toStatus.replaceAll('_',' '))+'</strong><time>'+escapeHtml(date(event.createdAt))+'</time><p>'+escapeHtml(event.note||'Case updated')+'</p></li>').join('');
+        const vendors=(item.order.vendorOrders||[]).map(v=>escapeHtml(v.vendor?.name||'Seller')+' · '+escapeHtml(v.status)).join(' / ');
+        const customer=[item.order.customer?.firstName,item.order.customer?.lastName].filter(Boolean).join(' ')||item.order.customer?.email||'Customer';
+        return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(item.order.orderNumber)+' · '+escapeHtml(item.caseType.replaceAll('_',' '))+'</h3><p>'+escapeHtml(customer)+' · '+escapeHtml(date(item.createdAt))+'</p></div><span class="status-pill '+statusClass(item.status)+'">'+escapeHtml(item.status)+'</span></div><p><strong>Customer report:</strong> '+escapeHtml(item.summary)+'</p><div class="record-meta"><span>Priority: '+escapeHtml(item.priority)+'</span><span>Order: '+escapeHtml(item.order.status)+'</span><span>'+vendors+'</span></div>'+(item.resolution?'<p><strong>Resolution:</strong> '+escapeHtml(item.resolution)+'</p>':'')+'<form data-dispute-update data-case-id="'+escapeHtml(item.id)+'" class="case-update-form"><label>Case status<select name="status"><option value="OPEN" '+(item.status==='OPEN'?'selected':'')+'>Open</option><option value="IN_REVIEW" '+(item.status==='IN_REVIEW'?'selected':'')+'>In review</option><option value="RESOLVED" '+(item.status==='RESOLVED'?'selected':'')+'>Resolved</option><option value="CLOSED" '+(item.status==='CLOSED'?'selected':'')+'>Closed</option></select></label><label>Priority<select name="priority"><option value="LOW" '+(item.priority==='LOW'?'selected':'')+'>Low</option><option value="NORMAL" '+(item.priority==='NORMAL'?'selected':'')+'>Normal</option><option value="HIGH" '+(item.priority==='HIGH'?'selected':'')+'>High</option><option value="URGENT" '+(item.priority==='URGENT'?'selected':'')+'>Urgent</option></select></label><label>Internal case note<textarea name="note" rows="2" minlength="3" maxlength="2000" required placeholder="Record investigation findings or follow-up"></textarea></label><label>Resolution summary (required to resolve/close)<textarea name="resolution" rows="2" minlength="8" maxlength="2000" placeholder="Record the outcome for the customer and seller"></textarea></label><button class="action-button" type="submit">Save case decision</button></form><details class="history"><summary>Full case audit &amp; seller responses ('+(item.history||[]).length+')</summary><ol>'+history+'</ol></details></article>';
+      }).join('');
+    } catch(error) {list.innerHTML='<div class="empty-state"><strong>Unable to load order disputes</strong>'+escapeHtml(error.message)+'</div>';}
+  }
+  async function updateDisputeCase(form) {
+    const data=new FormData(form);
+    const payload={status:data.get('status'),priority:data.get('priority'),note:data.get('note'),resolution:data.get('resolution')};
+    try {await api('/orders/admin/cases/'+encodeURIComponent(form.dataset.caseId),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});showMessage('Order dispute updated and audit history recorded.');await loadDisputes();}
+    catch(error){showMessage(error.message,true);}
   }
 
   async function loadCustomers() {
@@ -1645,6 +1677,12 @@
   $('inventory-reconciliation-next').addEventListener('click',()=>{if(inventoryReconciliationPage<inventoryReconciliationPages){inventoryReconciliationPage++;loadInventoryReconciliation();}});
   $('order-prev').addEventListener('click',()=>{if(orderPage>1){orderPage--;loadOrders();}});
   $('order-next').addEventListener('click',()=>{if(orderPage<orderPages){orderPage++;loadOrders();}});
+  $('dispute-status').addEventListener('change',()=>{disputePage=1;loadDisputes();});
+  $('dispute-search').addEventListener('input',()=>{clearTimeout(disputeSearchTimer);disputeSearchTimer=setTimeout(()=>{disputePage=1;loadDisputes();},250);});
+  $('refresh-disputes').addEventListener('click',loadDisputes);
+  $('dispute-prev').addEventListener('click',()=>{if(disputePage>1){disputePage--;loadDisputes();}});
+  $('dispute-next').addEventListener('click',()=>{if(disputePage<disputePages){disputePage++;loadDisputes();}});
+  $('dispute-list').addEventListener('submit',event=>{const form=event.target.closest('[data-dispute-update]');if(form){event.preventDefault();updateDisputeCase(form);}});
   $('order-list').addEventListener('submit',event=>{
     const createForm=event.target.closest('[data-order-case-create]');
     const updateForm=event.target.closest('[data-order-case-update]');
