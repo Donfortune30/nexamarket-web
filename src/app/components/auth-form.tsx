@@ -8,6 +8,7 @@ type AuthFormProps = { mode: 'login' | 'register' };
 export default function AuthForm({ mode }: AuthFormProps) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [referralCode] = useState(() => typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('ref') || '').trim().toUpperCase() : '');
   const isRegister = mode === 'register';
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -23,6 +24,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
           password: String(form.get('password') || ''),
           acceptTerms: form.get('acceptTerms') === 'on',
           acceptPrivacy: form.get('acceptPrivacy') === 'on',
+          referralCode: String(form.get('referralCode') || '').trim() || undefined,
         }
       : {
           email: String(form.get('email') || ''),
