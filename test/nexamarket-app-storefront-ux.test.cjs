@@ -35,7 +35,8 @@ test('admin notices float and support navigation has a clear selected state', ()
   assert.match(styles, /\.global-message\{position:fixed/);
   assert.match(styles, /admin-message-fade/);
   assert.match(styles, /\.nav-group-toggle\{color:#e5edf8;font-weight:800/);
-  assert.match(app, /supportNavToggle\.classList\.toggle\('is-active',inSupport\)/);
+  assert.match(app, /group\.toggle\.classList\.toggle\('is-active',opening\)/);
+  assert.match(app, /const activeGroup=navGroups\.find/);
 });
 
 test('Android project builds a standalone NexaMarket WebView APK', () => {

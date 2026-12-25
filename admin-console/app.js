@@ -114,10 +114,17 @@
     if(!['overview','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
-    const inSupport=page==='support'||page==='support-contacts';
-    supportNavToggle.classList.toggle('is-active',inSupport);
-    supportNavMenu.hidden=!inSupport;
-    supportNavToggle.setAttribute('aria-expanded',String(inSupport));
+    const activeGroups={
+      catalog:['products','categories','reviews'],
+      vendors:['vendors','business-verifications'],
+      orders:['orders','fulfilment','disputes','returns'],
+      payment:['payments','payouts','ledger'],
+      support:['support','support-contacts'],
+      growth:['newsletter','agreements','store-settings','shipping-rates','merchandising']
+    };
+    const activeGroup=navGroups.find(group=>activeGroups[group.name].includes(page));
+    closeAllNavGroups(activeGroup);
+    if(activeGroup){activeGroup.menu.hidden=false;activeGroup.toggle.setAttribute('aria-expanded','true');activeGroup.toggle.classList.add('is-active');}
     $('page-title').textContent=page==='overview'?'Platform overview':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='launch-readiness') loadLaunchReadiness();
@@ -1641,21 +1648,20 @@
   $('logout-button').addEventListener('click',()=>signOut());
   const accountTrigger=$('admin-account-trigger');
   const accountMenu=$('admin-account-menu');
-  const supportNavToggle=$('support-nav-toggle');
-  const supportNavMenu=$('support-nav-menu');
+  const navGroups=['catalog','vendors','orders','payment','support','growth'].map(name=>({name,toggle:$(name+'-nav-toggle'),menu:$(name+'-nav-menu'),root:$(name+'-nav-group')}));
+  function closeNavGroup(group) { group.menu.hidden=true; group.toggle.setAttribute('aria-expanded','false'); group.toggle.classList.remove('is-active'); }
+  function closeAllNavGroups(except=null) { navGroups.forEach(group=>{if(group!==except)closeNavGroup(group);}); }
   function closeAccountMenu() {
     accountMenu.hidden=true;
     accountTrigger.setAttribute('aria-expanded','false');
   }
-  function closeSupportMenu() {
-    supportNavMenu.hidden=true;
-    supportNavToggle.setAttribute('aria-expanded','false');
-  }
-  supportNavToggle.addEventListener('click',()=>{
-    const opening=supportNavMenu.hidden;
-    supportNavMenu.hidden=!opening;
-    supportNavToggle.setAttribute('aria-expanded',String(opening));
-  });
+  navGroups.forEach(group=>group.toggle.addEventListener('click',()=>{
+    const opening=group.menu.hidden;
+    closeAllNavGroups(group);
+    group.menu.hidden=!opening;
+    group.toggle.setAttribute('aria-expanded',String(opening));
+    group.toggle.classList.toggle('is-active',opening);
+  }));
   accountTrigger.addEventListener('click',()=>{
     const opening=accountMenu.hidden;
     accountMenu.hidden=!opening;
@@ -1664,15 +1670,15 @@
   $('account-menu-signout').addEventListener('click',()=>{closeAccountMenu();signOut();});
   document.addEventListener('click',event=>{
     if(!event.target.closest('.topbar-user-wrap'))closeAccountMenu();
-    if(!event.target.closest('#support-nav-group'))closeSupportMenu();
+    if(!event.target.closest('.nav-group'))closeAllNavGroups();
   });
   document.addEventListener('keydown',event=>{
     if(event.key==='Escape'&&!accountMenu.hidden){closeAccountMenu();accountTrigger.focus();}
-    if(event.key==='Escape'&&!supportNavMenu.hidden){closeSupportMenu();supportNavToggle.focus();}
+    const openGroup=navGroups.find(group=>!group.menu.hidden); if(event.key==='Escape'&&openGroup){closeNavGroup(openGroup);openGroup.toggle.focus();}
   });
   document.querySelectorAll('[data-page]').forEach(button=>button.addEventListener('click',()=>{
     if(button.closest('#admin-account-menu'))closeAccountMenu();
-    if(button.closest('#support-nav-menu'))closeSupportMenu();
+    if(button.closest('.nav-submenu'))closeAllNavGroups();
     navigate(button.dataset.page);
     
   }));
