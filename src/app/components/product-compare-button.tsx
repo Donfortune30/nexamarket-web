@@ -27,6 +27,6 @@ export default function ProductCompareButton({ productId }: { productId: string 
     <button type="button" className={selected ? 'compare-button is-selected' : 'compare-button'} onClick={toggle} aria-pressed={selected} disabled={disabled}>
       {selected ? 'Added to compare' : 'Compare'}
     </button>
-    {message && <span className="compare-button-message" role="status">{message}</span>}
+    {(message || disabled) && <span className="compare-button-message" role="status">{message || 'Compare up to 4 products at a time'}</span>}
   </span>;
 }
