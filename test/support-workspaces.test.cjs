@@ -38,7 +38,7 @@ test('Support is a collapsible navigation group with two independent pages', () 
   assert.doesNotMatch(adminHtml, /class="workspace-label">SUPPORT<\/div>/);
   assert.match(adminApp, /navGroups\.forEach\(group=>group\.toggle\.addEventListener/);
   assert.match(adminApp, /support:\['support','support-contacts'\]/);
-  assert.match(adminApp, /closeAllNavGroups\\(\\)/);
+  assert.match(adminApp, /closeAllNavGroups\(\)/);
 });
 test('administrator profile and security actions live in the account-name dropdown', () => {
   assert.doesNotMatch(adminHtml, /data-page="profile"[^>]*>[^<]*Admin Settings/);
