@@ -303,7 +303,7 @@
   }
 
   function analyticsCurrency(value) {
-    const currency=$('analytics-currency').value||'NGN';
+    const currency=($('analytics-currency').value||'NGN').toUpperCase();
     return new Intl.NumberFormat('en-NG',{style:'currency',currency,maximumFractionDigits:2}).format(Number(value||0));
   }
   function analyticsCsvCell(value) {
