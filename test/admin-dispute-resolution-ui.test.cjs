@@ -18,6 +18,6 @@ test('seller order issue workspace provides authenticated server-side response f
  const postRoute=read('src/app/api/vendor/order-issues/[id]/respond/route.ts');
  assert.match(page,/VendorOrderIssues/);assert.match(component,/Send response/);
  assert.ok(component.includes('/api/vendor/order-issues'));assert.match(component,/CLOSED/);
- assert.match(getRoute,/nexa_session/);assert.match(getRoute,/orders/vendor/cases/);
- assert.match(postRoute,/nexa_session/);assert.match(postRoute,/orders/vendor/cases/);
+ assert.match(getRoute,/nexa_session/);assert.ok(getRoute.includes('orders/vendor/cases'));
+ assert.match(postRoute,/nexa_session/);assert.ok(postRoute.includes('orders/vendor/cases'));
 });
