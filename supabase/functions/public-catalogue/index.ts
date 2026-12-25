@@ -70,11 +70,23 @@ Deno.serve(async (request: Request) => {
     const search = (params.get("q") ?? "").trim().slice(0, 100);
     const category = (params.get("category") ?? "").trim().slice(0, 80);
     const sort = params.get("sort") ?? "newest";
+    const minPriceRaw = (params.get("minPrice") ?? "").trim();
+    const maxPriceRaw = (params.get("maxPrice") ?? "").trim();
+    const minPrice = minPriceRaw ? Number(minPriceRaw) : null;
+    const maxPrice = maxPriceRaw ? Number(maxPriceRaw) : null;
+    const inStockOnly = params.get("inStockOnly") ?? "false";
 
     if (!["newest", "price_asc", "price_desc"].includes(sort)) return json({ message: "Invalid product sort order." }, 400);
+    if (minPriceRaw && (!Number.isFinite(minPrice) || minPrice! < 0)) return json({ message: "Minimum price must be a valid non-negative amount." }, 400);
+    if (maxPriceRaw && (!Number.isFinite(maxPrice) || maxPrice! < 0)) return json({ message: "Maximum price must be a valid non-negative amount." }, 400);
+    if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) return json({ message: "Minimum price cannot exceed maximum price." }, 400);
+    if (!["true", "false"].includes(inStockOnly)) return json({ message: "Invalid in-stock filter." }, 400);
 
     if (category) query = query.eq("category.slug", category);
     if (displaySection) query = query.eq("displaySection", displaySection);
+    if (minPrice !== null) query = query.gte("price", minPrice);
+    if (maxPrice !== null) query = query.lte("price", maxPrice);
+    if (inStockOnly === "true") query = query.gt("stock", 0);
     if (search) {
       const safeSearch = search.replace(/[,%()]/g, " ").replace(/\s+/g, " ").trim();
       if (safeSearch) {
