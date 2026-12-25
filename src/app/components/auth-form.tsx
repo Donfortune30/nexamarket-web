@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 
 type AuthFormProps = { mode: 'login' | 'register' };
@@ -8,7 +8,8 @@ type AuthFormProps = { mode: 'login' | 'register' };
 export default function AuthForm({ mode }: AuthFormProps) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [referralCode] = useState(() => typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('ref') || '').trim().toUpperCase() : '');
+  const [referralCode, setReferralCode] = useState('');
+  useEffect(() => { const code = new URLSearchParams(window.location.search).get('ref'); if (code) setReferralCode(code.trim().toUpperCase()); }, []);
   const isRegister = mode === 'register';
 
   async function submit(event: FormEvent<HTMLFormElement>) {
