@@ -9,7 +9,6 @@ import ProductQuestionSection from '../../components/product-question-section';
 import BackInStockButton from './back-in-stock-button';
 import ProductDiscoverySection, { type DiscoveryProduct } from '../../components/product-discovery-section';
 import ProductPurchasePanel from '../../components/product-purchase-panel';
-import { getApiBaseUrl } from '../../../lib/api-url';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,11 +20,23 @@ type ProductSeoRecord = {
   category?: { name: string; slug: string } | null;
 };
 
+const PUBLIC_CATALOGUE_URL = 'https://lehjexrkqzqrexkwcgks.supabase.co/functions/v1/public-catalogue';
+
 async function loadProduct(id: string): Promise<ProductSeoRecord | null> {
-  const url = new URL(`/api/v1/products/${encodeURIComponent(id)}`, getApiBaseUrl());
-  const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(10000) }).catch(() => null);
+  if (!id || id.length > 128) return null;
+  const url = new URL(PUBLIC_CATALOGUE_URL);
+  url.searchParams.set('id', id);
+  const response = await fetch(url, {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(10000),
+    headers: { Accept: 'application/json' },
+  }).catch(() => null);
   if (!response?.ok) return null;
-  return await response.json();
+  const data: unknown = await response.json().catch(() => null);
+  if (!data || typeof data !== 'object' || !('item' in data)) return null;
+  const item = (data as { item?: unknown }).item;
+  if (!item || typeof item !== 'object' || !('id' in item) || !('name' in item)) return null;
+  return item as ProductSeoRecord;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
