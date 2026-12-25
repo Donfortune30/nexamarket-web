@@ -17,5 +17,5 @@ test('customer account provides phone verification with request and confirmation
 test('customer profile cannot bypass OTP by directly editing the phone field', () => {
   const settings = read('src/app/account/customer-account-settings.tsx');
   assert.doesNotMatch(settings, /customer-phone/);
-  assert.match(settings, /firstName: firstName, lastName: lastName/);
+  assert.match(settings, /useState\(\{ firstName, lastName \}\)/);
 });
