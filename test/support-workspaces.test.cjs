@@ -1,4 +1,3 @@
-  assert.match(adminApp, /support:\\['support','support-contacts'\\]/);
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -37,7 +36,8 @@ test('Support is a collapsible navigation group with two independent pages', () 
   assert.match(adminHtml, /data-page="support">[\s\S]*?Support inbox/);
   assert.match(adminHtml, /data-page="support-contacts">[\s\S]*?Support email &amp; phone/);
   assert.doesNotMatch(adminHtml, /class="workspace-label">SUPPORT<\/div>/);
-  assert.match(adminApp, /supportNavToggle\.addEventListener\('click'/);
+  assert.match(adminApp, /navGroups\.forEach\(group=>group\.toggle\.addEventListener/);
+  assert.match(adminApp, /support:\['support','support-contacts'\]/);
   assert.match(adminApp, /closeAllNavGroups\\(\\)/);
 });
 test('administrator profile and security actions live in the account-name dropdown', () => {
