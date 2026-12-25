@@ -108,7 +108,7 @@ export default async function VendorPage() {
             <article className="vendor-operations-revenue"><span>Gross paid order value</span><strong>{formatMoney(dashboard.grossPaidOrderValue)}</strong><small>{dashboard.revenueNote}</small></article>
           </div>
         </section> : <p className="muted" role="status">Store tools are available. Operations metrics are temporarily unavailable.</p>}
-        <div className="vendor-workspace-links"><Link className="button" href="/vendor/products">Manage products & inventory</Link><Link className="button" href="/vendor/orders">View customer orders</Link><Link className="button" href="/vendor/payouts">Payouts & settlements</Link><Link className="button" href="/vendor/support">Customer conversations</Link><Link className="button" href="/vendor/questions">Product questions</Link></div>
+        <div className="vendor-workspace-links"><Link className="button" href="/vendor/products">Manage products & inventory</Link><Link className="button" href="/vendor/orders">View customer orders</Link><Link className="button" href="/vendor/order-issues">Order issues &amp; disputes</Link><Link className="button" href="/vendor/payouts">Payouts & settlements</Link><Link className="button" href="/vendor/support">Customer conversations</Link><Link className="button" href="/vendor/questions">Product questions</Link></div>
       </>}
       <Link className="button" href="/">Return to marketplace</Link>
     </section>
