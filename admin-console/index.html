@@ -79,6 +79,7 @@
         <button class="nav-link" data-page="vendors"><span class="nav-icon">♙</span> Vendors <span id="pending-count" class="nav-count">0</span></button>
         <button class="nav-link" data-page="business-verifications"><span class="nav-icon">▣</span> Business verification</button>
         <button class="nav-link" data-page="orders"><span class="nav-icon">▤</span> Orders</button>
+        <button class="nav-link" data-page="fulfilment"><span class="nav-icon">◷</span> Fulfilment monitoring</button>
         <button class="nav-link" data-page="disputes"><span class="nav-icon">⚑</span> Order disputes</button>
         <button class="nav-link" data-page="returns"><span class="nav-icon">↩</span> Returns &amp; exchanges</button>
         <button class="nav-link" data-page="payments"><span class="nav-icon">₦</span> Manual payments</button>
@@ -233,6 +234,13 @@
         <div id="dispute-counts" class="metric-grid"></div>
         <div id="dispute-list" class="record-list"><div class="loading-state">Loading order disputes…</div></div>
         <div class="page-intro" style="margin-top:16px"><span id="dispute-page-info" class="muted">Page 1</span><div class="action-buttons"><button id="dispute-prev" class="secondary-button" disabled>Previous</button><button id="dispute-next" class="secondary-button" disabled>Next</button></div></div>
+      </section>
+      <section id="page-fulfilment" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">MARKETPLACE OPERATIONS / DELIVERY HEALTH</div><h2>Fulfilment monitoring</h2><p>See how long active paid and cash-on-delivery shipments have remained in their current fulfilment stage. Use this as an operational queue, not an automatic SLA decision.</p></div><button id="refresh-fulfilment" class="secondary-button" type="button">↻ Refresh</button></div>
+        <div class="toolbar"><label>Fulfilment stage<select id="fulfilment-status"><option value="ALL">All active stages</option><option value="PENDING">Awaiting seller processing</option><option value="PROCESSING">Being processed</option><option value="SHIPPED">In transit</option></select></label><label>Queue size<select id="fulfilment-limit"><option value="25">25 oldest</option><option value="50" selected>50 oldest</option><option value="100">100 oldest</option></select></label></div>
+        <div id="fulfilment-counts" class="metric-grid"></div>
+        <div id="fulfilment-list" class="record-list"><div class="loading-state">Loading fulfilment activity…</div></div>
+        <p class="settings-help">Elapsed time is measured from the latest recorded status change. It does not independently establish a breach of a contractual delivery SLA. Cancelled, refunded and unpaid non-COD orders are excluded.</p>
       </section>
       <section id="page-returns" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">CUSTOMER PROTECTION / REVERSE LOGISTICS</div><h2>Returns &amp; exchanges</h2><p>Review return and exchange requests, verify seller decisions, record receipt and close the reverse-logistics workflow. Refunds remain a separate process and are never initiated here.</p></div><button id="refresh-returns" class="secondary-button" type="button">↻ Refresh</button></div>
