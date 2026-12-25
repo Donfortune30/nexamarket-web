@@ -5,6 +5,7 @@ import AddToCartButton from '../../components/add-to-cart-button';
 import MoneyDisplay from '../../components/money-display';
 import ProductReviewSection from '../../components/product-review-section';
 import ProductQuestionSection from '../../components/product-question-section';
+import BackInStockButton from './back-in-stock-button';
 import ProductDiscoverySection, { type DiscoveryProduct } from '../../components/product-discovery-section';
 import { getApiBaseUrl } from '../../../lib/api-url';
 
@@ -104,7 +105,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         {(() => { const now = Date.now(); const active = product.promotionPrice != null && (!product.promotionStartsAt || new Date(product.promotionStartsAt).getTime() <= now) && (!product.promotionEndsAt || new Date(product.promotionEndsAt).getTime() > now); return <><strong className="product-detail-price"><MoneyDisplay amount={active ? product.promotionPrice! : product.price} /></strong>{active && <del className="muted"><MoneyDisplay amount={product.price} /></del>}</>; })()}
         <p className="product-detail-description">{product.description || 'Product details have not been added yet.'}</p>
         <p className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? `${product.stock} available` : 'Currently out of stock'}</p>
-        <div className="product-detail-actions"><AddToCartButton product={{ id: product.id, name: product.name, price: Number(product.promotionPrice != null && (!product.promotionStartsAt || new Date(product.promotionStartsAt).getTime() <= Date.now()) && (!product.promotionEndsAt || new Date(product.promotionEndsAt).getTime() > Date.now()) ? product.promotionPrice : product.price), stock: product.stock, image: product.images?.[0] ?? null, vendorName: product.vendor?.name ?? "Marketplace seller", vendorSlug: product.vendor?.slug ?? "" }} /><WishlistToggle productId={product.id} /><Link className="button" href="/products">Continue shopping</Link></div>
+        <div className="product-detail-actions"><AddToCartButton product={{ id: product.id, name: product.name, price: Number(product.promotionPrice != null && (!product.promotionStartsAt || new Date(product.promotionStartsAt).getTime() <= Date.now()) && (!product.promotionEndsAt || new Date(product.promotionEndsAt).getTime() > Date.now()) ? product.promotionPrice : product.price), stock: product.stock, image: product.images?.[0] ?? null, vendorName: product.vendor?.name ?? "Marketplace seller", vendorSlug: product.vendor?.slug ?? "" }} />{product.stock <= 0 && <BackInStockButton productId={product.id} />}<WishlistToggle productId={product.id} /><Link className="button" href="/products">Continue shopping</Link></div>
       </section>
     </div>
     <ProductReviewSection productId={product.id} />
