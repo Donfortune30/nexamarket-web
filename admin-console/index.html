@@ -117,6 +117,7 @@
           <button class="nav-group-toggle" id="growth-nav-toggle" type="button" aria-expanded="false" aria-controls="growth-nav-menu"><span class="nav-icon">✦</span><span>Marketplace settings</span><span class="nav-group-chevron" aria-hidden="true">▾</span></button>
           <div class="nav-submenu" id="growth-nav-menu" hidden>
             <button class="nav-link nav-sub-link" data-page="environment-variables"><span class="nav-sub-dot"></span> Environment Variables</button>
+            <button class="nav-link nav-sub-link" data-page="nexamail"><span class="nav-sub-dot"></span> NexaMail management</button>
             <button class="nav-link nav-sub-link" data-page="loyalty-rewards"><span class="nav-sub-dot"></span> Loyalty &amp; referrals</button>
             <button class="nav-link nav-sub-link" data-page="newsletter"><span class="nav-sub-dot"></span> Newsletter</button>
             <button class="nav-link nav-sub-link" data-page="agreements"><span class="nav-sub-dot"></span> Agreement audit</button>
@@ -457,6 +458,14 @@
           <div id="flash-sale-list" class="record-list"><div class="loading-state">Loading flash sales…</div></div>
         </div>
       </section>
+      <section id="page-nexamail" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">NEXAMARKET OWNED EMAIL SERVICE</div><h2>NexaMail management</h2><p>Monitor transactional email delivery, inspect message events and retry eligible failures. Credentials remain on the server and are never displayed here.</p></div><button id="refresh-nexamail" class="secondary-button" type="button">↻ Refresh</button></div>
+        <div class="content-card settings-card"><div class="section-heading"><div><div class="eyebrow">SERVICE HEALTH</div><h2>Delivery infrastructure</h2></div><span id="nexamail-health-status" class="status-pill status-pending">Checking</span></div><div id="nexamail-health-details" class="settings-help">Checking NexaMail API, database and Postal transport…</div></div>
+        <div id="nexamail-metrics" class="metric-grid analytics-metric-grid"><div class="loading-state">Loading NexaMail activity…</div></div>
+        <div class="content-card"><div class="section-heading"><div><div class="eyebrow">TRANSACTIONAL EMAIL</div><h2>Recent messages</h2></div><span id="nexamail-total" class="settings-help">Loading…</span></div><div id="nexamail-message-list" class="record-list"><div class="loading-state">Loading email logs…</div></div></div>
+        <div class="security-banner"><strong>Administrative safeguards</strong><p>Only authenticated administrators can access NexaMail controls. API credentials are held by the backend. Retry is available only for messages recorded as failed and each retry is written to the NexaMail event log. Delivery status means recipient-server handoff, not guaranteed inbox placement.</p></div>
+      </section>
+
       <section id="page-environment-variables" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">PLATFORM CONFIGURATION</div><h2>Environment variables</h2><p>Securely manage NexaMarket service credentials and configuration from this console.</p></div><button id="refresh-render-env" class="secondary-button" type="button">↻ Refresh</button></div>
         <div class="content-card settings-card render-connection-card">
