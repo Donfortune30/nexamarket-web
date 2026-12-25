@@ -9,6 +9,8 @@ test('product comparison persists at most four product IDs without storing custo
   assert.ok(provider.includes("nexamarket:product-compare:v1"));
   assert.ok(provider.includes('window.localStorage'));
   assert.ok(provider.includes('slice(0, MAX_COMPARE_PRODUCTS)'));
+  const compareButton = fs.readFileSync(path.join(__dirname, '..', 'src/app/components/product-compare-button.tsx'), 'utf8');
+  assert.ok(compareButton.includes('Compare up to 4 products at a time'));
 });
 
 test('comparison controls are available from product cards and product details', () => {
@@ -25,6 +27,7 @@ test('comparison page fetches current public product details and presents key di
   assert.ok(workspace.includes('Compare'));
   assert.ok(workspace.includes('Availability'));
   assert.ok(workspace.includes('Verified reviews'));
+  assert.ok(workspace.includes('setLoading(false)'));
   assert.ok(layout.includes('<ProductCompareProvider>'));
   assert.ok(layout.includes('<ProductCompareTray />'));
 });
