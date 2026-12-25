@@ -25,7 +25,7 @@ type Result = { items: Product[]; page: number; pages: number; total: number };
 
 
 export default function ProductCatalog() {
-  const { t } = useMarketplacePreferences();
+  const { t, displayCurrency, toBaseAmount } = useMarketplacePreferences();
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [query, setQuery] = useState('');
@@ -100,8 +100,14 @@ export default function ProductCatalog() {
       const params = new URLSearchParams({ page: String(page), limit: '20', sort });
       if (submittedQuery) params.set('q', submittedQuery);
       if (category) params.set('category', category);
-      if (minPrice) params.set('minPrice', minPrice);
-      if (maxPrice) params.set('maxPrice', maxPrice);
+      if (minPrice) {
+        const basePrice = toBaseAmount(minPrice);
+        if (Number.isFinite(basePrice)) params.set('minPrice', basePrice.toFixed(2));
+      }
+      if (maxPrice) {
+        const basePrice = toBaseAmount(maxPrice);
+        if (Number.isFinite(basePrice)) params.set('maxPrice', basePrice.toFixed(2));
+      }
       if (inStockOnly) params.set('inStockOnly', 'true');
       if (displaySection) params.set('displaySection', displaySection);
       try {
@@ -122,7 +128,7 @@ export default function ProductCatalog() {
     }
     load();
     return () => controller.abort();
-  }, [page, submittedQuery, category, minPrice, maxPrice, inStockOnly, displaySection, sort]);
+  }, [page, submittedQuery, category, minPrice, maxPrice, inStockOnly, displaySection, sort, toBaseAmount]);
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -152,10 +158,10 @@ export default function ProductCatalog() {
           <option value="SPECIAL_OFFER">Special offers</option>
         </select>
       </label>
-      <label>Minimum price (NGN)
+      <label>Minimum price ({displayCurrency})
         <input type="number" min="0" step="0.01" inputMode="decimal" value={minPrice} onChange={e => { setMinPrice(e.target.value); setPage(1); }} placeholder="No minimum" />
       </label>
-      <label>Maximum price (NGN)
+      <label>Maximum price ({displayCurrency})
         <input type="number" min="0" step="0.01" inputMode="decimal" value={maxPrice} onChange={e => { setMaxPrice(e.target.value); setPage(1); }} placeholder="No maximum" />
       </label>
       <label className="catalog-stock-filter">
