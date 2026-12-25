@@ -44,6 +44,7 @@ export default function CompareWorkspace() {
     if (productIds.length === 0) {
       setProducts([]);
       setError('');
+      setLoading(false);
       return;
     }
     let cancelled = false;
