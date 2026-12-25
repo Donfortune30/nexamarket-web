@@ -34,3 +34,11 @@ test('Android WebView supports secure document-picker uploads for seller product
   assert.match(activity, /fileUploadCallback\.onReceiveValue\(null\)/);
   assert.doesNotMatch(manifest, /READ_EXTERNAL_STORAGE|READ_MEDIA_IMAGES/);
 });
+
+
+test('Android WebView keeps the planned NexaMarket custom domain inside the app', () => {
+  const activity = fs.readFileSync(path.join(root, 'android/app/src/main/java/com/nexamarket/app/MainActivity.java'), 'utf8');
+  assert.match(activity, /host\.equals\("nexamarket\.ng"\)/);
+  assert.match(activity, /host\.equals\("www\.nexamarket\.ng"\)/);
+  assert.match(activity, /uri\.getScheme\(\)\.equals\("https"\)/);
+});
