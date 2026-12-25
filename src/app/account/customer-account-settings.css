@@ -24,3 +24,24 @@
 .customer-account-settings-success{background:#ecfdf3;color:#067647}
 @media(max-width:760px){.account-panel:has(.customer-account-settings){margin:22px 12px;padding:22px 18px}.customer-account-settings{margin-top:26px}.customer-account-settings-grid{grid-template-columns:1fr;gap:14px}.customer-account-settings-card{padding:21px;border-radius:14px}.customer-account-settings-description{min-height:0}.customer-account-settings-card h3{font-size:20px}}
 @media(max-width:380px){.account-panel:has(.customer-account-settings){margin:14px 8px;padding:18px 14px}.customer-account-settings-card{padding:17px}.customer-account-settings-card input{font-size:16px}}
+
+
+.phone-verification-panel{margin:22px 0 0;padding:22px 24px;background:#fff;border:1px solid #e3eaf2;border-radius:16px;box-shadow:0 8px 24px rgba(16,28,58,.045)}
+.phone-verification-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
+.phone-verification-heading h2{margin:5px 0;color:#101c3a;font-size:21px;line-height:1.25}
+.phone-verification-heading>div>p:last-child{margin:5px 0 0;color:#718096;font-size:13px;line-height:1.55}
+.phone-verification-status{flex:0 0 auto;padding:7px 11px;border-radius:999px;background:#fff7ed;color:#9a3412;font-size:12px;font-weight:800}
+.phone-verification-status.is-verified{background:#ecfdf3;color:#067647}
+.phone-verification-panel label{display:block;margin:12px 0 6px;color:#344158;font-size:13px;font-weight:700}
+.phone-verification-panel input{display:block;width:100%;max-width:520px;min-height:48px;padding:12px 14px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#172033;font:400 16px inherit;outline:none}
+.phone-verification-panel input:focus{border-color:#18a985;box-shadow:0 0 0 3px rgba(24,169,133,.13)}
+.phone-verification-hint{margin:7px 0 12px;color:#718096;font-size:12px;line-height:1.55}
+.phone-verification-button,.phone-verification-secondary{min-height:46px;padding:11px 17px;border:0;border-radius:10px;font:700 14px inherit;cursor:pointer}
+.phone-verification-button{background:#2855a6;color:#fff}
+.phone-verification-button:disabled,.phone-verification-secondary:disabled{opacity:.55;cursor:wait}
+.phone-verification-secondary{background:#eef2f7;color:#344158}
+.phone-verification-actions{display:flex;flex-wrap:wrap;gap:10px}
+.phone-verification-message{margin:13px 0 0;padding:11px 13px;border-radius:9px;font-size:13px;line-height:1.5}
+.phone-verification-message.is-error{background:#fff2f0;color:#b42318}
+.phone-verification-message.is-success{background:#ecfdf3;color:#067647}
+@media(max-width:600px){.phone-verification-panel{padding:18px 16px;border-radius:14px}.phone-verification-heading{flex-direction:column;gap:10px}.phone-verification-heading h2{font-size:19px}.phone-verification-panel input{max-width:none;width:100%}.phone-verification-actions{flex-direction:column}.phone-verification-actions button{width:100%}}
