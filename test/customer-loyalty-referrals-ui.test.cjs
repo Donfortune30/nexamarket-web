@@ -37,7 +37,8 @@ test('Admin Console exposes controls for reward earning, referral bonuses and sa
   assert.match(html, /data-page="loyalty-rewards"/);
   assert.match(html, /id="rewards-program-form"/);
   assert.match(html, /id="rewards-program-active"/);
-  assert.match(html, /id="rewards-redemption-enabled" type="checkbox" disabled/);
+  assert.match(html, /id="rewards-redemption-enabled" type="checkbox"/);
+  assert.match(js, /redemptionEnabled:\$\(\x27rewards-redemption-enabled\x27\)\.checked/);
   assert.match(js, /\/rewards\/admin\/program/);
   assert.match(js, /loadRewardsProgram/);
   assert.match(js, /saveRewardsProgram/);

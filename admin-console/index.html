@@ -308,15 +308,15 @@
             <div class="store-wide payment-settings-divider"><strong>Referral bonuses</strong><small class="settings-help">The inviter and referred customer receive these points once, after the referred customer's first qualifying completed order.</small></div>
             <label>Inviter bonus points<input id="rewards-referrer-bonus" type="number" min="0" max="1000000" step="1" required></label>
             <label>New customer bonus points<input id="rewards-referred-bonus" type="number" min="0" max="1000000" step="1" required></label>
-            <div class="store-wide payment-settings-divider"><strong>Checkout redemption</strong><small class="settings-help">Keep redemption disabled until you have approved the points-to-naira conversion and maximum discount. Points cannot be cashed out.</small></div>
-            <label class="store-wide"><span><input id="rewards-redemption-enabled" type="checkbox" disabled> Checkout points redemption (not yet released)</span><small class="settings-help">The points-to-naira fields are reserved for the next checkout milestone. Redemption cannot be activated until checkout discount and ledger reversal safeguards are deployed.</small></label>
+            <div class="store-wide payment-settings-divider"><strong>Checkout redemption</strong><small class="settings-help">Set the points-to-naira conversion and maximum discount. Points are checkout credit only and cannot be cashed out.</small></div>
+            <label class="store-wide"><span><input id="rewards-redemption-enabled" type="checkbox"> Enable checkout points redemption</span><small class="settings-help">Customers can redeem points at checkout after the conversion rate, minimum points and discount cap are configured. Redemptions are applied as checkout discounts and cannot be cashed out.</small></label>
             <label>Points required per ₦1<input id="rewards-points-per-naira" type="number" min="0" max="1000000" step="1" required></label>
             <label>Minimum points to redeem<input id="rewards-minimum-redemption" type="number" min="0" max="1000000" step="1" required></label>
             <label>Maximum order discount (%)<input id="rewards-maximum-percent" type="number" min="0" max="100" step="1" required></label>
           </div>
           <div class="store-settings-footer"><span id="rewards-program-updated" class="settings-help">Loading programme settings…</span><button id="save-rewards-program" class="primary-button" type="submit">Save rewards settings</button></div>
         </form>
-        <p class="settings-help">The points ledger is append-only and award operations are idempotent. Disabling the programme does not erase customer balances. Redemption is not enabled until the checkout redemption workflow is released.</p>
+        <p class="settings-help">The points ledger is append-only and award operations are idempotent. Disabling the programme does not erase customer balances. Checkout redemption can be activated after saving valid conversion settings.</p>
       </section>
       <section id="page-payments" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">PAYMENT OPERATIONS</div><h2>Manual payment verification</h2><p>Review customer bank transfer references and confirm cash collected for delivered COD orders. Only confirm after independently checking funds received.</p></div><button id="refresh-manual-payments" class="secondary-button" type="button">↻ Refresh</button></div>

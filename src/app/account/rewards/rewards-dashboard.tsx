@@ -44,7 +44,7 @@ export default function RewardsDashboard({ rewards }: { rewards: Rewards }) {
     <section className="rewards-panel">
       <div className="rewards-panel-heading"><div><p className="eyebrow">POINTS ACTIVITY</p><h2>Rewards history</h2></div></div>
       {rewards.entries.length ? <div className="rewards-history">{rewards.entries.map(entry => <div className="rewards-history-row" key={entry.id}><div><strong>{entry.entryType.replaceAll('_',' ')}</strong><small>{entry.description}</small><small>{new Date(entry.createdAt).toLocaleString()}</small></div><strong className={entry.pointsDelta >= 0 ? 'rewards-points-positive' : 'rewards-points-negative'}>{entry.pointsDelta > 0 ? '+' : ''}{entry.pointsDelta.toLocaleString()} pts</strong></div>)}</div> : <p className="rewards-empty">Your points activity will appear here after an eligible order or referral reward.</p>}
-      {rewards.redemptionEnabled && <p className="rewards-note">Points redemption is enabled. Checkout will show eligible points when a qualifying order is ready.</p>}
+      {rewards.redemptionEnabled && <p className="rewards-note">You can now apply eligible points as a discount when you check out.</p>}
     </section>
     <p className="rewards-terms">Referral rewards are credited only after the invited customer completes a paid order, all seller shipments are marked delivered, delivery is confirmed, and no active return is open. Rewards are subject to NexaMarket programme rules.</p>
   </>;

@@ -1175,13 +1175,14 @@
         pointsPerHundredNaira:Number($('rewards-points-per-hundred').value),
         referrerBonusPoints:Number($('rewards-referrer-bonus').value),
         referredBonusPoints:Number($('rewards-referred-bonus').value),
-        redemptionEnabled:false,
+        redemptionEnabled:$('rewards-redemption-enabled').checked,
         pointsPerNaira:Number($('rewards-points-per-naira').value),
         minimumRedemptionPoints:Number($('rewards-minimum-redemption').value),
         maximumRedemptionPercent:Number($('rewards-maximum-percent').value)
       };
       for(const [key,value] of Object.entries(payload))if(typeof value==='number'&&(!Number.isSafeInteger(value)||value<0))throw new Error('All reward values must be non-negative whole numbers.');
       if(payload.maximumRedemptionPercent>100)throw new Error('Maximum order discount cannot exceed 100%.');
+      if(payload.redemptionEnabled&&(payload.pointsPerNaira<1||payload.minimumRedemptionPoints<1||payload.maximumRedemptionPercent<1))throw new Error('Set a positive points-per-₦1 rate, minimum redemption and maximum discount before enabling redemption.');
       
       const saved=await api('/rewards/admin/program',{method:'PATCH',body:JSON.stringify(payload)});
       $('rewards-program-updated').textContent='Last updated '+date(saved.updatedAt);
