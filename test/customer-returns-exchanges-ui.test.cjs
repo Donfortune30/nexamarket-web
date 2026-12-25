@@ -36,7 +36,7 @@ test('Admin console provides a dedicated return queue with audited status progre
   assert.match(js, /\/orders\/admin\/returns/);
   assert.match(js, /data-return-update/);
   assert.match(js, /EXCHANGE_COMPLETED/);
-  assert.match(js, /does not create refund requests/);
+  assert.match(html, /does not create refund requests/);
 });
 
 test('return API proxies keep requests authenticated and use the server API', () => {
