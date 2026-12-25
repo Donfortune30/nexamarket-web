@@ -35,7 +35,7 @@ const loadStore = cache(async (slug: string): Promise<StoreSeoRecord | null> => 
 
 function storeDescription(store: StoreSeoRecord) {
   return (store.description || `${store.name} is a ${store.businessType || 'seller'} store on NexaMarket. Discover its marketplace listings.`)
-    .replace(/\\s+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 160);
 }
