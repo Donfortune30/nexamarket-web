@@ -152,11 +152,15 @@
   }
 
   async function activateAdminSession(session) {
+    // MFA verification already returns the authenticated user and fresh session.
+    // Reuse that verified identity instead of waiting for another /auth/me request.
+    const user = session?.user;
+    if (!session?.accessToken || !session?.refreshToken || user?.role !== 'ADMIN') {
+      throw new Error('Administrator permission could not be verified.');
+    }
     token=session.accessToken; refreshToken=session.refreshToken;
     sessionStorage.setItem('nexa_admin_token',token); sessionStorage.setItem('nexa_admin_refresh',refreshToken);
-    const me=await api('/auth/me');
-    if(me.role!=='ADMIN') throw new Error('Administrator permission could not be verified.');
-    openApp(me);
+    openApp(user);
   }
   async function showAdminMfa(data) {
     adminMfaChallenge=data.challengeToken;
