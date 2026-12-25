@@ -112,7 +112,7 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','analytics','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance','environment-variables','loyalty-rewards'].includes(page)) page='overview';
+    if(!['overview','analytics','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance','environment-variables','nexamail','loyalty-rewards'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
     const activeGroups={
@@ -121,12 +121,12 @@
       orders:['orders','fulfilment','disputes','returns'],
       payment:['payments','payouts','ledger'],
       support:['support','support-contacts'],
-      growth:['newsletter','agreements','store-settings','shipping-rates','merchandising','environment-variables','loyalty-rewards']
+      growth:['newsletter','agreements','store-settings','shipping-rates','merchandising','environment-variables','nexamail','loyalty-rewards']
     };
     const activeGroup=navGroups.find(group=>activeGroups[group.name].includes(page));
     closeAllNavGroups(activeGroup);
     if(activeGroup){activeGroup.menu.hidden=false;activeGroup.toggle.setAttribute('aria-expanded','true');activeGroup.toggle.classList.add('is-active');}
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='analytics'?'Analytics & reports':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='environment-variables'?'Environment variables':page==='loyalty-rewards'?'Loyalty & referral rewards':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='analytics'?'Analytics & reports':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='environment-variables'?'Environment variables':page==='nexamail'?'NexaMail management':page==='loyalty-rewards'?'Loyalty & referral rewards':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='analytics') loadAnalyticsReports();
     if(page==='launch-readiness') loadLaunchReadiness();
@@ -151,6 +151,7 @@
     if(page==='shipping-rates') loadShippingRates();
     if(page==='merchandising') loadMerchandising();
     if(page==='environment-variables') loadRenderEnvironmentManager();
+    if(page==='nexamail') loadNexaMailAdmin();
     if(page==='loyalty-rewards') loadRewardsProgram();
     if(['admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance'].includes(page)) loadAdminProfile();
   }
@@ -1136,6 +1137,33 @@
   let renderServices = [];
   let renderSelectedService = '';
 
+  async function loadNexaMailAdmin() {
+    const health=$('nexamail-health-status'), details=$('nexamail-health-details'), metrics=$('nexamail-metrics'), list=$('nexamail-message-list');
+    health.textContent='Checking'; health.className='status-pill status-pending'; details.textContent='Checking NexaMail API, database and Postal transport…';
+    metrics.innerHTML='<div class="loading-state">Loading NexaMail activity…</div>'; list.innerHTML='<div class="loading-state">Loading email logs…</div>';
+    try {
+      const [h,data]=await Promise.all([api('/admin/integrations/nexamail/health'),api('/admin/integrations/nexamail/overview')]);
+      const healthy=h.status==='ok'; health.textContent=healthy?'Operational':'Attention required'; health.className='status-pill '+(healthy?'status-approved':'status-pending');
+      details.textContent='API: '+(h.status||'unknown')+' · Database: '+(h.database||'unknown')+' · Postal transport: '+(h.postal||'unknown')+' · Queue worker: '+(h.queueWorker||'unknown');
+      const counts=Object.fromEntries((data.summary||[]).map(x=>[x.status,Number(x.count||0)]));
+      const cards=[['Queued',counts.queued||0],['Sending',counts.sending||0],['Sent to Postal',counts.sent||0],['Delivered',counts.delivered||0],['Delayed / held',(counts.delayed||0)+(counts.held||0)],['Failed',counts.failed||0]];
+      metrics.innerHTML=cards.map(([label,value])=>'<article class="metric-card"><span>'+escapeHtml(label)+'</span><strong>'+value.toLocaleString()+'</strong><small>NexaMail message records</small></article>').join('');
+      $('nexamail-total').textContent=Number(data.total||0).toLocaleString()+' total messages';
+      const rows=data.recent||[];
+      list.innerHTML=rows.length?rows.map(row=>'<article class="record-card"><div class="record-main"><strong>'+escapeHtml(row.subject||'(no subject)')+'</strong><span>'+escapeHtml(row.recipient||'')+' · '+date(row.created_at)+'</span><small>Status: '+escapeHtml(row.status)+' · Attempts: '+Number(row.attempts||0)+(row.last_error?' · '+escapeHtml(row.last_error):'')+'</small></div><div class="record-actions">'+(row.status==='failed'?'<button class="secondary-button" type="button" data-nexamail-retry="'+escapeHtml(row.id)+'">Retry failed message</button>':'<span class="status-pill '+statusClass(row.status)+'">'+escapeHtml(row.status)+'</span>')+'</div></article>').join(''):'<div class="empty-state">No NexaMail messages have been recorded yet.</div>';
+    } catch(error) {
+      health.textContent='Not connected'; health.className='status-pill status-pending'; details.textContent=error.message||'NexaMail management is not configured.';
+      metrics.innerHTML='<div class="empty-state">NexaMail monitoring is unavailable until the independent service and its admin connection are configured.</div>';
+      list.innerHTML='<div class="empty-state">No email logs can be loaded while NexaMail is disconnected.</div>';
+    }
+  }
+  async function retryNexaMailMessage(id,button) {
+    if(!id||!confirm('Retry this failed transactional email?')) return;
+    button.disabled=true; button.textContent='Queuing…';
+    try { await api('/admin/integrations/nexamail/messages/'+encodeURIComponent(id)+'/retry',{method:'POST'}); showMessage('The failed message has been queued for another delivery attempt.'); await loadNexaMailAdmin(); }
+    catch(error) { showMessage(error.message||'The message could not be retried.',true); button.disabled=false; button.textContent='Retry failed message'; }
+  }
+
   async function loadRenderEnvironmentManager() {
     try {
       const status=await api('/admin/integrations/render/status');
@@ -1851,6 +1879,8 @@
   $('render-connection-form').addEventListener('submit',saveRenderConnection);
   $('disconnect-render').addEventListener('click',disconnectRender);
   $('refresh-render-env').addEventListener('click',loadRenderEnvironmentManager);
+  $('refresh-nexamail')?.addEventListener('click',loadNexaMailAdmin);
+  $('nexamail-message-list')?.addEventListener('click',event=>{const button=event.target.closest('[data-nexamail-retry]');if(button)retryNexaMailMessage(button.dataset.nexamailRetry,button);});
   $('render-service-select').addEventListener('change',()=>{renderSelectedService=$('render-service-select').value;renderVariableList();});
   $('render-env-form').addEventListener('submit',saveRenderVariable);
   $('render-env-list').addEventListener('click',event=>{const button=event.target.closest('[data-env-delete]');if(button)removeRenderVariable(button.dataset.envDelete);});
