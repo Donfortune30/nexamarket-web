@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { FormEvent, useEffect, useState } from 'react';
 import WishlistToggle from '../components/wishlist-toggle';
+import ProductCompareButton from '../components/product-compare-button';
 import AddToCartButton from '../components/add-to-cart-button';
 import MoneyDisplay from '../components/money-display';
 import { useMarketplacePreferences } from '../components/marketplace-preferences';
@@ -196,7 +197,7 @@ export default function ProductCatalog() {
               <span className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? t('inStock') : t('outOfStock')}</span>
             </div>
           </Link>
-          <div className="product-card-actions"><AddToCartButton product={{ id: product.id, name: product.name, price: Number(product.promotionPrice != null && (!product.promotionStartsAt || new Date(product.promotionStartsAt).getTime() <= Date.now()) && (!product.promotionEndsAt || new Date(product.promotionEndsAt).getTime() > Date.now()) ? product.promotionPrice : product.price), stock: product.stock, image: product.images?.[0] ?? null, vendorName: product.vendor?.name ?? "Marketplace seller", vendorSlug: product.vendor?.slug ?? "" }} /><WishlistToggle productId={product.id} /></div>
+          <div className="product-card-actions"><AddToCartButton product={{ id: product.id, name: product.name, price: Number(product.promotionPrice != null && (!product.promotionStartsAt || new Date(product.promotionStartsAt).getTime() <= Date.now()) && (!product.promotionEndsAt || new Date(product.promotionEndsAt).getTime() > Date.now()) ? product.promotionPrice : product.price), stock: product.stock, image: product.images?.[0] ?? null, vendorName: product.vendor?.name ?? "Marketplace seller", vendorSlug: product.vendor?.slug ?? "" }} /><WishlistToggle productId={product.id} /><ProductCompareButton productId={product.id} /></div>
         </article>)}
       </div>
     )}
