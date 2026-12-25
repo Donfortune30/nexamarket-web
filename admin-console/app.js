@@ -111,7 +111,7 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance'].includes(page)) page='overview';
+    if(!['overview','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance','environment-variables'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
     const activeGroups={
@@ -120,12 +120,12 @@
       orders:['orders','fulfilment','disputes','returns'],
       payment:['payments','payouts','ledger'],
       support:['support','support-contacts'],
-      growth:['newsletter','agreements','store-settings','shipping-rates','merchandising']
+      growth:['newsletter','agreements','store-settings','shipping-rates','merchandising','environment-variables']
     };
     const activeGroup=navGroups.find(group=>activeGroups[group.name].includes(page));
     closeAllNavGroups(activeGroup);
     if(activeGroup){activeGroup.menu.hidden=false;activeGroup.toggle.setAttribute('aria-expanded','true');activeGroup.toggle.classList.add('is-active');}
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='environment-variables'?'Environment variables':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='launch-readiness') loadLaunchReadiness();
     if(page==='disputes') {disputePage=1;loadDisputes();}
@@ -148,6 +148,7 @@
     if(page==='agreements') {agreementPage=1;loadAgreementAcceptances();}
     if(page==='shipping-rates') loadShippingRates();
     if(page==='merchandising') loadMerchandising();
+    if(page==='environment-variables') loadRenderEnvironmentManager();
     if(['admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance'].includes(page)) loadAdminProfile();
   }
 
@@ -1056,6 +1057,98 @@
     }
   }
 
+  let renderServices = [];
+  let renderSelectedService = '';
+
+  async function loadRenderEnvironmentManager() {
+    try {
+      const status=await api('/admin/integrations/render/status');
+      const badge=$('render-connection-status');
+      badge.textContent=status.connected?'Connected':'Not connected';
+      badge.className='status-pill '+(status.connected?'status-approved':'status-pending');
+      $('render-connection-help').textContent=status.connected?'Connection encrypted · Connected '+date(status.connectedAt):'Generate a restricted API key in Render Account Settings, then connect it here once.';
+      $('render-connection-form').hidden=status.connected;
+      $('disconnect-render').hidden=!status.connected;
+      if(!status.connected) {
+        $('render-service-select').innerHTML='<option value="">Connect Render first</option>';
+        $('render-service-select').disabled=true;$('save-render-env').disabled=true;$('deploy-render-service').disabled=true;
+        $('render-env-list').innerHTML='<div class="empty-state">Connect Render to view service variables.</div>';
+        $('render-variable-count').textContent='Not connected';
+        return;
+      }
+      await loadRenderServices();
+    } catch(error) { showMessage(error.message||'Unable to load Render connection.',true); }
+  }
+
+  async function loadRenderServices() {
+    const result=await api('/admin/integrations/render/services');
+    renderServices=result.services||[];
+    const select=$('render-service-select');
+    select.innerHTML=renderServices.map(service=>'<option value="'+escapeHtml(service.id)+'">'+escapeHtml(service.name)+'</option>').join('');
+    if(renderSelectedService&&renderServices.some(service=>service.id===renderSelectedService))select.value=renderSelectedService;
+    renderSelectedService=select.value||'';
+    select.disabled=!renderServices.length;
+    $('save-render-env').disabled=!renderSelectedService;
+    $('deploy-render-service').disabled=!renderSelectedService;
+    renderVariableList();
+  }
+
+  function renderVariableList() {
+    const service=renderServices.find(item=>item.id===renderSelectedService);
+    const list=$('render-env-list');
+    if(!service) {list.innerHTML='<div class="empty-state">Select a service to view its variables.</div>';$('render-variable-count').textContent='0 variables';return;}
+    if(service.error) {list.innerHTML='<div class="empty-state">'+escapeHtml(service.error)+'</div>';$('render-variable-count').textContent='Unavailable';return;}
+    const keys=service.variables||[];
+    $('render-variable-count').textContent=keys.length+' variable'+(keys.length===1?'':'s');
+    list.innerHTML=keys.length?keys.map(key=>'<div class="render-env-row"><div><strong>'+escapeHtml(key)+'</strong><small>Value hidden for security</small></div><span class="render-env-mask" aria-label="Secret value hidden">••••••••••</span><button class="secondary-button danger-button" type="button" data-env-delete="'+escapeHtml(key)+'">Remove</button></div>').join(''):'<div class="empty-state">No direct environment variables found for this service.</div>';
+  }
+
+  async function saveRenderConnection(event) {
+    event.preventDefault();
+    const button=$('save-render-connection');button.disabled=true;button.textContent='Securing connection…';
+    try {
+      await api('/admin/integrations/render/connection',{method:'PUT',body:JSON.stringify({apiKey:$('render-api-key').value.trim()})});
+      $('render-api-key').value='';
+      showMessage('Render connected securely.');await loadRenderEnvironmentManager();
+    } catch(error) {showMessage(error.message||'Unable to connect Render.',true);}
+    finally {button.disabled=false;button.textContent='Connect Render securely';}
+  }
+
+  async function disconnectRender() {
+    if(!confirm('Disconnect Render? Existing service variables will remain unchanged.'))return;
+    try {await api('/admin/integrations/render/connection',{method:'DELETE'});renderServices=[];renderSelectedService='';showMessage('Render connection removed.');await loadRenderEnvironmentManager();}
+    catch(error){showMessage(error.message||'Unable to disconnect Render.',true);}
+  }
+
+  async function saveRenderVariable(event) {
+    event.preventDefault();
+    const key=$('render-env-key').value.trim(),value=$('render-env-value').value;
+    const button=$('save-render-env');button.disabled=true;button.textContent='Saving…';
+    try {
+      await api('/admin/integrations/render/services/'+encodeURIComponent(renderSelectedService)+'/env-vars/'+encodeURIComponent(key),{method:'PUT',body:JSON.stringify({value,deploy:$('render-env-deploy').checked})});
+      $('render-env-value').value='';$('render-env-key').value='';
+      showMessage($('render-env-deploy').checked?'Variable saved and service deployment started.':'Variable saved; deploy the service to apply it.');
+      await loadRenderServices();
+    } catch(error) {showMessage(error.message||'Unable to save environment variable.',true);}
+    finally {button.disabled=!renderSelectedService;button.textContent='Save environment variable';}
+  }
+
+  async function removeRenderVariable(key) {
+    if(!confirm('Remove '+key+' from this Render service? This may affect service availability.'))return;
+    try {
+      await api('/admin/integrations/render/services/'+encodeURIComponent(renderSelectedService)+'/env-vars/'+encodeURIComponent(key),{method:'DELETE'});
+      showMessage(key+' removed. Deploy the service to apply the change.');await loadRenderServices();
+    } catch(error){showMessage(error.message||'Unable to remove environment variable.',true);}
+  }
+
+  async function deployRenderService() {
+    if(!renderSelectedService||!confirm('Deploy the selected NexaMarket service now?'))return;
+    const button=$('deploy-render-service');button.disabled=true;
+    try {await api('/admin/integrations/render/services/'+encodeURIComponent(renderSelectedService)+'/deploy',{method:'POST',body:'{}'});showMessage('Service deployment has been requested.');}
+    catch(error){showMessage(error.message||'Unable to deploy service.',true);}
+    finally {button.disabled=false;}
+  }
+
   async function loadStoreSettings() {
     try {
       const settings=await api('/store-settings/admin');
@@ -1636,6 +1729,13 @@
     const off=event.target.closest('[data-shipping-deactivate]');if(off){deactivateShippingRate(off.dataset.shippingDeactivate,false);return;}
     const on=event.target.closest('[data-shipping-reactivate]');if(on)deactivateShippingRate(on.dataset.shippingReactivate,true);
   });
+  $('render-connection-form').addEventListener('submit',saveRenderConnection);
+  $('disconnect-render').addEventListener('click',disconnectRender);
+  $('refresh-render-env').addEventListener('click',loadRenderEnvironmentManager);
+  $('render-service-select').addEventListener('change',()=>{renderSelectedService=$('render-service-select').value;renderVariableList();});
+  $('render-env-form').addEventListener('submit',saveRenderVariable);
+  $('render-env-list').addEventListener('click',event=>{const button=event.target.closest('[data-env-delete]');if(button)removeRenderVariable(button.dataset.envDelete);});
+  $('deploy-render-service').addEventListener('click',deployRenderService);
   $('admin-password-form').addEventListener('submit',changeAdminPassword);
   $('refresh-admin-profile').addEventListener('click',loadAdminProfile);
   $('refresh-store-settings').addEventListener('click',loadStoreSettings);
