@@ -111,17 +111,18 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','launch-readiness','disputes','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance'].includes(page)) page='overview';
+    if(!['overview','launch-readiness','disputes','returns','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
     const inSupport=page==='support'||page==='support-contacts';
     supportNavToggle.classList.toggle('is-active',inSupport);
     supportNavMenu.hidden=!inSupport;
     supportNavToggle.setAttribute('aria-expanded',String(inSupport));
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='launch-readiness') loadLaunchReadiness();
     if(page==='disputes') {disputePage=1;loadDisputes();}
+    if(page==='returns') loadAdminReturns();
     if(page==='vendors') loadVendors();
     if(page==='business-verifications') {businessVerificationPage=1;loadBusinessVerifications();}
     if(page==='customers') {customerPage=1;loadCustomers();}
@@ -510,6 +511,40 @@
     const payload={status:data.get('status'),priority:data.get('priority'),note:data.get('note'),resolution:data.get('resolution')};
     try {await api('/orders/admin/cases/'+encodeURIComponent(form.dataset.caseId),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});showMessage('Order dispute updated and audit history recorded.');await loadDisputes();}
     catch(error){showMessage(error.message,true);}
+  }
+
+
+  async function loadAdminReturns() {
+    const list=$('return-request-list');
+    if(!list)return;
+    list.innerHTML='<div class="loading-state">Loading returns and exchanges…</div>';
+    try {
+      const status=$('return-status').value||'ALL';
+      const records=await api('/orders/admin/returns?status='+encodeURIComponent(status));
+      if(!Array.isArray(records)||!records.length){list.innerHTML='<div class="empty-state"><strong>No return or exchange requests</strong>Customer requests for delivered items will appear here.</div>';return;}
+      list.innerHTML=records.map(item=>{
+        const customer=[item.order?.customer?.firstName,item.order?.customer?.lastName].filter(Boolean).join(' ')||item.order?.customer?.email||'Customer';
+        const lines=(Array.isArray(item.items)?item.items:[]).map(line=>'<li>'+escapeHtml(line.productName||'Order item')+' × '+Number(line.quantity||0)+'</li>').join('');
+        const history=(item.history||[]).map(event=>'<li><strong>'+escapeHtml(event.toStatus.replaceAll('_',' '))+'</strong><time>'+escapeHtml(date(event.createdAt))+'</time><p>'+escapeHtml(event.note||'Status updated')+'</p><small>'+escapeHtml(event.actorRole||'')+'</small></li>').join('');
+        let choices=[];
+        if(item.status==='REQUESTED')choices=['APPROVED','REJECTED'];
+        else if(item.status==='IN_TRANSIT')choices=['RECEIVED'];
+        else if(item.status==='RECEIVED')choices=item.requestType==='EXCHANGE'?['EXCHANGE_COMPLETED','CLOSED']:['CLOSED'];
+        else if(item.status==='EXCHANGE_COMPLETED')choices=['CLOSED'];
+        const action=choices.length?'<form data-return-update data-return-id="'+escapeHtml(item.id)+'" class="case-update-form"><label>Next status<select name="status">'+choices.map(status=>'<option value="'+status+'">'+status.replaceAll('_',' ')+'</option>').join('')+'</select></label><label>Admin audit note<textarea name="note" rows="2" maxlength="1000" placeholder="Record inspection findings or the decision rationale"></textarea></label><button class="action-button" type="submit">Save return decision</button></form>':'<p class="settings-help">'+(item.status==='APPROVED'?'Waiting for the customer to dispatch the item.':item.status==='REJECTED'?'This request was rejected.':'No further status action is available.')+'</p>';
+        return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(item.order?.orderNumber||'Order')+' · '+escapeHtml(item.requestType)+'</h3><p>'+escapeHtml(customer)+' · '+escapeHtml(item.vendorOrder?.vendor?.name||'Seller')+' · '+escapeHtml(date(item.requestedAt))+'</p></div><span class="status-pill '+statusClass(item.status)+'">'+escapeHtml(item.status.replaceAll('_',' '))+'</span></div><p><strong>Customer reason:</strong> '+escapeHtml(item.reason)+'</p><ul>'+lines+'</ul><div class="record-meta"><span>Seller shipment: '+escapeHtml(item.vendorOrder?.status||'—')+'</span><span>Seller response: '+escapeHtml(item.sellerResponse||'—')+'</span></div>'+(item.resolutionNote?'<p><strong>Marketplace note:</strong> '+escapeHtml(item.resolutionNote)+'</p>':'')+action+'<details class="history"><summary>Full return audit history ('+(item.history||[]).length+')</summary><ol>'+history+'</ol></details></article>';
+      }).join('');
+    } catch(error) {list.innerHTML='<div class="empty-state"><strong>Unable to load returns and exchanges</strong>'+escapeHtml(error.message)+'</div>';}
+  }
+
+  async function updateAdminReturn(form) {
+    const data=new FormData(form);
+    const payload={status:data.get('status'),...(String(data.get('note')||'').trim()?{note:String(data.get('note')).trim()}:{})};
+    try {
+      await api('/orders/admin/returns/'+encodeURIComponent(form.dataset.returnId),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      showMessage('Return or exchange status updated and audit history recorded.');
+      await loadAdminReturns();
+    } catch(error) {showMessage(error.message,true);}
   }
 
   async function loadCustomers() {
@@ -1697,6 +1732,10 @@
   $('dispute-status').addEventListener('change',()=>{disputePage=1;loadDisputes();});
   $('dispute-search').addEventListener('input',()=>{clearTimeout(disputeSearchTimer);disputeSearchTimer=setTimeout(()=>{disputePage=1;loadDisputes();},250);});
   $('refresh-disputes').addEventListener('click',loadDisputes);
+  $('refresh-returns')?.addEventListener('click',loadAdminReturns);
+  $('return-status')?.addEventListener('change',loadAdminReturns);
+  $('return-request-list')?.addEventListener('submit',event=>{const form=event.target.closest('[data-return-update]');if(form){event.preventDefault();updateAdminReturn(form);}});
+
   $('dispute-prev').addEventListener('click',()=>{if(disputePage>1){disputePage--;loadDisputes();}});
   $('dispute-next').addEventListener('click',()=>{if(disputePage<disputePages){disputePage++;loadDisputes();}});
   $('dispute-list').addEventListener('submit',event=>{const form=event.target.closest('[data-dispute-update]');if(form){event.preventDefault();updateDisputeCase(form);}});
