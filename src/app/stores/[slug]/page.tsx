@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   try {
     store = await loadStore(slug);
   } catch {
-    store = null;
+    return {};
   }
   if (!store) return { title: 'Store not found', robots: { index: false, follow: false } };
 
