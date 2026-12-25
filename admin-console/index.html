@@ -120,6 +120,7 @@
             <button class="nav-link nav-sub-link" data-page="store-settings"><span class="nav-sub-dot"></span> Store settings</button>
             <button class="nav-link nav-sub-link" data-page="shipping-rates"><span class="nav-sub-dot"></span> Shipping rates</button>
             <button class="nav-link nav-sub-link" data-page="merchandising"><span class="nav-sub-dot"></span> Merchandising</button>
+            <button class="nav-link nav-sub-link" data-page="environment-variables"><span class="nav-sub-dot"></span> Environment variables</button>
           </div>
         </div>
       </nav>
@@ -411,6 +412,35 @@
           <div class="section-heading"><div><div class="eyebrow">SCHEDULED PROMOTIONS</div><h2>Flash sales</h2></div><span id="flash-sale-count">Loading…</span></div>
           <div id="flash-sale-list" class="record-list"><div class="loading-state">Loading flash sales…</div></div>
         </div>
+      </section>
+      <section id="page-environment-variables" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">PLATFORM CONFIGURATION</div><h2>Environment variables</h2><p>Securely manage NexaMarket service credentials and configuration from this console.</p></div><button id="refresh-render-env" class="secondary-button" type="button">↻ Refresh</button></div>
+        <div class="content-card settings-card render-connection-card">
+          <div class="section-heading"><div><div class="eyebrow">RENDER CONNECTION</div><h2>Secure service connection</h2></div><span id="render-connection-status" class="status-pill status-pending">Not connected</span></div>
+          <p class="settings-help">Connect a workspace-scoped Render API key with permission to view services and manage environment variables. The key is encrypted by NexaMarket and is never shown again.</p>
+          <form id="render-connection-form" class="render-connection-form">
+            <label>Render API key<input id="render-api-key" type="password" autocomplete="new-password" minlength="20" maxlength="500" placeholder="Paste your Render API key" required></label>
+            <button id="save-render-connection" class="primary-button" type="submit">Connect Render securely</button>
+          </form>
+          <div class="render-connection-footer"><span id="render-connection-help" class="settings-help">Generate a restricted API key in Render Account Settings. Do not paste it into support chats.</span><button id="disconnect-render" class="secondary-button" type="button" hidden>Disconnect</button></div>
+        </div>
+        <div class="content-card settings-card render-env-card">
+          <div class="section-heading"><div><div class="eyebrow">SERVICE CONFIGURATION</div><h2>Manage service variables</h2></div></div>
+          <p class="settings-help">Values are sent directly to Render over HTTPS. Existing values are never returned to this page; only variable names and configuration status are displayed.</p>
+          <div class="render-service-toolbar">
+            <label>Render service<select id="render-service-select" disabled><option value="">Connect Render first</option></select></label>
+            <button id="deploy-render-service" class="secondary-button" type="button" disabled>↻ Deploy service</button>
+          </div>
+          <form id="render-env-form" class="render-env-form">
+            <label>Variable name<input id="render-env-key" required pattern="[A-Z][A-Z0-9_]{1,99}" maxlength="100" placeholder="TERMII_API_KEY" autocomplete="off"></label>
+            <label>Variable value<input id="render-env-value" type="password" required maxlength="10000" autocomplete="new-password" placeholder="Enter secret or configuration value"></label>
+            <label class="render-deploy-choice"><input id="render-env-deploy" type="checkbox" checked> Deploy service after saving</label>
+            <button id="save-render-env" class="primary-button" type="submit" disabled>Save environment variable</button>
+          </form>
+          <div class="section-heading render-variable-heading"><h2>Configured variable names</h2><span id="render-variable-count">Connect to load variables</span></div>
+          <div id="render-env-list" class="render-env-list"><div class="empty-state">Connect Render to view service configuration.</div></div>
+        </div>
+        <div class="security-banner"><strong>Security controls</strong><p>Only administrators with a verified MFA session can access this page. Secret values are masked, never read back, and excluded from audit records. Each change is recorded with the administrator, service and variable name.</p></div>
       </section>
       <section id="page-admin-profile" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">ADMINISTRATOR ACCOUNT</div><h2>Admin profile settings</h2><p>View the identity details associated with your administrator account.</p></div><button id="refresh-admin-profile" class="secondary-button">↻ Refresh</button></div>
