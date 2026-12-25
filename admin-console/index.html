@@ -71,6 +71,7 @@
       <div class="workspace-label">PLATFORM MANAGEMENT</div>
       <nav class="side-nav" aria-label="Administration">
         <button class="nav-link active" data-page="overview"><span class="nav-icon">◫</span> Overview</button>
+        <button class="nav-link" data-page="analytics"><span class="nav-icon">▥</span> Analytics &amp; reports</button>
         <button class="nav-link" data-page="launch-readiness"><span class="nav-icon">✓</span> Launch readiness</button>
         <button class="nav-link" data-page="customers"><span class="nav-icon">♧</span> Customers</button>
         <div class="nav-group" id="catalog-nav-group">
@@ -170,6 +171,28 @@
           <button class="module-row" data-page="orders"><span class="module-icon">▤</span><span><strong>Order oversight</strong><small>Review customer orders, payment state and seller fulfilment progress.</small></span><b>Open →</b></button>
         </div>
         <div class="security-banner"><strong>Central administration</strong><p>This console is a separate administrative website. Customer and vendor experiences remain on the public NexaMarket marketplace and connect to the same secured API.</p></div>
+      </section>
+
+      <section id="page-analytics" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">BUSINESS INTELLIGENCE</div><h2>Analytics &amp; reports</h2><p>Financial and operational reporting from recorded marketplace orders, payments and posted seller ledger entries.</p></div><button id="refresh-analytics" class="secondary-button">↻ Refresh report</button></div>
+        <div class="toolbar analytics-filters">
+          <label>From date<input id="analytics-from" type="date"></label>
+          <label>To date<input id="analytics-to" type="date"></label>
+          <label>Currency<input id="analytics-currency" type="text" value="NGN" maxlength="3" pattern="[A-Za-z]{3}" autocomplete="off" aria-label="Three-letter currency code"></label>
+          <button id="apply-analytics-filters" class="primary-button">Apply filters</button>
+          <button id="export-analytics" class="secondary-button" disabled>Export CSV</button>
+        </div>
+        <p id="analytics-period-note" class="settings-help">Select a date range of up to 366 days. Calendar filters use UTC days.</p>
+        <div id="analytics-metrics" class="metric-grid analytics-metric-grid"><div class="loading-state">Loading marketplace reports…</div></div>
+        <div class="analytics-grid">
+          <section class="content-card"><div class="section-heading"><div><div class="eyebrow">REVENUE</div><h2>Revenue trend</h2></div></div><div id="analytics-trend" class="analytics-table-wrap"><div class="loading-state">Loading revenue trend…</div></div></section>
+          <section class="content-card"><div class="section-heading"><div><div class="eyebrow">OPERATIONS</div><h2>Order status</h2></div></div><div id="analytics-order-status" class="analytics-breakdown"></div></section>
+        </div>
+        <div class="analytics-grid">
+          <section class="content-card"><div class="section-heading"><div><div class="eyebrow">PAYMENT OPERATIONS</div><h2>Payment status</h2></div></div><div id="analytics-payment-status" class="analytics-table-wrap"></div></section>
+          <section class="content-card"><div class="section-heading"><div><div class="eyebrow">SELLER PERFORMANCE</div><h2>Top vendors by posted ledger credits</h2></div></div><div id="analytics-vendors" class="analytics-table-wrap"></div></section>
+        </div>
+        <div class="security-banner"><strong>Report definitions</strong><p id="analytics-definitions">Gross sales include successful payments only and exclude cancelled or fully refunded orders. Net revenue subtracts completed refunds; it is not accounting profit. Vendor figures use posted ledger entries, not estimated order values. Failed payment attempts are not counted as separate payment records.</p></div>
       </section>
 
       <section id="page-vendors" class="page-section" hidden>

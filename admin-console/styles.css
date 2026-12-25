@@ -278,3 +278,22 @@ body[data-theme="dark"] .nav-group-toggle:hover,body[data-theme="dark"] .nav-gro
 .render-connection-card,.render-env-card{margin-bottom:18px}.render-connection-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:end;margin-top:16px}.render-connection-form label,.render-env-form label,.render-service-toolbar label{display:grid;gap:7px;font-size:11px;font-weight:700;color:#40536b}.render-connection-form input,.render-env-form input,.render-service-toolbar select{width:100%;min-width:0;border:1px solid #dce3ec;border-radius:9px;padding:12px;background:#fff;color:var(--ink);outline:none}.render-connection-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}.render-service-toolbar{display:flex;align-items:end;gap:14px;margin:18px 0}.render-service-toolbar label{flex:1;max-width:480px}.render-env-form{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(220px,1.4fr) auto auto;gap:12px;align-items:end;padding:16px;background:#f7f9fc;border:1px solid var(--line);border-radius:12px}.render-deploy-choice{display:flex!important;align-items:center;gap:8px;white-space:nowrap;padding:10px 0}.render-deploy-choice input{width:16px;height:16px;accent-color:var(--blue)}.render-variable-heading{margin-top:24px}.render-env-list{display:grid;gap:8px}.render-env-row{display:flex;align-items:center;gap:14px;padding:13px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;min-width:0}.render-env-row>div{flex:1;min-width:0}.render-env-row strong,.render-env-row small{display:block;overflow-wrap:anywhere}.render-env-row strong{font-size:12px}.render-env-row small{font-size:10px;color:var(--muted);margin-top:4px}.render-env-mask{font-size:11px;letter-spacing:2px;color:#8392a5;white-space:nowrap}.danger-button{color:#a43c3c}.empty-state{padding:20px;text-align:center;border:1px dashed #d7e0eb;border-radius:10px;color:var(--muted);font-size:12px;background:#fbfcfe}
 @media(max-width:900px){.render-env-form{grid-template-columns:1fr 1fr}.render-env-form .render-deploy-choice{grid-column:1}.render-env-form button{grid-column:2}.render-connection-form{grid-template-columns:1fr}.render-connection-form button{width:100%}}
 @media(max-width:560px){.render-service-toolbar,.render-connection-footer{align-items:stretch;flex-direction:column}.render-service-toolbar label{max-width:none}.render-env-form{grid-template-columns:1fr}.render-env-form .render-deploy-choice,.render-env-form button{grid-column:auto}.render-env-row{flex-wrap:wrap}.render-env-row>div{flex-basis:calc(100% - 10px)}.render-env-mask{margin-right:auto}.render-variable-heading{align-items:flex-start;flex-direction:column;gap:5px}}
+
+
+/* Admin analytics & reporting */
+.analytics-filters{align-items:end;flex-wrap:wrap}
+.analytics-filters label{min-width:145px}
+.analytics-filters button{min-height:44px}
+.analytics-metric-grid{margin:18px 0}
+.analytics-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,1fr);gap:18px;margin:18px 0}
+.analytics-grid>.content-card{min-width:0}
+.analytics-table-wrap{width:100%;overflow-x:auto}
+.analytics-table{width:100%;border-collapse:collapse;min-width:420px;font-size:13px}
+.analytics-table th,.analytics-table td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--border,#e8ebf0);white-space:nowrap}
+.analytics-table th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#687386);font-weight:700}
+.analytics-table td:last-child,.analytics-table th:last-child{text-align:right}
+.analytics-breakdown{display:grid;gap:0}
+.analytics-status-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 2px;border-bottom:1px solid var(--border,#e8ebf0);font-size:13px}
+.analytics-status-row strong{font-size:15px}
+@media(max-width:900px){.analytics-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.analytics-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}.analytics-filters label{min-width:0}.analytics-filters label:nth-child(3){grid-column:1/-1}.analytics-filters button{width:100%}.analytics-metric-grid{grid-template-columns:1fr 1fr}.analytics-table{font-size:12px}.analytics-table th,.analytics-table td{padding:10px 8px}}

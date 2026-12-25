@@ -65,6 +65,7 @@
   let paystackLiveEnabled = false;
   let agreementPage = 1;
   let agreementPages = 1;
+  let analyticsData = null;
 
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const money = (value) => new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:2}).format(Number(value || 0));
@@ -111,7 +112,7 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance','environment-variables','loyalty-rewards'].includes(page)) page='overview';
+    if(!['overview','analytics','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance','environment-variables','loyalty-rewards'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
     const activeGroups={
@@ -125,8 +126,9 @@
     const activeGroup=navGroups.find(group=>activeGroups[group.name].includes(page));
     closeAllNavGroups(activeGroup);
     if(activeGroup){activeGroup.menu.hidden=false;activeGroup.toggle.setAttribute('aria-expanded','true');activeGroup.toggle.classList.add('is-active');}
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='environment-variables'?'Environment variables':page==='loyalty-rewards'?'Loyalty & referral rewards':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='analytics'?'Analytics & reports':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='environment-variables'?'Environment variables':page==='loyalty-rewards'?'Loyalty & referral rewards':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
+    if(page==='analytics') loadAnalyticsReports();
     if(page==='launch-readiness') loadLaunchReadiness();
     if(page==='disputes') {disputePage=1;loadDisputes();}
     if(page==='returns') loadAdminReturns();
@@ -298,6 +300,79 @@
       $('metric-customers').textContent=customerSummary.total ?? 0;
       $('pending-count').textContent=pending.total ?? pending.items?.length ?? 0;
     } catch(error) { if(error.message!=='Session expired.') showMessage(error.message,true); }
+  }
+
+  function analyticsCurrency(value) {
+    const currency=($('analytics-currency').value||'NGN').toUpperCase();
+    return new Intl.NumberFormat('en-NG',{style:'currency',currency,maximumFractionDigits:2}).format(Number(value||0));
+  }
+  function analyticsCsvCell(value) {
+    const text=String(value??'');
+    return '"' + text.replace(/"/g,'""') + '"';
+  }
+  async function loadAnalyticsReports() {
+    const metrics=$('analytics-metrics');
+    const trend=$('analytics-trend');
+    $('export-analytics').disabled=true;
+    metrics.innerHTML='<div class="loading-state">Loading marketplace reports…</div>';
+    trend.innerHTML='<div class="loading-state">Loading revenue trend…</div>';
+    try {
+      if(!$('analytics-from').value||!$('analytics-to').value) {
+        const today=new Date();
+        const to=today.toISOString().slice(0,10);
+        const from=new Date(today.getTime()-29*86400000).toISOString().slice(0,10);
+        $('analytics-from').value=from;$('analytics-to').value=to;
+      }
+      const params=new URLSearchParams({from:$('analytics-from').value,to:$('analytics-to').value,currency:$('analytics-currency').value});
+      const report=await api('/admin/reports/summary?'+params.toString());
+      analyticsData=report;
+      const s=report.summary||{};
+      metrics.innerHTML=[
+        ['Gross sales',analyticsCurrency(s.grossSales),'Successful paid orders only'],
+        ['Net revenue',analyticsCurrency(s.netRevenue),'After completed refunds'],
+        ['Paid orders',Number(s.paidOrders||0).toLocaleString(),'Successful payments; cancelled/refunded orders excluded'],
+        ['Average order value',analyticsCurrency(s.averageOrderValue),'Gross sales ÷ paid orders'],
+        ['Refunds',analyticsCurrency(s.completedRefunds),Number(s.refundCount||0).toLocaleString()+' completed refund(s)'],
+        ['All orders',Number(s.totalOrders||0).toLocaleString(),'Orders created in selected period']
+      ].map((item,index)=>'<article class="metric-card '+(index===1?'highlight':'')+'"><span>'+escapeHtml(item[0])+'</span><strong>'+escapeHtml(item[1])+'</strong><small>'+escapeHtml(item[2])+'</small></article>').join('');
+      const trendRows=report.revenueTrend||[];
+      trend.innerHTML=trendRows.length?'<table class="analytics-table"><thead><tr><th>Date (UTC)</th><th>Paid orders</th><th>Gross sales</th></tr></thead><tbody>'+trendRows.map(item=>'<tr><td>'+escapeHtml(item.date)+'</td><td>'+Number(item.orders||0).toLocaleString()+'</td><td>'+escapeHtml(analyticsCurrency(item.sales))+'</td></tr>').join('')+'</tbody></table>':'<div class="empty-state">No successful paid orders in this date range.</div>';
+      const orderStatuses=report.ordersByStatus||{};
+      const statusLabels=['PENDING','PAID','PROCESSING','SHIPPED','DELIVERED','CANCELLED','REFUNDED'];
+      $('analytics-order-status').innerHTML=statusLabels.map(status=>'<div class="analytics-status-row"><span>'+escapeHtml(status.replaceAll('_',' '))+'</span><strong>'+Number(orderStatuses[status]||0).toLocaleString()+'</strong></div>').join('');
+      const payments=report.paymentsByStatus||[];
+      $('analytics-payment-status').innerHTML=payments.length?'<table class="analytics-table"><thead><tr><th>Status</th><th>Records</th><th>Amount</th></tr></thead><tbody>'+payments.map(item=>'<tr><td><span class="status-pill '+statusClass(item.status)+'">'+escapeHtml(item.status)+'</span></td><td>'+Number(item.count||0).toLocaleString()+'</td><td>'+escapeHtml(analyticsCurrency(item.amount))+'</td></tr>').join('')+'</tbody></table>':'<div class="empty-state">No payment records in this date range.</div>';
+      const vendors=report.vendorPerformance||[];
+      $('analytics-vendors').innerHTML=vendors.length?'<table class="analytics-table"><thead><tr><th>Vendor</th><th>Seller credits</th><th>Commission</th></tr></thead><tbody>'+vendors.map(item=>'<tr><td>'+escapeHtml(item.vendorName)+'</td><td>'+escapeHtml(analyticsCurrency(item.sellerCredits))+'</td><td>'+escapeHtml(analyticsCurrency(item.marketplaceCommission))+'</td></tr>').join('')+'</tbody></table>':'<div class="empty-state">No seller ledger entries were posted in this period. This does not imply that no orders were placed.</div>';
+      $('analytics-period-note').textContent='Report period: '+$('analytics-from').value+' to '+$('analytics-to').value+' · '+report.currency+' · UTC calendar days · Generated '+date(report.generatedAt);
+      $('analytics-definitions').textContent=Object.values(report.definitions||{}).join(' ');
+      $('export-analytics').disabled=false;
+    } catch(error) {
+      analyticsData=null;
+      metrics.innerHTML='<div class="empty-state"><strong>Unable to load reports</strong>'+escapeHtml(error.message)+'</div>';
+      trend.innerHTML='<div class="empty-state">Report data is unavailable.</div>';
+      $('analytics-order-status').innerHTML='';$('analytics-payment-status').innerHTML='';$('analytics-vendors').innerHTML='';
+      if(error.message!=='Session expired.')showMessage(error.message,true);
+    }
+  }
+  function exportAnalyticsCsv() {
+    if(!analyticsData)return;
+    const report=analyticsData, s=report.summary||{};
+    const rows=[
+      ['NexaMarket analytics report'],['From', $('analytics-from').value],['To',$('analytics-to').value],['Currency',report.currency],[],
+      ['Metric','Value'],['Total orders',s.totalOrders],['Payment records',s.totalPaymentRecords],['Paid orders',s.paidOrders],['Gross sales',s.grossSales],['Completed refunds',s.completedRefunds],['Net revenue',s.netRevenue],['Average order value',s.averageOrderValue],['Refund count',s.refundCount],[],
+      ['Revenue trend'],['Date (UTC)','Paid orders','Gross sales'],
+      ...(report.revenueTrend||[]).map(item=>[item.date,item.orders,item.sales]),[],
+      ['Payment status'],['Status','Payment records','Amount'],
+      ...(report.paymentsByStatus||[]).map(item=>[item.status,item.count,item.amount]),[],
+      ['Vendor ledger performance'],['Vendor','Seller credits','Marketplace commission','Ledger entries'],
+      ...(report.vendorPerformance||[]).map(item=>[item.vendorName,item.sellerCredits,item.marketplaceCommission,item.ledgerEntries])
+    ];
+    const csv=rows.map(row=>row.map(analyticsCsvCell).join(',')).join('\r\n');
+    const blob=new Blob(['\\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+    const url=URL.createObjectURL(blob), link=document.createElement('a');
+    link.href=url;link.download='nexamarket-analytics-'+$('analytics-from').value+'-to-'+$('analytics-to').value+'.csv';
+    document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
   }
 
   // Business verification is a manual CAC review; never infer approval from an uploaded file.
@@ -1789,7 +1864,10 @@
   $('agreement-next').addEventListener('click',()=>{if(agreementPage<agreementPages){agreementPage++;loadAgreementAcceptances();}});
   $('admin-theme').addEventListener('change',()=>{localStorage.setItem('nexa_admin_theme',$('admin-theme').value);applyAppearance();});
   $('admin-density').addEventListener('change',()=>{localStorage.setItem('nexa_admin_density',$('admin-density').value);applyAppearance();});
-  $('setup-form').addEventListener('submit',bootstrapAdmin);
+  $('refresh-analytics')?.addEventListener('click',loadAnalyticsReports);
+   $('apply-analytics-filters')?.addEventListener('click',loadAnalyticsReports);
+   $('export-analytics')?.addEventListener('click',exportAnalyticsCsv);
+   $('setup-form').addEventListener('submit',bootstrapAdmin);
   $('toggle-setup').addEventListener('click',()=>{$('setup-form').hidden=!$('setup-form').hidden;$('setup-success').hidden=true;$('setup-error').hidden=true;});
   $('cancel-setup').addEventListener('click',()=>{$('setup-form').hidden=true;});
   $('logout-button').addEventListener('click',()=>signOut());
