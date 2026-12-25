@@ -11,6 +11,7 @@ type StoreSettings = { bankName?: string | null; bankAccountName?: string | null
 type SavedAddress = { id:string; label:string; fullName:string; phone:string; addressLine1:string; addressLine2?:string|null; city:string; state:string; postalCode?:string|null; country:string; deliveryInstructions?:string|null; isDefault:boolean };
 type DeliveryMethod = { id:string; methodName:string; fee:number|string; currency:string; minDeliveryDays:number; maxDeliveryDays:number };
 type DeliveryQuote = { available:boolean; methods:DeliveryMethod[] };
+type CheckoutRewards = { pointsBalance:number; redemptionEnabled:boolean; redemptionTerms?:{pointsPerNaira:number;minimumRedemptionPoints:number;maximumRedemptionPercent:number}|null };
 
 export default function CheckoutPage() {
   const { t } = useMarketplacePreferences();
@@ -20,13 +21,15 @@ export default function CheckoutPage() {
   const [error, setError] = useState('');
   const [savedAddresses,setSavedAddresses]=useState<SavedAddress[]>([]);
   const [storeSettings,setStoreSettings]=useState<StoreSettings>({});
+  const [checkoutRewards,setCheckoutRewards]=useState<CheckoutRewards|null>(null);
+  const [redeemPoints,setRedeemPoints]=useState(0);
   const [paymentMethod,setPaymentMethod]=useState<'PAYSTACK'|'BANK_TRANSFER'|'CASH_ON_DELIVERY'>('PAYSTACK');
   const [selectedAddress,setSelectedAddress]=useState('');
   const [deliveryQuote,setDeliveryQuote]=useState<{status:'idle'|'loading'|'available'|'unavailable'|'error';quote?:DeliveryQuote}>({status:'idle'});
   const [address, setAddress] = useState({
     fullName: '', phone: '', addressLine1: '', addressLine2: '', city: '', state: '', postalCode: '', country: 'Nigeria', deliveryInstructions: '',
   });
-  useEffect(()=>{let active=true;fetch('/api/store-settings',{cache:'no-store'}).then(r=>r.ok?r.json():null).then((data:StoreSettings|null)=>{if(active&&data)setStoreSettings(data);}).catch(()=>undefined);fetch('/api/addresses',{cache:'no-store'}).then(async response=>{if(!response.ok)return[];return response.json();}).then((data:SavedAddress[])=>{if(!active||!Array.isArray(data))return;setSavedAddresses(data);const preferred=data.find(item=>item.isDefault)||data[0];if(preferred){setSelectedAddress(preferred.id);setAddress({fullName:preferred.fullName,phone:preferred.phone,addressLine1:preferred.addressLine1,addressLine2:preferred.addressLine2||'',city:preferred.city,state:preferred.state,postalCode:preferred.postalCode||'',country:preferred.country,deliveryInstructions:preferred.deliveryInstructions||''});}}).catch(()=>undefined);return()=>{active=false;};},[]);
+  useEffect(()=>{let active=true;fetch('/api/rewards/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).then((data:CheckoutRewards|null)=>{if(active&&data)setCheckoutRewards(data);}).catch(()=>undefined);fetch('/api/store-settings',{cache:'no-store'}).then(r=>r.ok?r.json():null).then((data:StoreSettings|null)=>{if(active&&data)setStoreSettings(data);}).catch(()=>undefined);fetch('/api/addresses',{cache:'no-store'}).then(async response=>{if(!response.ok)return[];return response.json();}).then((data:SavedAddress[])=>{if(!active||!Array.isArray(data))return;setSavedAddresses(data);const preferred=data.find(item=>item.isDefault)||data[0];if(preferred){setSelectedAddress(preferred.id);setAddress({fullName:preferred.fullName,phone:preferred.phone,addressLine1:preferred.addressLine1,addressLine2:preferred.addressLine2||'',city:preferred.city,state:preferred.state,postalCode:preferred.postalCode||'',country:preferred.country,deliveryInstructions:preferred.deliveryInstructions||''});}}).catch(()=>undefined);return()=>{active=false;};},[]);
   useEffect(() => {
     const country = address.country.trim();
     const state = address.state.trim();
@@ -46,10 +49,16 @@ export default function CheckoutPage() {
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [address.country, address.state, address.city]);
   const subtotal = items.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
+  const redemptionTerms = checkoutRewards?.redemptionTerms;
+  const pointsPerNaira = redemptionTerms?.pointsPerNaira ?? 0;
+  const maxDiscountNaira = redemptionTerms ? Math.floor(subtotal * redemptionTerms.maximumRedemptionPercent / 100) : 0;
+  const maxRedeemablePoints = pointsPerNaira > 0 ? Math.floor(Math.min(checkoutRewards?.pointsBalance ?? 0, maxDiscountNaira * pointsPerNaira) / pointsPerNaira) * pointsPerNaira : 0;
+  const appliedPreviewPoints = pointsPerNaira > 0 ? Math.min(Math.floor(Math.max(0, redeemPoints) / pointsPerNaira) * pointsPerNaira, maxRedeemablePoints) : 0;
+  const rewardDiscountPreview = pointsPerNaira > 0 ? appliedPreviewPoints / pointsPerNaira : 0;
   // Keep the same request key across refreshes/retries for an unchanged cart.
   // The cart fingerprint prevents a previous checkout attempt from being reused
   // after the customer changes products or quantities.
-  const checkoutFingerprint = JSON.stringify({paymentMethod,address,items:items.map(line => [line.product.id, line.quantity]).sort(([a], [b]) => String(a).localeCompare(String(b)))});
+  const checkoutFingerprint = JSON.stringify({paymentMethod,address,redeemPoints:appliedPreviewPoints,items:items.map(line => [line.product.id, line.quantity]).sort(([a], [b]) => String(a).localeCompare(String(b)))});
   const stockValid = items.every(line => line.product.stock >= line.quantity && line.product.stock > 0);
   function update(field: keyof typeof address, value: string) { setSelectedAddress('');setAddress(current => ({ ...current, [field]: value })); }
   function chooseSaved(id:string){setSelectedAddress(id);const selected=savedAddresses.find(item=>item.id===id);if(selected)setAddress({fullName:selected.fullName,phone:selected.phone,addressLine1:selected.addressLine1,addressLine2:selected.addressLine2||'',city:selected.city,state:selected.state,postalCode:selected.postalCode||'',country:selected.country,deliveryInstructions:selected.deliveryInstructions||''});else setAddress({fullName:'',phone:'',addressLine1:'',addressLine2:'',city:'',state:'',postalCode:'',country:'Nigeria',deliveryInstructions:''});}
@@ -71,7 +80,7 @@ export default function CheckoutPage() {
       requestKey = crypto.randomUUID();
       try { window.localStorage.setItem(idempotencyStorageKey, requestKey); } catch { /* continue with an in-memory request key */ }
     }
-      const response = await fetch('/api/orders', {method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':requestKey},body:JSON.stringify({shippingAddress:address,paymentMethod,...(selectedAddress?{addressId:selectedAddress}:{})})});
+      const response = await fetch('/api/orders', {method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':requestKey},body:JSON.stringify({shippingAddress:address,paymentMethod,redeemPoints:appliedPreviewPoints,...(selectedAddress?{addressId:selectedAddress}:{})})});
       const data = await response.json();
       if (!response.ok) {if(response.status===401)setError('Please sign in before placing your order.');else setError(typeof data.message==='string'?data.message:'We could not place your order. Please review your cart and try again.');return;}
       try { window.localStorage.removeItem(idempotencyStorageKey); } catch { /* order creation already succeeded */ }
@@ -122,6 +131,14 @@ export default function CheckoutPage() {
             </div>
           ))}
         </section>
+        {checkoutRewards?.redemptionEnabled && redemptionTerms && <section className="checkout-loyalty-redemption" aria-labelledby="checkout-loyalty-heading">
+          <div><p className="eyebrow">NEXAMARKET REWARDS</p><h2 id="checkout-loyalty-heading">Use your loyalty points</h2><p>You have <strong>{checkoutRewards.pointsBalance.toLocaleString()} points</strong> available. Every {pointsPerNaira.toLocaleString()} points gives ₦1 off eligible items.</p></div>
+          <label htmlFor="checkout-redeem-points">Points to redeem</label>
+          <div className="checkout-redeem-controls"><input id="checkout-redeem-points" type="number" inputMode="numeric" min={0} max={maxRedeemablePoints} step={pointsPerNaira} value={redeemPoints || ''} onChange={event=>setRedeemPoints(Math.max(0,Math.min(maxRedeemablePoints,Number.parseInt(event.target.value||'0',10)||0)))} placeholder="Enter points"/><button type="button" onClick={()=>setRedeemPoints(maxRedeemablePoints)} disabled={maxRedeemablePoints<redemptionTerms.minimumRedemptionPoints}>Use maximum</button></div>
+          <p className="checkout-loyalty-hint">Minimum redemption: {redemptionTerms.minimumRedemptionPoints.toLocaleString()} points. Maximum discount: {redemptionTerms.maximumRedemptionPercent}% of item subtotal.</p>
+          {appliedPreviewPoints>0 && <p className="checkout-loyalty-applied">{appliedPreviewPoints.toLocaleString()} points selected · Estimated discount <strong><MoneyDisplay amount={rewardDiscountPreview}/></strong></p>}
+          {maxRedeemablePoints<redemptionTerms.minimumRedemptionPoints && <p className="checkout-loyalty-hint">This order does not currently meet the minimum redemption requirement.</p>}
+        </section>}
         <section className="checkout-payment-methods" aria-labelledby="payment-method-heading">
           <h2 id="payment-method-heading">Payment method</h2>
           <label className="checkout-payment-option"><input type="radio" name="paymentMethod" value="PAYSTACK" checked={paymentMethod==='PAYSTACK'} onChange={()=>setPaymentMethod('PAYSTACK')} /><span><strong>Pay online</strong><small>Choose card, bank transfer or USSD on your NexaMarket order page. Card entry uses a secure Paystack surface; other supported channels use NexaMarket payment instructions.</small></span></label>
@@ -132,8 +149,8 @@ export default function CheckoutPage() {
         {error && <p className="checkout-error" role="alert">{error} {error.includes('sign in') && <Link href="/login">Sign in</Link>}</p>}
         <button className="checkout-submit" type="submit" disabled={busy || !stockValid}>{busy ? 'Submitting request…' : t('submitOrder')}</button>
       </form>
-      <aside className="checkout-summary"><h2>{t('orderSummary')}</h2><p>{count} {count === 1 ? 'item' : 'items'} from {new Set(items.map(item=>item.product.vendorSlug)).size} seller(s)</p>{items.map(({product,quantity})=><div className="checkout-summary-item" key={product.id}><span>{product.name} × {quantity}</span><strong><MoneyDisplay amount={product.price*quantity} /></strong></div>)}<div className="checkout-summary-total"><span>Items subtotal</span><strong><MoneyDisplay amount={subtotal} /></strong></div><div className="checkout-summary-total"><span>Delivery</span><strong>{deliveryQuote.status === "available" && deliveryQuote.quote?.methods[0] ? <MoneyDisplay amount={Number(deliveryQuote.quote.methods[0].fee)} /> : deliveryQuote.status === "loading" ? "Checking…" : deliveryQuote.status === "unavailable" ? "Unavailable" : "Confirmed at order creation"}</strong></div>
-        {deliveryQuote.status === "available" && deliveryQuote.quote?.methods[0] && <div className="checkout-summary-total"><span>Estimated total</span><strong><MoneyDisplay amount={subtotal + Number(deliveryQuote.quote.methods[0].fee)} /></strong></div>}
+      <aside className="checkout-summary"><h2>{t('orderSummary')}</h2><p>{count} {count === 1 ? 'item' : 'items'} from {new Set(items.map(item=>item.product.vendorSlug)).size} seller(s)</p>{items.map(({product,quantity})=><div className="checkout-summary-item" key={product.id}><span>{product.name} × {quantity}</span><strong><MoneyDisplay amount={product.price*quantity} /></strong></div>)}<div className="checkout-summary-total"><span>Items subtotal</span><strong><MoneyDisplay amount={subtotal} /></strong></div>{rewardDiscountPreview>0&&<div className="checkout-summary-total"><span>Loyalty points discount</span><strong>−<MoneyDisplay amount={rewardDiscountPreview}/></strong></div>}<div className="checkout-summary-total"><span>Delivery</span><strong>{deliveryQuote.status === "available" && deliveryQuote.quote?.methods[0] ? <MoneyDisplay amount={Number(deliveryQuote.quote.methods[0].fee)} /> : deliveryQuote.status === "loading" ? "Checking…" : deliveryQuote.status === "unavailable" ? "Unavailable" : "Confirmed at order creation"}</strong></div>
+        {deliveryQuote.status === "available" && deliveryQuote.quote?.methods[0] && <div className="checkout-summary-total"><span>Estimated total</span><strong><MoneyDisplay amount={subtotal + Number(deliveryQuote.quote.methods[0].fee) - rewardDiscountPreview} /></strong></div>}
         <small>Final delivery charges are revalidated by the marketplace when your order is created.</small></aside>
     </div>
   </main>;
