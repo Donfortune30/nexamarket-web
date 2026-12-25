@@ -1864,7 +1864,10 @@
   $('agreement-next').addEventListener('click',()=>{if(agreementPage<agreementPages){agreementPage++;loadAgreementAcceptances();}});
   $('admin-theme').addEventListener('change',()=>{localStorage.setItem('nexa_admin_theme',$('admin-theme').value);applyAppearance();});
   $('admin-density').addEventListener('change',()=>{localStorage.setItem('nexa_admin_density',$('admin-density').value);applyAppearance();});
-  $('setup-form').addEventListener('submit',bootstrapAdmin);
+  $('refresh-analytics')?.addEventListener('click',loadAnalyticsReports);
+   $('apply-analytics-filters')?.addEventListener('click',loadAnalyticsReports);
+   $('export-analytics')?.addEventListener('click',exportAnalyticsCsv);
+   $('setup-form').addEventListener('submit',bootstrapAdmin);
   $('toggle-setup').addEventListener('click',()=>{$('setup-form').hidden=!$('setup-form').hidden;$('setup-success').hidden=true;$('setup-error').hidden=true;});
   $('cancel-setup').addEventListener('click',()=>{$('setup-form').hidden=true;});
   $('logout-button').addEventListener('click',()=>signOut());
