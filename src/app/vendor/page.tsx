@@ -58,7 +58,7 @@ export default async function VendorPage() {
     SUSPENDED: { title: 'Seller account suspended', description: vendor.reviewNote || 'Your seller account is currently suspended. Contact marketplace support for assistance.' },
   };
   const status = statusCopy[vendor.status] ?? statusCopy.PENDING;
-  let dashboard: { products: { total: number; active: number; lowStock: number; outOfStock: number }; orders: { PENDING: number; PROCESSING: number; SHIPPED: number; DELIVERED: number; CANCELLED: number }; paidOrders: number; grossPaidOrderValue: number; currency: string; revenueNote: string } | null = null;
+  let dashboard: { products: { total: number; active: number; lowStock: number; outOfStock: number }; orders: { PENDING: number; PROCESSING: number; SHIPPED: number; DELIVERED: number; CANCELLED: number }; paidOrders: number; grossPaidOrderValue: number; salesPerformance: { periodDays: number; currentPeriodGross: number; previousPeriodGross: number; changePercent: number | null; dailyGross: { date: string; amount: number }[] }; currency: string; revenueNote: string } | null = null;
   if (vendor.status === 'APPROVED') {
     try {
       const response = await fetch(`${baseUrl}/api/v1/vendors/dashboard`, { headers, cache: 'no-store' });
@@ -66,6 +66,8 @@ export default async function VendorPage() {
     } catch { /* Keep seller tools available if metrics are temporarily unavailable. */ }
   }
   const formatMoney = (amount: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: dashboard?.currency || 'NGN', maximumFractionDigits: 2 }).format(amount);
+  const salesBars = dashboard?.salesPerformance.dailyGross ?? [];
+  const maxDailyGross = Math.max(1, ...salesBars.map(day => day.amount));
 
   return <main className="vendor-page">
     <header className="vendor-header"><Link className="brand" href="/">NEXA<span>MARKET</span></Link><Link href="/account">My account</Link></header>
@@ -107,6 +109,17 @@ export default async function VendorPage() {
             <article><span>Delivered orders</span><strong>{dashboard.orders.DELIVERED}</strong><small>{dashboard.paidOrders} orders with confirmed payment</small></article>
             <article className="vendor-operations-revenue"><span>Gross paid order value</span><strong>{formatMoney(dashboard.grossPaidOrderValue)}</strong><small>{dashboard.revenueNote}</small></article>
           </div>
+          <section aria-label="Sales performance over the last 30 days" style={{ marginTop: 18, padding: 16, border: '1px solid #e2e8f0', borderRadius: 14, background: '#fff' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', gap: 12, flexWrap: 'wrap' }}>
+              <div><h3 style={{ margin: 0, color: '#172033', fontSize: 17 }}>Sales performance</h3><p style={{ margin: '5px 0 0', color: '#64748b', fontSize: 13 }}>Confirmed paid orders · last 30 days</p></div>
+              <div style={{ textAlign: 'right' }}><strong style={{ display: 'block', color: '#172033', fontSize: 20 }}>{formatMoney(dashboard.salesPerformance.currentPeriodGross)}</strong><small style={{ color: dashboard.salesPerformance.changePercent === null ? '#64748b' : dashboard.salesPerformance.changePercent >= 0 ? '#15803d' : '#b45309' }}>{dashboard.salesPerformance.changePercent === null ? 'No prior-period comparison' : `${dashboard.salesPerformance.changePercent > 0 ? '+' : ''}${dashboard.salesPerformance.changePercent}% vs previous 30 days`}</small></div>
+            </div>
+            {salesBars.some(day => day.amount > 0) ? <div role="img" aria-label="Daily gross value of confirmed paid orders for the last 30 days" style={{ display: 'grid', gridTemplateColumns: 'repeat(30,minmax(0,1fr))', alignItems: 'end', gap: 3, height: 118, marginTop: 18, borderBottom: '1px solid #cbd5e1', paddingBottom: 1 }}>
+              {salesBars.map(day => <div key={day.date} title={`${day.date}: ${formatMoney(day.amount)}`} aria-label={`${day.date}: ${formatMoney(day.amount)}`} style={{ height: `${Math.max(day.amount > 0 ? 5 : 1, (day.amount / maxDailyGross) * 100)}%`, background: day.amount > 0 ? '#3159a5' : '#e2e8f0', borderRadius: '4px 4px 0 0', minWidth: 0 }} />)}
+            </div> : <p style={{ margin: '18px 0 0', color: '#64748b', fontSize: 13 }}>No confirmed paid orders were recorded in the last 30 days.</p>}
+            <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b', fontSize: 11, marginTop: 7 }}><span>{salesBars[0]?.date}</span><span>Daily gross sales</span><span>{salesBars[salesBars.length - 1]?.date}</span></div>
+            <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', marginTop: 12, color: '#475569', fontSize: 12 }}><span>Previous 30 days: <strong>{formatMoney(dashboard.salesPerformance.previousPeriodGross)}</strong></span><span>Current 30 days: <strong>{formatMoney(dashboard.salesPerformance.currentPeriodGross)}</strong></span></div>
+          </section>
         </section> : <p className="muted" role="status">Store tools are available. Operations metrics are temporarily unavailable.</p>}
         <div className="vendor-workspace-links"><Link className="button" href="/vendor/products">Manage products & inventory</Link><Link className="button" href="/vendor/orders">View customer orders</Link><Link className="button" href="/vendor/order-issues">Order issues &amp; disputes</Link><Link className="button" href="/vendor/payouts">Payouts & settlements</Link><Link className="button" href="/vendor/support">Customer conversations</Link><Link className="button" href="/vendor/questions">Product questions</Link></div>
       </>}

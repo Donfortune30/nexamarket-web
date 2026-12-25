@@ -13,7 +13,7 @@ jobs:
         with:
           node-version: 20
       - run: npm install --no-audit --no-fund
-      - run: node --test test/localization-coverage.test.cjs test/shipping-admin-currency.test.cjs test/pwa-manifest.test.cjs test/admin-readiness-navigation.test.cjs test/inventory-reconciliation-ui.test.cjs test/admin-settings-navigation.test.cjs test/admin-stale-paystack-ui.test.cjs test/app-localization-admin-customers.test.cjs test/support-workspaces.test.cjs test/paystack-channel-checkout.test.cjs test/nexamarket-app-storefront-ux.test.cjs test/royal-blue-buttons.test.cjs test/android-apk-pipeline.test.cjs test/admin-payment-attempt-history.test.cjs test/customer-order-disputes-ui.test.cjs test/customer-delivery-confirmation-ui.test.cjs test/admin-dispute-resolution-ui.test.cjs test/settlement-eligibility-ui.test.cjs
+      - run: node --test test/localization-coverage.test.cjs test/shipping-admin-currency.test.cjs test/pwa-manifest.test.cjs test/admin-readiness-navigation.test.cjs test/inventory-reconciliation-ui.test.cjs test/admin-settings-navigation.test.cjs test/admin-stale-paystack-ui.test.cjs test/app-localization-admin-customers.test.cjs test/support-workspaces.test.cjs test/paystack-channel-checkout.test.cjs test/nexamarket-app-storefront-ux.test.cjs test/royal-blue-buttons.test.cjs test/android-apk-pipeline.test.cjs test/admin-payment-attempt-history.test.cjs test/customer-order-disputes-ui.test.cjs test/customer-delivery-confirmation-ui.test.cjs test/admin-dispute-resolution-ui.test.cjs test/seller-performance-analytics-ui.test.cjs test/settlement-eligibility-ui.test.cjs
       - run: npm run build
       - name: Validate standalone admin console assets
         run: |
