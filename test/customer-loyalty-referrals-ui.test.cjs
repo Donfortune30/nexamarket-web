@@ -30,3 +30,15 @@ test('rewards API proxy forwards the authenticated session to the API service', 
   assert.match(route, /Authorization/);
   assert.match(route, /api\/v1\/rewards\/me/);
 });
+
+test('Admin Console exposes controls for reward earning, referral bonuses and safe redemption configuration', () => {
+  const html = read('admin-console/index.html');
+  const js = read('admin-console/app.js');
+  assert.match(html, /data-page="loyalty-rewards"/);
+  assert.match(html, /id="rewards-program-form"/);
+  assert.match(html, /id="rewards-program-active"/);
+  assert.match(html, /id="rewards-redemption-enabled"/);
+  assert.match(js, /\/rewards\/admin\/program/);
+  assert.match(js, /loadRewardsProgram/);
+  assert.match(js, /saveRewardsProgram/);
+});
