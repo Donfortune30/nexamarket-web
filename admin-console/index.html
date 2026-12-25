@@ -178,7 +178,7 @@
         <div class="toolbar analytics-filters">
           <label>From date<input id="analytics-from" type="date"></label>
           <label>To date<input id="analytics-to" type="date"></label>
-          <label>Currency<select id="analytics-currency"><option value="NGN">NGN — Naira</option><option value="USD">USD — US Dollar</option><option value="GBP">GBP — Pound</option><option value="EUR">EUR — Euro</option></select></label>
+          <label>Currency<input id="analytics-currency" type="text" value="NGN" maxlength="3" pattern="[A-Za-z]{3}" autocomplete="off" aria-label="Three-letter currency code"></label>
           <button id="apply-analytics-filters" class="primary-button">Apply filters</button>
           <button id="export-analytics" class="secondary-button" disabled>Export CSV</button>
         </div>
