@@ -73,18 +73,38 @@
         <button class="nav-link active" data-page="overview"><span class="nav-icon">◫</span> Overview</button>
         <button class="nav-link" data-page="launch-readiness"><span class="nav-icon">✓</span> Launch readiness</button>
         <button class="nav-link" data-page="customers"><span class="nav-icon">♧</span> Customers</button>
-        <button class="nav-link" data-page="products"><span class="nav-icon">▧</span> Products</button>
-        <button class="nav-link" data-page="categories"><span class="nav-icon">▦</span> Categories</button>
-        <button class="nav-link" data-page="reviews"><span class="nav-icon">★</span> Reviews</button>
-        <button class="nav-link" data-page="vendors"><span class="nav-icon">♙</span> Vendors <span id="pending-count" class="nav-count">0</span></button>
-        <button class="nav-link" data-page="business-verifications"><span class="nav-icon">▣</span> Business verification</button>
-        <button class="nav-link" data-page="orders"><span class="nav-icon">▤</span> Orders</button>
-        <button class="nav-link" data-page="fulfilment"><span class="nav-icon">◷</span> Fulfilment monitoring</button>
-        <button class="nav-link" data-page="disputes"><span class="nav-icon">⚑</span> Order disputes</button>
-        <button class="nav-link" data-page="returns"><span class="nav-icon">↩</span> Returns &amp; exchanges</button>
-        <button class="nav-link" data-page="payments"><span class="nav-icon">₦</span> Manual payments</button>
-        <button class="nav-link" data-page="payouts"><span class="nav-icon">₦</span> Seller payouts</button>
-        <button class="nav-link" data-page="ledger"><span class="nav-icon">▥</span> Financial ledger</button>
+        <div class="nav-group" id="catalog-nav-group">
+          <button class="nav-group-toggle" id="catalog-nav-toggle" type="button" aria-expanded="false" aria-controls="catalog-nav-menu"><span class="nav-icon">▧</span><span>Catalogue</span><span class="nav-group-chevron" aria-hidden="true">▾</span></button>
+          <div class="nav-submenu" id="catalog-nav-menu" hidden>
+            <button class="nav-link nav-sub-link" data-page="products"><span class="nav-sub-dot"></span> Products</button>
+            <button class="nav-link nav-sub-link" data-page="categories"><span class="nav-sub-dot"></span> Categories</button>
+            <button class="nav-link nav-sub-link" data-page="reviews"><span class="nav-sub-dot"></span> Reviews &amp; ratings</button>
+          </div>
+        </div>
+        <div class="nav-group" id="vendors-nav-group">
+          <button class="nav-group-toggle" id="vendors-nav-toggle" type="button" aria-expanded="false" aria-controls="vendors-nav-menu"><span class="nav-icon">♙</span><span>Vendors</span><span id="pending-count" class="nav-count">0</span><span class="nav-group-chevron" aria-hidden="true">▾</span></button>
+          <div class="nav-submenu" id="vendors-nav-menu" hidden>
+            <button class="nav-link nav-sub-link" data-page="vendors"><span class="nav-sub-dot"></span> Vendor management</button>
+            <button class="nav-link nav-sub-link" data-page="business-verifications"><span class="nav-sub-dot"></span> Business verification</button>
+          </div>
+        </div>
+        <div class="nav-group" id="orders-nav-group">
+          <button class="nav-group-toggle" id="orders-nav-toggle" type="button" aria-expanded="false" aria-controls="orders-nav-menu"><span class="nav-icon">▤</span><span>Orders &amp; fulfilment</span><span class="nav-group-chevron" aria-hidden="true">▾</span></button>
+          <div class="nav-submenu" id="orders-nav-menu" hidden>
+            <button class="nav-link nav-sub-link" data-page="orders"><span class="nav-sub-dot"></span> Orders</button>
+            <button class="nav-link nav-sub-link" data-page="fulfilment"><span class="nav-sub-dot"></span> Fulfilment monitoring</button>
+            <button class="nav-link nav-sub-link" data-page="disputes"><span class="nav-sub-dot"></span> Order disputes</button>
+            <button class="nav-link nav-sub-link" data-page="returns"><span class="nav-sub-dot"></span> Returns &amp; exchanges</button>
+          </div>
+        </div>
+        <div class="nav-group" id="payment-nav-group">
+          <button class="nav-group-toggle" id="payment-nav-toggle" type="button" aria-expanded="false" aria-controls="payment-nav-menu"><span class="nav-icon">₦</span><span>Payment</span><span class="nav-group-chevron" aria-hidden="true">▾</span></button>
+          <div class="nav-submenu" id="payment-nav-menu" hidden>
+            <button class="nav-link nav-sub-link" data-page="payments"><span class="nav-sub-dot"></span> Manual payments</button>
+            <button class="nav-link nav-sub-link" data-page="payouts"><span class="nav-sub-dot"></span> Seller payouts</button>
+            <button class="nav-link nav-sub-link" data-page="ledger"><span class="nav-sub-dot"></span> Financial ledger</button>
+          </div>
+        </div>
         <div class="nav-group" id="support-nav-group">
           <button class="nav-group-toggle" id="support-nav-toggle" type="button" aria-expanded="false" aria-controls="support-nav-menu"><span class="nav-icon">✉</span><span>Support</span><span class="nav-group-chevron" aria-hidden="true">▾</span></button>
           <div class="nav-submenu" id="support-nav-menu" hidden>
@@ -92,11 +112,16 @@
             <button class="nav-link nav-sub-link" data-page="support-contacts"><span class="nav-sub-dot"></span> Support email &amp; phone</button>
           </div>
         </div>
-        <button class="nav-link" data-page="newsletter"><span class="nav-icon">✉</span> Newsletter</button>
-        <button class="nav-link" data-page="agreements"><span class="nav-icon">▤</span> Agreement audit</button>
-        <button class="nav-link" data-page="store-settings"><span class="nav-icon">⚙</span> Store settings</button>
-        <button class="nav-link" data-page="shipping-rates"><span class="nav-icon">⇢</span> Shipping rates</button>
-        <button class="nav-link" data-page="merchandising"><span class="nav-icon">✦</span> Merchandising</button>
+        <div class="nav-group" id="growth-nav-group">
+          <button class="nav-group-toggle" id="growth-nav-toggle" type="button" aria-expanded="false" aria-controls="growth-nav-menu"><span class="nav-icon">✦</span><span>Marketplace settings</span><span class="nav-group-chevron" aria-hidden="true">▾</span></button>
+          <div class="nav-submenu" id="growth-nav-menu" hidden>
+            <button class="nav-link nav-sub-link" data-page="newsletter"><span class="nav-sub-dot"></span> Newsletter</button>
+            <button class="nav-link nav-sub-link" data-page="agreements"><span class="nav-sub-dot"></span> Agreement audit</button>
+            <button class="nav-link nav-sub-link" data-page="store-settings"><span class="nav-sub-dot"></span> Store settings</button>
+            <button class="nav-link nav-sub-link" data-page="shipping-rates"><span class="nav-sub-dot"></span> Shipping rates</button>
+            <button class="nav-link nav-sub-link" data-page="merchandising"><span class="nav-sub-dot"></span> Merchandising</button>
+          </div>
+        </div>
       </nav>
       <div class="sidebar-spacer"></div>
       <div class="sidebar-security"><span class="secure-dot"></span><span><strong>Secure workspace</strong><small>Administrator session</small></span></div>
