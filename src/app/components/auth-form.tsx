@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 
 type AuthFormProps = { mode: 'login' | 'register' };
@@ -8,6 +8,8 @@ type AuthFormProps = { mode: 'login' | 'register' };
 export default function AuthForm({ mode }: AuthFormProps) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [referralCode, setReferralCode] = useState('');
+  useEffect(() => { const code = new URLSearchParams(window.location.search).get('ref'); if (code) setReferralCode(code.trim().toUpperCase()); }, []);
   const isRegister = mode === 'register';
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -23,6 +25,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
           password: String(form.get('password') || ''),
           acceptTerms: form.get('acceptTerms') === 'on',
           acceptPrivacy: form.get('acceptPrivacy') === 'on',
+          referralCode: String(form.get('referralCode') || '').trim() || undefined,
         }
       : {
           email: String(form.get('email') || ''),
@@ -53,6 +56,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         <label className="field-required" htmlFor="lastName">Last name</label>
         <input id="lastName" name="lastName" autoComplete="family-name" required maxLength={60} />
       </>}
+      {isRegister && <><label htmlFor="referralCode">Referral code <span className="muted">(Optional)</span></label><input id="referralCode" name="referralCode" autoComplete="off" maxLength={24} value={referralCode} onChange={event => setReferralCode(event.target.value.toUpperCase())} placeholder="Enter a friend's code" /></>}
       <label className="field-required" htmlFor="email">Email address</label>
       <input id="email" name="email" type="email" autoComplete="email" required maxLength={254} />
       <label className="field-required" htmlFor="password">Password</label>
