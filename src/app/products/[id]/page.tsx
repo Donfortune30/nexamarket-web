@@ -9,6 +9,7 @@ import ProductQuestionSection from '../../components/product-question-section';
 import BackInStockButton from './back-in-stock-button';
 import ProductDiscoverySection, { type DiscoveryProduct } from '../../components/product-discovery-section';
 import ProductPurchasePanel from '../../components/product-purchase-panel';
+import { getApiBaseUrl } from '../../../lib/api-url';
 
 export const dynamic = 'force-dynamic';
 
