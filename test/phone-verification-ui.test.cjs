@@ -19,3 +19,9 @@ test('customer profile cannot bypass OTP by directly editing the phone field', (
   assert.doesNotMatch(settings, /customer-phone/);
   assert.match(settings, /useState\(\{ firstName, lastName \}\)/);
 });
+
+
+test('seller account also exposes the shared phone verification flow', () => {
+  const page = read('src/app/vendor/page.tsx');
+  assert.match(page, /PhoneVerificationPanel/);
+});
