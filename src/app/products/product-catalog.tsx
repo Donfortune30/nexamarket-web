@@ -31,6 +31,9 @@ export default function ProductCatalog() {
   const [query, setQuery] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState('');
   const [category, setCategory] = useState('');
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
+  const [inStockOnly, setInStockOnly] = useState(false);
   const [displaySection, setDisplaySection] = useState('');
   const [sort, setSort] = useState('newest');
   const [page, setPage] = useState(1);
@@ -44,6 +47,9 @@ export default function ProductCatalog() {
     const params = new URLSearchParams(window.location.search);
     const initialQuery = params.get('q') || '';
     const initialCategory = params.get('category') || '';
+    const initialMinPrice = params.get('minPrice') || '';
+    const initialMaxPrice = params.get('maxPrice') || '';
+    const initialInStockOnly = params.get('inStockOnly') === 'true';
     const requestedDisplaySection = params.get('displaySection') || '';
     const initialDisplaySection = ['STANDARD', 'NEW_ARRIVAL', 'SPECIAL_OFFER'].includes(requestedDisplaySection) ? requestedDisplaySection : '';
     const requestedSort = params.get('sort') || 'newest';
@@ -52,6 +58,9 @@ export default function ProductCatalog() {
     const initialPage = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, 10000) : 1;
     setQuery(initialQuery);
     setSubmittedQuery(initialQuery);
+    setMinPrice(initialMinPrice);
+    setMaxPrice(initialMaxPrice);
+    setInStockOnly(initialInStockOnly);
     setDisplaySection(initialDisplaySection);
     setSort(initialSort);
     setPage(initialPage);
@@ -72,13 +81,16 @@ export default function ProductCatalog() {
     const params = new URLSearchParams();
     if (submittedQuery) params.set('q', submittedQuery);
     if (category) params.set('category', category);
+    if (minPrice) params.set('minPrice', minPrice);
+    if (maxPrice) params.set('maxPrice', maxPrice);
+    if (inStockOnly) params.set('inStockOnly', 'true');
     if (displaySection) params.set('displaySection', displaySection);
     if (sort !== 'newest') params.set('sort', sort);
     if (page > 1) params.set('page', String(page));
     const queryString = params.toString();
     const nextUrl = queryString ? `/products?${queryString}` : '/products';
     window.history.replaceState(window.history.state, '', nextUrl);
-  }, [submittedQuery, category, displaySection, sort, page]);
+  }, [submittedQuery, category, minPrice, maxPrice, inStockOnly, displaySection, sort, page]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -88,6 +100,9 @@ export default function ProductCatalog() {
       const params = new URLSearchParams({ page: String(page), limit: '20', sort });
       if (submittedQuery) params.set('q', submittedQuery);
       if (category) params.set('category', category);
+      if (minPrice) params.set('minPrice', minPrice);
+      if (maxPrice) params.set('maxPrice', maxPrice);
+      if (inStockOnly) params.set('inStockOnly', 'true');
       if (displaySection) params.set('displaySection', displaySection);
       try {
         const response = await fetch(`/api/products?${params.toString()}`, { signal: controller.signal });
@@ -107,7 +122,7 @@ export default function ProductCatalog() {
     }
     load();
     return () => controller.abort();
-  }, [page, submittedQuery, category, displaySection, sort]);
+  }, [page, submittedQuery, category, minPrice, maxPrice, inStockOnly, displaySection, sort]);
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -136,6 +151,16 @@ export default function ProductCatalog() {
           <option value="NEW_ARRIVAL">New arrivals</option>
           <option value="SPECIAL_OFFER">Special offers</option>
         </select>
+      </label>
+      <label>Minimum price (NGN)
+        <input type="number" min="0" step="0.01" inputMode="decimal" value={minPrice} onChange={e => { setMinPrice(e.target.value); setPage(1); }} placeholder="No minimum" />
+      </label>
+      <label>Maximum price (NGN)
+        <input type="number" min="0" step="0.01" inputMode="decimal" value={maxPrice} onChange={e => { setMaxPrice(e.target.value); setPage(1); }} placeholder="No maximum" />
+      </label>
+      <label className="catalog-stock-filter">
+        <input type="checkbox" checked={inStockOnly} onChange={e => { setInStockOnly(e.target.checked); setPage(1); }} />
+        In-stock products only
       </label>
       <label>{t('sortBy')}
         <select value={sort} onChange={e => { setSort(e.target.value); setPage(1); }}>
