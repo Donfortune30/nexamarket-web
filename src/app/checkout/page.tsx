@@ -53,7 +53,8 @@ export default function CheckoutPage() {
   const pointsPerNaira = redemptionTerms?.pointsPerNaira ?? 0;
   const maxDiscountNaira = redemptionTerms ? Math.floor(subtotal * redemptionTerms.maximumRedemptionPercent / 100) : 0;
   const maxRedeemablePoints = pointsPerNaira > 0 ? Math.floor(Math.min(checkoutRewards?.pointsBalance ?? 0, maxDiscountNaira * pointsPerNaira) / pointsPerNaira) * pointsPerNaira : 0;
-  const appliedPreviewPoints = pointsPerNaira > 0 ? Math.min(Math.floor(Math.max(0, redeemPoints) / pointsPerNaira) * pointsPerNaira, maxRedeemablePoints) : 0;
+  const roundedRequestedPoints = pointsPerNaira > 0 ? Math.min(Math.floor(Math.max(0, redeemPoints) / pointsPerNaira) * pointsPerNaira, maxRedeemablePoints) : 0;
+  const appliedPreviewPoints = roundedRequestedPoints >= (redemptionTerms?.minimumRedemptionPoints ?? Number.MAX_SAFE_INTEGER) ? roundedRequestedPoints : 0;
   const rewardDiscountPreview = pointsPerNaira > 0 ? appliedPreviewPoints / pointsPerNaira : 0;
   // Keep the same request key across refreshes/retries for an unchanged cart.
   // The cart fingerprint prevents a previous checkout attempt from being reused
@@ -134,7 +135,7 @@ export default function CheckoutPage() {
         {checkoutRewards?.redemptionEnabled && redemptionTerms && <section className="checkout-loyalty-redemption" aria-labelledby="checkout-loyalty-heading">
           <div><p className="eyebrow">NEXAMARKET REWARDS</p><h2 id="checkout-loyalty-heading">Use your loyalty points</h2><p>You have <strong>{checkoutRewards.pointsBalance.toLocaleString()} points</strong> available. Every {pointsPerNaira.toLocaleString()} points gives ₦1 off eligible items.</p></div>
           <label htmlFor="checkout-redeem-points">Points to redeem</label>
-          <div className="checkout-redeem-controls"><input id="checkout-redeem-points" type="number" inputMode="numeric" min={0} max={maxRedeemablePoints} step={pointsPerNaira} value={redeemPoints || ''} onChange={event=>setRedeemPoints(Math.max(0,Math.min(maxRedeemablePoints,Number.parseInt(event.target.value||'0',10)||0)))} placeholder="Enter points"/><button type="button" onClick={()=>setRedeemPoints(maxRedeemablePoints)} disabled={maxRedeemablePoints<redemptionTerms.minimumRedemptionPoints}>Use maximum</button></div>
+          <div className="checkout-redeem-controls"><input id="checkout-redeem-points" type="number" inputMode="numeric" min={redemptionTerms.minimumRedemptionPoints} max={maxRedeemablePoints} step={pointsPerNaira} value={redeemPoints || ''} onChange={event=>setRedeemPoints(Math.max(0,Math.min(maxRedeemablePoints,Number.parseInt(event.target.value||'0',10)||0)))} placeholder="Enter points"/><button type="button" onClick={()=>setRedeemPoints(maxRedeemablePoints)} disabled={maxRedeemablePoints<redemptionTerms.minimumRedemptionPoints}>Use maximum</button></div>
           <p className="checkout-loyalty-hint">Minimum redemption: {redemptionTerms.minimumRedemptionPoints.toLocaleString()} points. Maximum discount: {redemptionTerms.maximumRedemptionPercent}% of item subtotal.</p>
           {appliedPreviewPoints>0 && <p className="checkout-loyalty-applied">{appliedPreviewPoints.toLocaleString()} points selected · Estimated discount <strong><MoneyDisplay amount={rewardDiscountPreview}/></strong></p>}
           {maxRedeemablePoints<redemptionTerms.minimumRedemptionPoints && <p className="checkout-loyalty-hint">This order does not currently meet the minimum redemption requirement.</p>}
