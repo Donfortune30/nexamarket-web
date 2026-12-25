@@ -18,7 +18,7 @@ test('environment manager uses authenticated API endpoints and never renders sec
   assert.match(app, /\/admin\/integrations\/render\/connection/);
   assert.match(app, /\/admin\/integrations\/render\/services/);
   assert.match(app, /Value hidden for security/);
-  assert.match(app, /type="password"/);
+  assert.match(html, /id="render-env-value" type="password"/);
   assert.match(app, /render-env-deploy/);
 });
 
