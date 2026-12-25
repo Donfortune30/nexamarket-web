@@ -60,7 +60,7 @@ export default async function VendorPage() {
     SUSPENDED: { title: 'Seller account suspended', description: vendor.reviewNote || 'Your seller account is currently suspended. Contact marketplace support for assistance.' },
   };
   const status = statusCopy[vendor.status] ?? statusCopy.PENDING;
-  let dashboard: { products: { total: number; active: number; lowStock: number; outOfStock: number }; orders: { PENDING: number; PROCESSING: number; SHIPPED: number; DELIVERED: number; CANCELLED: number }; paidOrders: number; grossPaidOrderValue: number; salesPerformance: { periodDays: number; currentPeriodGross: number; previousPeriodGross: number; changePercent: number | null; dailyGross: { date: string; amount: number }[] }; performanceInsights?: { periodDays: number; score: number | null; scoreStatus: string; completedOrders: number; deliveredOrders: number; cancelledOrders: number; fulfilmentRatePercent: number | null; returnRequests: number; returnRatePercent: number | null; approvedReviewCount: number; averageRating: number | null; scoreNote: string }; currency: string; revenueNote: string } | null = null;
+  let dashboard: { products: { total: number; active: number; lowStock: number; outOfStock: number }; orders: { PENDING: number; PROCESSING: number; SHIPPED: number; DELIVERED: number; CANCELLED: number }; paidOrders: number; grossPaidOrderValue: number; salesPerformance: { periodDays: number; currentPeriodGross: number; previousPeriodGross: number; changePercent: number | null; dailyGross: { date: string; amount: number }[] }; productPerformance?: { periodDays: number; topProducts: { productId: string; name: string; image: string | null; stock: number; status: string; unitsSold: number; grossSales: number; orderLines: number }[] }; performanceInsights?: { periodDays: number; score: number | null; scoreStatus: string; completedOrders: number; deliveredOrders: number; cancelledOrders: number; fulfilmentRatePercent: number | null; returnRequests: number; returnRatePercent: number | null; approvedReviewCount: number; averageRating: number | null; scoreNote: string }; currency: string; revenueNote: string } | null = null;
   if (vendor.status === 'APPROVED') {
     try {
       const response = await fetch(`${baseUrl}/api/v1/vendors/dashboard`, { headers, cache: 'no-store' });
@@ -123,6 +123,23 @@ export default async function VendorPage() {
             <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b', fontSize: 11, marginTop: 7 }}><span>{salesBars[0]?.date}</span><span>Daily gross sales</span><span>{salesBars[salesBars.length - 1]?.date}</span></div>
             <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', marginTop: 12, color: '#475569', fontSize: 12 }}><span>Previous 30 days: <strong>{formatMoney(dashboard.salesPerformance.previousPeriodGross)}</strong></span><span>Current 30 days: <strong>{formatMoney(dashboard.salesPerformance.currentPeriodGross)}</strong></span></div>
           </section>
+          {dashboard.productPerformance && <section aria-label="Best-selling products" style={{ marginTop: 18, padding: 16, border: '1px solid #e2e8f0', borderRadius: 14, background: '#fff' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', gap: 12, flexWrap: 'wrap' }}>
+              <div><h3 style={{ margin: 0, color: '#172033', fontSize: 17 }}>Best-selling products</h3><p style={{ margin: '5px 0 0', color: '#64748b', fontSize: 13 }}>Top products by confirmed paid sales · last {dashboard.productPerformance.periodDays} days</p></div>
+              <Link href="/vendor/products">Manage listings</Link>
+            </div>
+            {dashboard.productPerformance.topProducts.length ? <div style={{ overflowX: 'auto', marginTop: 12 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 460, fontSize: 13 }}>
+                <thead><tr style={{ textAlign: 'left', color: '#64748b' }}><th style={{ padding: '9px 8px' }}>Product</th><th style={{ padding: '9px 8px' }}>Units sold</th><th style={{ padding: '9px 8px' }}>Gross sales</th><th style={{ padding: '9px 8px' }}>Stock</th></tr></thead>
+                <tbody>{dashboard.productPerformance.topProducts.map(product => <tr key={product.productId} style={{ borderTop: '1px solid #e2e8f0' }}>
+                  <td style={{ padding: '10px 8px', color: '#172033', fontWeight: 600 }}>{product.name}<small style={{ display: 'block', color: '#64748b', fontWeight: 400 }}>{product.status.replaceAll('_', ' ')}</small></td>
+                  <td style={{ padding: '10px 8px', color: '#172033' }}>{product.unitsSold.toLocaleString('en-NG')}</td>
+                  <td style={{ padding: '10px 8px', color: '#172033', fontWeight: 600 }}>{formatMoney(product.grossSales)}</td>
+                  <td style={{ padding: '10px 8px', color: product.stock <= 5 ? '#b45309' : '#475569' }}>{product.stock.toLocaleString('en-NG')}</td>
+                </tr>)}</tbody>
+              </table>
+            </div> : <p style={{ margin: '14px 0 0', color: '#64748b', fontSize: 13 }}>No confirmed paid product sales were recorded in the last 30 days.</p>}
+          </section>}
           {dashboard.performanceInsights && <section className="vendor-performance-insights" aria-label="Seller performance insights">
             <div className="vendor-performance-heading">
               <div><h3>Seller performance</h3><p>Operational indicators over the last {dashboard.performanceInsights.periodDays} days</p></div>
