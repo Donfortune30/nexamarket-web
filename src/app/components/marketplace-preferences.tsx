@@ -30,6 +30,8 @@ const messages: Partial<Record<MarketLanguage, Record<string, string>>> = {
 type PreferencesContextValue = {
   language: MarketLanguage;
   currency: MarketCurrency;
+  displayCurrency: MarketCurrency;
+  toBaseAmount: (value: number | string) => number;
   ratesReady: boolean;
   rateError: boolean;
   setLanguage: (value: MarketLanguage) => void;
@@ -139,7 +141,16 @@ export function MarketplacePreferencesProvider({ children }: { children: React.R
   }, [language, currency, hydrated, accountPreferencesLoaded, signedIn]);
 
   const value = useMemo<PreferencesContextValue>(() => ({
-    language, currency, ratesReady, rateError,
+    language,
+    currency,
+    displayCurrency: currency !== 'NGN' && (!ratesReady || !rates[currency]) ? 'NGN' : currency,
+    toBaseAmount: (amount: number | string) => {
+      const numeric = Number(amount);
+      if (!Number.isFinite(numeric)) return Number.NaN;
+      const effectiveCurrency = currency !== 'NGN' && (!ratesReady || !rates[currency]) ? 'NGN' : currency;
+      return numeric / (rates[effectiveCurrency] || 1);
+    },
+    ratesReady, rateError,
     setLanguage: setLanguageState,
     setCurrency: setCurrencyState,
     t: (key: string) => messages[language]?.[key] || messages.en?.[key] || key,
