@@ -22,7 +22,7 @@ export default function ProductPurchasePanel({ product, images }: { product: Car
     else window.setTimeout(() => setAdded(false), 1800);
   }
 
-  return <>
+  return <div className="nexa-product-commerce">
     <section className="nexa-product-gallery" aria-label="Product images">
       <div className="nexa-product-main-image">
         {gallery[activeImage]
@@ -59,5 +59,5 @@ export default function ProductPurchasePanel({ product, images }: { product: Car
         <button type="button" className="nexa-add-cart" disabled={product.stock < 1} onClick={() => addItem(false)}>{added ? 'Added to cart ✓' : 'Add to cart'}</button>
       </div>
     </section>
-  </>;
+  </div>;
 }
