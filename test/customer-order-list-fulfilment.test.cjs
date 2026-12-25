@@ -8,7 +8,7 @@ test('customer order list shows per-seller delivery progress without opening eac
   assert.match(page, /type Order = .*vendorOrders\?: Array<\{ id: string; status: string;/);
   assert.match(page, /function FulfilmentSummary/);
   assert.match(page, /Seller fulfilment summary/);
-  assert.match(page, /delivered \/\s*\{groups\.length\}/);
+  assert.match(page, /\{delivered\} of \{groups\.length\} seller shipment\(s\) delivered/);
   assert.match(page, /group\.vendor\.name/);
   assert.match(page, /On the way/);
   assert.match(page, /<FulfilmentSummary groups=\{order\.vendorOrders\}/);
