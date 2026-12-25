@@ -1,17 +1,84 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 import { getApiBaseUrl } from '../../../lib/api-url';
 import MoneyDisplay from '../../components/money-display';
 
 export const dynamic = 'force-dynamic';
 
+type StoreSeoRecord = {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  businessType?: string | null;
+  createdAt: string;
+  products?: Array<{ id: string; name: string; images?: string[] }>;
+  activeProductCount?: number;
+  reputation?: {
+    averageRating: number;
+    verifiedReviewCount: number;
+    deliveredOrderCount: number;
+    businessVerified: boolean;
+  };
+};
+
+const loadStore = cache(async (slug: string): Promise<StoreSeoRecord | null> => {
+  const response = await fetch(
+    `${getApiBaseUrl()}/api/v1/vendors/${encodeURIComponent(slug)}`,
+    { cache: 'no-store', signal: AbortSignal.timeout(10000) },
+  ).catch(() => null);
+  if (response?.status === 404) return null;
+  if (!response?.ok) throw new Error('Unable to load this store.');
+  return await response.json();
+});
+
+function storeDescription(store: StoreSeoRecord) {
+  return (store.description || `${store.name} is a ${store.businessType || 'seller'} store on NexaMarket. Discover its marketplace listings.`)
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 160);
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  let store: StoreSeoRecord | null;
+  try {
+    store = await loadStore(slug);
+  } catch {
+    return {};
+  }
+  if (!store) return { title: 'Store not found', robots: { index: false, follow: false } };
+
+  const title = `${store.name} Store`;
+  const description = storeDescription(store);
+  const canonical = `/stores/${encodeURIComponent(store.slug || slug)}`;
+  const image = store.products?.find(product => product.images?.[0])?.images?.[0];
+
+  return {
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      type: 'website',
+      title,
+      description,
+      url: canonical,
+      images: image ? [{ url: image, alt: `${store.name} store products` }] : [],
+    },
+    twitter: {
+      card: image ? 'summary_large_image' : 'summary',
+      title,
+      description,
+      images: image ? [image] : [],
+    },
+  };
+}
 
 export default async function StorePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/vendors/${encodeURIComponent(slug)}`, { cache: 'no-store' });
-  if (response.status === 404) notFound();
-  if (!response.ok) throw new Error('Unable to load this store.');
-  const store = await response.json();
+  const store = await loadStore(slug);
+  if (!store) notFound();
 
   const products = Array.isArray(store.products) ? store.products : [];
   const regularProducts = products.filter((product: any) => product.displaySection === 'STANDARD');
@@ -29,8 +96,24 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
       })}</div>;
 
   const reputation = store.reputation ?? { averageRating: 0, verifiedReviewCount: 0, deliveredOrderCount: 0, businessVerified: false };
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: store.name,
+    description: storeDescription(store),
+    url: `https://nexamarket-web.onrender.com/stores/${encodeURIComponent(store.slug || slug)}`,
+    image: products.find(product => product.images?.[0])?.images?.[0],
+    aggregateRating: reputation.verifiedReviewCount > 0 ? {
+      '@type': 'AggregateRating',
+      ratingValue: Number(reputation.averageRating).toFixed(1),
+      reviewCount: reputation.verifiedReviewCount,
+      bestRating: 5,
+      worstRating: 1,
+    } : undefined,
+  };
 
   return <main className="catalog-page">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
     <header className="catalog-header"><Link className="brand" href="/">NEXA<span>MARKET</span></Link><nav><Link href="/stores">All stores</Link><Link href="/products">Products</Link></nav></header>
     <section className="store-profile">
       <div className="store-avatar store-avatar-large">{store.name.slice(0, 1).toUpperCase()}</div>
