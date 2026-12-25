@@ -7,7 +7,8 @@ import SellerFinancialStatement from './seller-financial-statement';
 type Bank = { name: string; code: string };
 type Account = { bankName: string; accountName: string; accountNumberLast4: string; verifiedAt: string } | null;
 type Summary = { currency: string; eligibleEarnings: number; paidOut: number; reserved: number; available: number; payoutAccount: Account; note: string };
-type Eligibility = { holdHours: number; eligibleCount: number; eligibleAmount: number; availableToRequest: number; shipments: { vendorOrderId: string; orderId: string; amount: number; status: string }[]; note: string };\ntype History = { fromStatus: string | null; toStatus: string; note: string | null; createdAt: string };
+type Eligibility = { holdHours: number; eligibleCount: number; eligibleAmount: number; availableToRequest: number; shipments: { vendorOrderId: string; orderId: string; amount: number; status: string }[]; note: string };
+type History = { fromStatus: string | null; toStatus: string; note: string | null; createdAt: string };
 type Payout = { id: string; amount: number; currency: string; status: string; bankName: string; accountName: string; accountNumberLast4: string; reviewNote?: string | null; externalReference?: string | null; transferReference?: string | null; transferStatus?: string | null; transferFailureReason?: string | null; paidAt?: string | null; createdAt: string; histories: History[] };
 
 const money = (amount: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(Number(amount || 0));
@@ -17,7 +18,8 @@ const panelStyle = { border: '1px solid #e2e8f0', borderRadius: 14, padding: 16,
 
 export default function VendorPayoutsWorkspace() {
   const [summary, setSummary] = useState<Summary | null>(null);
-  const [requests, setRequests] = useState<Payout[]>([]);\n  const [eligibility, setEligibility] = useState<Eligibility | null>(null);
+  const [requests, setRequests] = useState<Payout[]>([]);
+  const [eligibility, setEligibility] = useState<Eligibility | null>(null);
   const [banks, setBanks] = useState<Bank[]>([]);
   const [bankCode, setBankCode] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
@@ -34,14 +36,16 @@ export default function VendorPayoutsWorkspace() {
       const [summaryResponse, requestsResponse, banksResponse, eligibilityResponse] = await Promise.all([
         fetch('/api/vendor/payouts', { cache: 'no-store' }),
         fetch('/api/vendor/payouts/requests', { cache: 'no-store' }),
-        fetch('/api/vendor/payout-account', { cache: 'no-store' }),\n        fetch('/api/vendor/payouts/eligibility', { cache: 'no-store' }),
+        fetch('/api/vendor/payout-account', { cache: 'no-store' }),
+        fetch('/api/vendor/payouts/eligibility', { cache: 'no-store' }),
       ]);
       const [summaryData, requestData, bankData] = await Promise.all([
-        summaryResponse.json(), requestsResponse.json(), banksResponse.json(),
+        summaryResponse.json(), requestsResponse.json(), banksResponse.json(), eligibilityResponse.json(),
       ]);
       if (!summaryResponse.ok) throw new Error(summaryData.message || 'Unable to load your payout balance.');
       if (!requestsResponse.ok) throw new Error(requestData.message || 'Unable to load your payout history.');
-      setSummary(summaryData);\n      if (eligibilityResponse.ok) setEligibility(eligibilityData); else setEligibility(null);
+      setSummary(summaryData);
+      if (eligibilityResponse.ok) setEligibility(eligibilityData); else setEligibility(null);
       setRequests(Array.isArray(requestData) ? requestData : []);
       if (banksResponse.ok) {
         const list = Array.isArray(bankData) ? bankData : [];
