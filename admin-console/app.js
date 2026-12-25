@@ -111,7 +111,7 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance','environment-variables'].includes(page)) page='overview';
+    if(!['overview','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance','environment-variables','loyalty-rewards'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
     const activeGroups={
@@ -120,12 +120,12 @@
       orders:['orders','fulfilment','disputes','returns'],
       payment:['payments','payouts','ledger'],
       support:['support','support-contacts'],
-      growth:['newsletter','agreements','store-settings','shipping-rates','merchandising','environment-variables']
+      growth:['newsletter','agreements','store-settings','shipping-rates','merchandising','environment-variables','loyalty-rewards']
     };
     const activeGroup=navGroups.find(group=>activeGroups[group.name].includes(page));
     closeAllNavGroups(activeGroup);
     if(activeGroup){activeGroup.menu.hidden=false;activeGroup.toggle.setAttribute('aria-expanded','true');activeGroup.toggle.classList.add('is-active');}
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='environment-variables'?'Environment variables':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='environment-variables'?'Environment variables':page==='loyalty-rewards'?'Loyalty & referral rewards':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='launch-readiness') loadLaunchReadiness();
     if(page==='disputes') {disputePage=1;loadDisputes();}
@@ -149,6 +149,7 @@
     if(page==='shipping-rates') loadShippingRates();
     if(page==='merchandising') loadMerchandising();
     if(page==='environment-variables') loadRenderEnvironmentManager();
+    if(page==='loyalty-rewards') loadRewardsProgram();
     if(['admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance'].includes(page)) loadAdminProfile();
   }
 
@@ -1149,6 +1150,46 @@
     finally {button.disabled=false;}
   }
 
+  async function loadRewardsProgram() {
+    const status=$('rewards-program-updated');
+    status.textContent='Loading programme settings…';
+    try {
+      const p=await api('/rewards/admin/program');
+      $('rewards-program-active').checked=Boolean(p.isActive);
+      $('rewards-points-per-hundred').value=String(p.pointsPerHundredNaira??1);
+      $('rewards-referrer-bonus').value=String(p.referrerBonusPoints??0);
+      $('rewards-referred-bonus').value=String(p.referredBonusPoints??0);
+      $('rewards-redemption-enabled').checked=Boolean(p.redemptionEnabled);
+      $('rewards-points-per-naira').value=String(p.pointsPerNaira??0);
+      $('rewards-minimum-redemption').value=String(p.minimumRedemptionPoints??1000);
+      $('rewards-maximum-percent').value=String(p.maximumRedemptionPercent??20);
+      status.textContent=p.updatedAt?'Last updated '+date(p.updatedAt):'Programme has not been configured.';
+    } catch(error) { status.textContent='Unable to load programme settings.';showMessage(error.message||'Unable to load rewards settings.',true); }
+  }
+  async function saveRewardsProgram(event) {
+    event.preventDefault();
+    const button=$('save-rewards-program');button.disabled=true;
+    try {
+      const payload={
+        isActive:$('rewards-program-active').checked,
+        pointsPerHundredNaira:Number($('rewards-points-per-hundred').value),
+        referrerBonusPoints:Number($('rewards-referrer-bonus').value),
+        referredBonusPoints:Number($('rewards-referred-bonus').value),
+        redemptionEnabled:$('rewards-redemption-enabled').checked,
+        pointsPerNaira:Number($('rewards-points-per-naira').value),
+        minimumRedemptionPoints:Number($('rewards-minimum-redemption').value),
+        maximumRedemptionPercent:Number($('rewards-maximum-percent').value)
+      };
+      for(const [key,value] of Object.entries(payload))if(typeof value==='number'&&(!Number.isSafeInteger(value)||value<0))throw new Error('All reward values must be non-negative whole numbers.');
+      if(payload.maximumRedemptionPercent>100)throw new Error('Maximum order discount cannot exceed 100%.');
+      if(payload.redemptionEnabled&&payload.pointsPerNaira<1)throw new Error('Set points required per ₦1 before enabling redemption.');
+      const saved=await api('/rewards/admin/program',{method:'PATCH',body:JSON.stringify(payload)});
+      $('rewards-program-updated').textContent='Last updated '+date(saved.updatedAt);
+      showMessage('Loyalty and referral programme settings saved.');
+    } catch(error) {showMessage(error.message||'Unable to save rewards settings.',true);}
+    finally {button.disabled=false;}
+  }
+
   async function loadStoreSettings() {
     try {
       const settings=await api('/store-settings/admin');
@@ -1701,6 +1742,8 @@
   $('mfa-continue').addEventListener('click',async()=>{if(!pendingMfaSession)return;try{await activateAdminSession(pendingMfaSession);pendingMfaSession=null;}catch(error){$('mfa-error').textContent=error.message;$('mfa-error').hidden=false;}});
   $('admin-profile-form').addEventListener('submit',saveAdminProfile);
   $('store-settings-form').addEventListener('submit',saveStoreSettings);
+  $('rewards-program-form')?.addEventListener('submit',saveRewardsProgram);
+  $('refresh-rewards-program')?.addEventListener('click',loadRewardsProgram);
   $('support-contact-form').addEventListener('submit',saveSupportContactSettings);
   $('refresh-support-contacts').addEventListener('click',loadSupportContactSettings);
   $('refresh-manual-payments').addEventListener('click',()=>{loadManualPayments();loadSettlementReconciliation();});
