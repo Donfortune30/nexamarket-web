@@ -64,7 +64,7 @@ export default function OrderReceiptPage() {
       .receipt-grand-total{font-size:15px;color:#087f68;font-weight:850}
       .receipt-footer{border-top:1px solid #e2e8f0;margin-top:24px;padding-top:14px;color:#64748b;font-size:11px;line-height:1.6}
       @media(max-width:620px){.receipt-bottom{grid-template-columns:1fr}.receipt-header{flex-direction:column}}
-      @media print{ @page{size:A4;margin:14mm} :global(body){background:#fff!important} :global(header),:global(nav),:global(footer),.receipt-actions{display:none!important} :global(.orders-page){padding:0!important;margin:0!important;max-width:none!important} .order-receipt{border:0;box-shadow:none;border-radius:0;padding:0;max-width:none} .receipt-table{min-width:0;font-size:10px}.receipt-table th,.receipt-table td{padding:7px 5px} .receipt-bottom{break-inside:avoid} }
+      @media print{ @page{size:A4;margin:14mm} :global(body){background:#fff!important} :global(nav),.receipt-actions{display:none!important} :global(.orders-page){padding:0!important;margin:0!important;max-width:none!important} .order-receipt{border:0;box-shadow:none;border-radius:0;padding:0;max-width:none} .receipt-table{min-width:0;font-size:10px}.receipt-table th,.receipt-table td{padding:7px 5px} .receipt-bottom{break-inside:avoid} }
     `}</style>
   </main>;
 }
