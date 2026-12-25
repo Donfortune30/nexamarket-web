@@ -56,6 +56,7 @@ export default async function Home() {
     const settingsResponse = await fetch(`${getApiBaseUrl()}/api/v1/store-settings`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(5000) });
     if (settingsResponse.ok) storeSettings = { ...storeSettings, ...(await settingsResponse.json()) };
   } catch { /* Keep safe marketplace defaults if settings are temporarily unavailable. */ }
+  const storeName = (storeSettings.storeName || 'NexaMarket').replace(/^(?:\\[nr]|\s)+/i, '').trim() || 'NexaMarket';
   let categories: MarketplaceCategory[] = [];
   try {
     const response = await fetch(`${getApiBaseUrl()}/api/v1/categories`, { next: { revalidate: 300 }, signal: AbortSignal.timeout(5000) });
@@ -125,7 +126,7 @@ export default async function Home() {
   return (
     <>
       <header className="topbar site-header">
-        <Link className="brand" href="/" aria-label={`${storeSettings.storeName} home`}>{storeSettings.storeName}</Link>
+        <Link className="brand" href="/" aria-label={`${storeName} home`}>{storeName}</Link>
         <nav className="nav site-nav" aria-label="Main navigation">
           <Link href="/products" aria-label="Shop products" title="Shop"><NavIcon name="shop" /><span className="nav-label">Shop</span></Link>
           <Link href="/stores" aria-label="Browse stores" title="Stores"><NavIcon name="stores" /><span className="nav-label">Stores</span></Link>
