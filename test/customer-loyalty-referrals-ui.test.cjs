@@ -19,7 +19,7 @@ test('customer account exposes a responsive loyalty and referral workspace', () 
 
 test('registration captures a referral code from the invite URL and submits it to the API', () => {
   const form = read('src/app/components/auth-form.tsx');
-  assert.match(form, /URLSearchParams\\(window\\.location\\.search\\)\\.get\\('ref'\\)/);
+  assert.match(form, /URLSearchParams\(window\.location\.search\)\.get\('ref'\)/);
   assert.match(form, /name="referralCode"/);
   assert.match(form, /referralCode: String\(form\.get\('referralCode'/);
 });
