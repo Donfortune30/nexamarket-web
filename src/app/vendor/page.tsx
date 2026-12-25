@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import VendorApplicationForm from './vendor-application-form';
 import EmailVerificationPanel from '../components/email-verification-panel';
+import PhoneVerificationPanel from '../account/phone-verification-panel';
 import BusinessVerificationForm from './business-verification-form';
 import { getApiBaseUrl } from '../../lib/api-url';
 
@@ -38,6 +39,7 @@ export default async function VendorPage() {
         <p>Tell us about your store. Our team will review your application before seller tools and product listings are enabled.</p>
       </section>
       <EmailVerificationPanel email={user.email} verified={Boolean(user.emailVerifiedAt)} />
+      <PhoneVerificationPanel initialPhone={user.phone} />
       <VendorApplicationForm email={user.email} />
     </main>;
   }
@@ -71,6 +73,7 @@ export default async function VendorPage() {
 
   return <main className="vendor-page">
     <header className="vendor-header"><Link className="brand" href="/">NEXA<span>MARKET</span></Link><Link href="/account">My account</Link></header>
+    <PhoneVerificationPanel initialPhone={user.phone} />
     <section className="vendor-panel">
       <p className="eyebrow">SELLER APPLICATION</p>
       <span className={`vendor-status vendor-status-${String(vendor.status).toLowerCase()}`}>{vendor.status.replace('_', ' ')}</span>
@@ -78,6 +81,7 @@ export default async function VendorPage() {
       <p className="muted">{status.description}</p>
       {vendor.status !== 'APPROVED' && vendor.status !== 'SUSPENDED' && <>
         <EmailVerificationPanel email={user.email} verified={Boolean(user.emailVerifiedAt)} />
+        <PhoneVerificationPanel initialPhone={user.phone} />
         <BusinessVerificationForm emailVerified={Boolean(user.emailVerifiedAt)} verification={businessVerification} />
       </>}
       {vendor.status === 'REJECTED' && <>
