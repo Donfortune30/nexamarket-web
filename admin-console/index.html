@@ -79,6 +79,7 @@
         <button class="nav-link" data-page="vendors"><span class="nav-icon">♙</span> Vendors <span id="pending-count" class="nav-count">0</span></button>
         <button class="nav-link" data-page="business-verifications"><span class="nav-icon">▣</span> Business verification</button>
         <button class="nav-link" data-page="orders"><span class="nav-icon">▤</span> Orders</button>
+        <button class="nav-link" data-page="disputes"><span class="nav-icon">⚑</span> Order disputes</button>
         <button class="nav-link" data-page="payments"><span class="nav-icon">₦</span> Manual payments</button>
         <button class="nav-link" data-page="payouts"><span class="nav-icon">₦</span> Seller payouts</button>
         <button class="nav-link" data-page="ledger"><span class="nav-icon">▥</span> Financial ledger</button>
@@ -224,6 +225,13 @@
           <span id="order-page-info" class="muted">Page 1</span>
           <div class="action-buttons"><button id="order-prev" class="secondary-button" disabled>Previous</button><button id="order-next" class="secondary-button" disabled>Next</button></div>
         </div>
+      </section>
+      <section id="page-disputes" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">CUSTOMER PROTECTION / CASE MANAGEMENT</div><h2>Order disputes</h2><p>Review customer reports, read seller responses, manage case priority and record final resolutions. This workspace does not issue refunds or move funds.</p></div><button id="refresh-disputes" class="secondary-button" type="button">↻ Refresh</button></div>
+        <div class="toolbar"><label>Status<select id="dispute-status"><option value="ALL">All cases</option><option value="OPEN">Open</option><option value="IN_REVIEW">In review</option><option value="RESOLVED">Resolved</option><option value="CLOSED">Closed</option></select></label><label class="search-field">Search<input id="dispute-search" type="search" maxlength="120" placeholder="Order, customer, seller or issue"></label></div>
+        <div id="dispute-counts" class="metric-grid"></div>
+        <div id="dispute-list" class="record-list"><div class="loading-state">Loading order disputes…</div></div>
+        <div class="page-intro" style="margin-top:16px"><span id="dispute-page-info" class="muted">Page 1</span><div class="action-buttons"><button id="dispute-prev" class="secondary-button" disabled>Previous</button><button id="dispute-next" class="secondary-button" disabled>Next</button></div></div>
       </section>
       <section id="page-support" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">CUSTOMER CARE / TICKET MANAGEMENT</div><h2>Support inbox</h2><p>Review customer requests, reply securely and track resolution status.</p></div><button id="refresh-support" class="secondary-button">↻ Refresh</button></div>
