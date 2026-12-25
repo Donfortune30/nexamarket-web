@@ -2,10 +2,10 @@
 import './customer-account-settings.css';
 import { FormEvent, useState } from 'react';
 
-type Props = { firstName: string; lastName: string; phone?: string | null };
+type Props = { firstName: string; lastName: string };
 
-export default function CustomerAccountSettings({ firstName, lastName, phone }: Props) {
-  const [profile, setProfile] = useState({ firstName, lastName, phone: phone || '' });
+export default function CustomerAccountSettings({ firstName, lastName }: Props) {
+  const [profile, setProfile] = useState({ firstName, lastName });
   const [password, setPassword] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -61,8 +61,6 @@ export default function CustomerAccountSettings({ firstName, lastName, phone }: 
           <input id="customer-first-name" required maxLength={80} value={profile.firstName} onChange={e => setProfile(v => ({ ...v, firstName: e.target.value }))} />
           <label htmlFor="customer-last-name">Last name</label>
           <input id="customer-last-name" required maxLength={80} value={profile.lastName} onChange={e => setProfile(v => ({ ...v, lastName: e.target.value }))} />
-          <label htmlFor="customer-phone">Phone number</label>
-          <input id="customer-phone" type="tel" value={profile.phone} onChange={e => setProfile(v => ({ ...v, phone: e.target.value }))} placeholder="+234…" />
           <button className="customer-account-settings-submit" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
         </form>
 
