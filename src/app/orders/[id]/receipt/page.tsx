@@ -13,7 +13,7 @@ type ReceiptOrder = {
   payment?: { status: string; provider?: string; providerChannel?: string; providerRef?: string | null } | null;
 };
 const money = (value: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(value);
-const label = (value?: string) => value ? value.toLowerCase().replaceAll('_', ' ').replace(/\\b\\w/g, c => c.toUpperCase()) : 'Not recorded';
+const label = (value?: string) => value ? value.toLowerCase().replaceAll('_', ' ').replace(/\b\w/g, c => c.toUpperCase()) : 'Not recorded';
 
 export default function OrderReceiptPage() {
   const { id } = useParams<{ id: string }>();
