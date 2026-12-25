@@ -81,7 +81,6 @@ export default async function VendorPage() {
       <p className="muted">{status.description}</p>
       {vendor.status !== 'APPROVED' && vendor.status !== 'SUSPENDED' && <>
         <EmailVerificationPanel email={user.email} verified={Boolean(user.emailVerifiedAt)} />
-        <PhoneVerificationPanel initialPhone={user.phone} />
         <BusinessVerificationForm emailVerified={Boolean(user.emailVerifiedAt)} verification={businessVerification} />
       </>}
       {vendor.status === 'REJECTED' && <>
