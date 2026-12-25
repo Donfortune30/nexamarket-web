@@ -12,4 +12,10 @@ test('product catalog exposes shareable price and in-stock filters', () => {
   assert.ok(source.includes('Maximum price (NGN)'));
   assert.ok(source.includes('In-stock products only'));
   assert.ok(source.includes('checked={inStockOnly}'));
+
+  const edgeFunction = fs.readFileSync(path.join(__dirname, '..', 'supabase/functions/public-catalogue/index.ts'), 'utf8');
+  assert.ok(edgeFunction.includes('query.gte("price", minPrice)'));
+  assert.ok(edgeFunction.includes('query.lte("price", maxPrice)'));
+  assert.ok(edgeFunction.includes('query.gt("stock", 0)'));
+  assert.ok(edgeFunction.includes('Minimum price cannot exceed maximum price.'));
 });
