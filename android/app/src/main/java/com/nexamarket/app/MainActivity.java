@@ -59,7 +59,8 @@ public class MainActivity extends Activity {
                 Uri uri = request.getUrl();
                 String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
                 if (uri.getScheme().equals("https") && (host.equals("nexamarket-web.onrender.com")
-                    || host.equals("nexamarket-api.onrender.com") || host.equals("paystack.com")
+                    || host.equals("nexamarket-api.onrender.com") || host.equals("nexamarket.ng")
+                    || host.equals("www.nexamarket.ng") || host.equals("paystack.com")
                     || host.endsWith(".paystack.com") || host.endsWith(".paystack.co"))) return false;
                 if (uri.getScheme().equals("mailto") || uri.getScheme().equals("tel")) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); } catch (Exception ignored) {}
