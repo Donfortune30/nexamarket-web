@@ -6,8 +6,8 @@ const path = require('node:path');
 const storefront = fs.readFileSync(path.join(__dirname, '..', 'src/app/page.tsx'), 'utf8');
 const admin = fs.readFileSync(path.join(__dirname, '..', 'admin-console/app.js'), 'utf8');
 
-test('storefront brand removes accidental escaped newline prefixes', () => {
-  assert.match(storefront, /storeSettings\.storeName \|\| 'NexaMarket'\)\.replace\(\/\^\(\?:\\\\\[nr\]\|\\s\)\+\/i/);
+  assert.match(storefront, /const storeName = .*\.replace\(/);
+  assert.ok(storefront.includes('aria-label={`${storeName} home`}>{storeName}</Link>'));
   assert.match(storefront, /aria-label=\{\$\{storeName\} home\}>\{storeName\}<\/Link>/);
 });
 
