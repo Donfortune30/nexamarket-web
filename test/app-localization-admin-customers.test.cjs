@@ -44,3 +44,15 @@ test('admin customer profile editor cannot bypass phone OTP verification', () =>
   assert.doesNotMatch(js, /<input name="phone" type="tel"/);
   assert.doesNotMatch(js, /phone:form\.querySelector\('\[name="phone"\]'\)/);
 });
+
+test('admin dashboard reports registered sellers separately and filters customer versus seller accounts', () => {
+  const html = read('admin-console/index.html');
+  const js = read('admin-console/app.js');
+  assert.match(html, /id="metric-customers"/);
+  assert.match(html, /id="metric-sellers"/);
+  assert.match(html, /id="customer-role"/);
+  assert.match(html, /Registered sellers/);
+  assert.match(js, /customerSummary\.sellersTotal/);
+  assert.match(js, /params\.set\('role',\$\('customer-role'\)\.value\)/);
+  assert.match(js, /Account suspended and audit history recorded/);
+});
