@@ -111,18 +111,19 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','launch-readiness','disputes','returns','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance'].includes(page)) page='overview';
+    if(!['overview','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
     const inSupport=page==='support'||page==='support-contacts';
     supportNavToggle.classList.toggle('is-active',inSupport);
     supportNavMenu.hidden=!inSupport;
     supportNavToggle.setAttribute('aria-expanded',String(inSupport));
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='launch-readiness') loadLaunchReadiness();
     if(page==='disputes') {disputePage=1;loadDisputes();}
     if(page==='returns') loadAdminReturns();
+    if(page==='fulfilment') loadAdminFulfilment();
     if(page==='vendors') loadVendors();
     if(page==='business-verifications') {businessVerificationPage=1;loadBusinessVerifications();}
     if(page==='customers') {customerPage=1;loadCustomers();}
@@ -513,6 +514,27 @@
     catch(error){showMessage(error.message,true);}
   }
 
+
+
+  async function loadAdminFulfilment() {
+    const list=$('fulfilment-list'), counts=$('fulfilment-counts');
+    if(!list||!counts)return;
+    list.innerHTML='<div class="loading-state">Loading fulfilment activity…</div>';
+    try {
+      const status=$('fulfilment-status').value||'ALL';
+      const limit=$('fulfilment-limit').value||'50';
+      const result=await api('/orders/admin/fulfilment-monitoring?status='+encodeURIComponent(status)+'&limit='+encodeURIComponent(limit));
+      const values=result.statusCounts||{};
+      counts.innerHTML=[['Awaiting processing',values.PENDING||0],['Being processed',values.PROCESSING||0],['In transit',values.SHIPPED||0],['Active shipments',result.total||0]].map(([label,value])=>'<article class="metric-card"><span>'+label+'</span><strong>'+Number(value).toLocaleString('en-NG')+'</strong></article>').join('');
+      const records=Array.isArray(result.items)?result.items:[];
+      if(!records.length){list.innerHTML='<div class="empty-state"><strong>No active fulfilment shipments</strong>There are no paid or cash-on-delivery shipments in the selected stage.</div>';return;}
+      const age=value=>{const hours=Number(value||0);return hours<1?Math.max(1,Math.round(hours*60))+' min':hours<24?hours.toFixed(1)+' hr':(hours/24).toFixed(1)+' days';};
+      list.innerHTML=records.map(item=>{
+        const products=(item.items||[]).map(line=>'<li>'+escapeHtml(line.product?.name||'Product')+' × '+Number(line.quantity||0)+'</li>').join('');
+        return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(item.order?.orderNumber||'Order')+' · '+escapeHtml(item.vendor?.name||'Seller')+'</h3><p>Created '+escapeHtml(date(item.createdAt))+'</p></div><span class="status-pill '+statusClass(item.status)+'">'+escapeHtml(item.status)+'</span></div><div class="record-meta"><span>Payment: '+escapeHtml(item.order?.payment?.status||'—')+' · '+escapeHtml(item.order?.payment?.provider||'—')+'</span><strong>'+age(item.statusAgeHours)+' in current stage</strong></div><ul>'+products+'</ul><p class="settings-help">Stage entered: '+escapeHtml(date(item.currentStatusSince))+'</p><span class="settings-help">Order-level details are available in the Orders workspace.</span></article>';
+      }).join('');
+    } catch(error) {counts.innerHTML='';list.innerHTML='<div class="empty-state"><strong>Unable to load fulfilment monitoring</strong>'+escapeHtml(error.message)+'</div>';}
+  }
 
   async function loadAdminReturns() {
     const list=$('return-request-list');
@@ -1733,6 +1755,10 @@
   $('dispute-search').addEventListener('input',()=>{clearTimeout(disputeSearchTimer);disputeSearchTimer=setTimeout(()=>{disputePage=1;loadDisputes();},250);});
   $('refresh-disputes').addEventListener('click',loadDisputes);
   $('refresh-returns')?.addEventListener('click',loadAdminReturns);
+  $('refresh-fulfilment')?.addEventListener('click',loadAdminFulfilment);
+  $('fulfilment-status')?.addEventListener('change',loadAdminFulfilment);
+  $('fulfilment-limit')?.addEventListener('change',loadAdminFulfilment);
+
   $('return-status')?.addEventListener('change',loadAdminReturns);
   $('return-request-list')?.addEventListener('submit',event=>{const form=event.target.closest('[data-return-update]');if(form){event.preventDefault();updateAdminReturn(form);}});
 
