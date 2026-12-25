@@ -58,7 +58,7 @@ export default async function VendorPage() {
     SUSPENDED: { title: 'Seller account suspended', description: vendor.reviewNote || 'Your seller account is currently suspended. Contact marketplace support for assistance.' },
   };
   const status = statusCopy[vendor.status] ?? statusCopy.PENDING;
-  let dashboard: { products: { total: number; active: number; lowStock: number; outOfStock: number }; orders: { PENDING: number; PROCESSING: number; SHIPPED: number; DELIVERED: number; CANCELLED: number }; paidOrders: number; grossPaidOrderValue: number; salesPerformance: { periodDays: number; currentPeriodGross: number; previousPeriodGross: number; changePercent: number | null; dailyGross: { date: string; amount: number }[] }; currency: string; revenueNote: string } | null = null;
+  let dashboard: { products: { total: number; active: number; lowStock: number; outOfStock: number }; orders: { PENDING: number; PROCESSING: number; SHIPPED: number; DELIVERED: number; CANCELLED: number }; paidOrders: number; grossPaidOrderValue: number; salesPerformance: { periodDays: number; currentPeriodGross: number; previousPeriodGross: number; changePercent: number | null; dailyGross: { date: string; amount: number }[] }; performanceInsights?: { periodDays: number; score: number | null; scoreStatus: string; completedOrders: number; deliveredOrders: number; cancelledOrders: number; fulfilmentRatePercent: number | null; returnRequests: number; returnRatePercent: number | null; approvedReviewCount: number; averageRating: number | null; scoreNote: string }; currency: string; revenueNote: string } | null = null;
   if (vendor.status === 'APPROVED') {
     try {
       const response = await fetch(`${baseUrl}/api/v1/vendors/dashboard`, { headers, cache: 'no-store' });
@@ -120,6 +120,21 @@ export default async function VendorPage() {
             <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b', fontSize: 11, marginTop: 7 }}><span>{salesBars[0]?.date}</span><span>Daily gross sales</span><span>{salesBars[salesBars.length - 1]?.date}</span></div>
             <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', marginTop: 12, color: '#475569', fontSize: 12 }}><span>Previous 30 days: <strong>{formatMoney(dashboard.salesPerformance.previousPeriodGross)}</strong></span><span>Current 30 days: <strong>{formatMoney(dashboard.salesPerformance.currentPeriodGross)}</strong></span></div>
           </section>
+          {dashboard.performanceInsights && <section className="vendor-performance-insights" aria-label="Seller performance insights">
+            <div className="vendor-performance-heading">
+              <div><h3>Seller performance</h3><p>Operational indicators over the last {dashboard.performanceInsights.periodDays} days</p></div>
+              <div className="vendor-performance-score">
+                <strong>{dashboard.performanceInsights.score === null ? 'Building' : `${dashboard.performanceInsights.score}/100`}</strong>
+                <small>{dashboard.performanceInsights.score === null ? 'More verified activity needed' : 'Performance indicator'}</small>
+              </div>
+            </div>
+            <div className="vendor-performance-grid">
+              <article><span>Order completion</span><strong>{dashboard.performanceInsights.fulfilmentRatePercent === null ? '—' : `${dashboard.performanceInsights.fulfilmentRatePercent}%`}</strong><small>{dashboard.performanceInsights.deliveredOrders} delivered of {dashboard.performanceInsights.completedOrders} completed paid orders</small></article>
+              <article><span>Return requests</span><strong>{dashboard.performanceInsights.returnRatePercent === null ? '—' : `${dashboard.performanceInsights.returnRatePercent}%`}</strong><small>{dashboard.performanceInsights.returnRequests} requests against delivered orders</small></article>
+              <article><span>Product rating</span><strong>{dashboard.performanceInsights.averageRating === null ? '—' : `${dashboard.performanceInsights.averageRating}/5 ★`}</strong><small>{dashboard.performanceInsights.approvedReviewCount} approved reviews in this period</small></article>
+            </div>
+            <p className="vendor-performance-note">{dashboard.performanceInsights.scoreNote}</p>
+          </section>}
         </section> : <p className="muted" role="status">Store tools are available. Operations metrics are temporarily unavailable.</p>}
         <div className="vendor-workspace-links"><Link className="button" href="/vendor/products">Manage products & inventory</Link><Link className="button" href="/vendor/orders">View customer orders</Link><Link className="button" href="/vendor/order-issues">Order issues &amp; disputes</Link><Link className="button" href="/vendor/returns">Returns &amp; exchanges</Link><Link className="button" href="/vendor/payouts">Payouts & settlements</Link><Link className="button" href="/vendor/support">Customer conversations</Link><Link className="button" href="/vendor/questions">Product questions</Link></div>
       </>}
