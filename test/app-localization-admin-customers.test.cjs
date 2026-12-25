@@ -37,3 +37,10 @@ test('admin customer account supports profile editing and secure password reset 
   assert.match(js, /auth\/admin\/customers\/.*password-reset/);
   assert.match(js, /Send password reset email/);
 });
+
+
+test('admin customer profile editor cannot bypass phone OTP verification', () => {
+  const js = read('admin-console/app.js');
+  assert.doesNotMatch(js, /<input name="phone" type="tel"/);
+  assert.doesNotMatch(js, /phone:form\.querySelector\('\[name="phone"\]'\)/);
+});
