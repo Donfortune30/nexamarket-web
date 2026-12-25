@@ -9,8 +9,9 @@ test('customer order details allow a refund request only after successful paymen
   const page = read('src/app/orders/[id]/page.tsx');
   assert.match(page, /order\.payment\?\.status === 'SUCCESS' && order\.status !== 'REFUNDED'/);
   assert.match(page, /Submit refund request/);
-  assert.match(page, /useState<RefundRequest \| null>\(null\)/);
-  assert.match(page, /refundRequest \? <div role="status"/);
+  assert.ok(page.includes('useState<RefundRequest | null>(null)'));
+  assert.ok(page.includes('refundRequest ? <div role="status"'));
+  assert.ok(page.includes('refundRequest.status'));
   assert.match(page, /refundRequest\.status/);
   assert.match(page, /refundReason\.trim\(\)\.length < 5/);
   assert.match(page, /refundRequest\.resolutionNote/);
