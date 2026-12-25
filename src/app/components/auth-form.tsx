@@ -56,6 +56,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         <label className="field-required" htmlFor="lastName">Last name</label>
         <input id="lastName" name="lastName" autoComplete="family-name" required maxLength={60} />
       </>}
+      {isRegister && <><label htmlFor="referralCode">Referral code <span className="muted">(Optional)</span></label><input id="referralCode" name="referralCode" autoComplete="off" maxLength={24} value={referralCode} onChange={event => setReferralCode(event.target.value.toUpperCase())} placeholder="Enter a friend's code" /></>}
       <label className="field-required" htmlFor="email">Email address</label>
       <input id="email" name="email" type="email" autoComplete="email" required maxLength={254} />
       <label className="field-required" htmlFor="password">Password</label>
