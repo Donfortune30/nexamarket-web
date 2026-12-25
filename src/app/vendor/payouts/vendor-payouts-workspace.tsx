@@ -7,7 +7,7 @@ import SellerFinancialStatement from './seller-financial-statement';
 type Bank = { name: string; code: string };
 type Account = { bankName: string; accountName: string; accountNumberLast4: string; verifiedAt: string } | null;
 type Summary = { currency: string; eligibleEarnings: number; paidOut: number; reserved: number; available: number; payoutAccount: Account; note: string };
-type History = { fromStatus: string | null; toStatus: string; note: string | null; createdAt: string };
+type Eligibility = { holdHours: number; eligibleCount: number; eligibleAmount: number; availableToRequest: number; shipments: { vendorOrderId: string; orderId: string; amount: number; status: string }[]; note: string };\ntype History = { fromStatus: string | null; toStatus: string; note: string | null; createdAt: string };
 type Payout = { id: string; amount: number; currency: string; status: string; bankName: string; accountName: string; accountNumberLast4: string; reviewNote?: string | null; externalReference?: string | null; transferReference?: string | null; transferStatus?: string | null; transferFailureReason?: string | null; paidAt?: string | null; createdAt: string; histories: History[] };
 
 const money = (amount: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(Number(amount || 0));
@@ -17,7 +17,7 @@ const panelStyle = { border: '1px solid #e2e8f0', borderRadius: 14, padding: 16,
 
 export default function VendorPayoutsWorkspace() {
   const [summary, setSummary] = useState<Summary | null>(null);
-  const [requests, setRequests] = useState<Payout[]>([]);
+  const [requests, setRequests] = useState<Payout[]>([]);\n  const [eligibility, setEligibility] = useState<Eligibility | null>(null);
   const [banks, setBanks] = useState<Bank[]>([]);
   const [bankCode, setBankCode] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
@@ -31,17 +31,17 @@ export default function VendorPayoutsWorkspace() {
     setLoading(true);
     setError('');
     try {
-      const [summaryResponse, requestsResponse, banksResponse] = await Promise.all([
+      const [summaryResponse, requestsResponse, banksResponse, eligibilityResponse] = await Promise.all([
         fetch('/api/vendor/payouts', { cache: 'no-store' }),
         fetch('/api/vendor/payouts/requests', { cache: 'no-store' }),
-        fetch('/api/vendor/payout-account', { cache: 'no-store' }),
+        fetch('/api/vendor/payout-account', { cache: 'no-store' }),\n        fetch('/api/vendor/payouts/eligibility', { cache: 'no-store' }),
       ]);
       const [summaryData, requestData, bankData] = await Promise.all([
         summaryResponse.json(), requestsResponse.json(), banksResponse.json(),
       ]);
       if (!summaryResponse.ok) throw new Error(summaryData.message || 'Unable to load your payout balance.');
       if (!requestsResponse.ok) throw new Error(requestData.message || 'Unable to load your payout history.');
-      setSummary(summaryData);
+      setSummary(summaryData);\n      if (eligibilityResponse.ok) setEligibility(eligibilityData); else setEligibility(null);
       setRequests(Array.isArray(requestData) ? requestData : []);
       if (banksResponse.ok) {
         const list = Array.isArray(bankData) ? bankData : [];
@@ -117,6 +117,12 @@ export default function VendorPayoutsWorkspace() {
           ['Reserved requests', summary?.reserved ?? 0],
           ['Available to request', summary?.available ?? 0],
         ].map(([label, value]) => <article key={String(label)} style={panelStyle}><span style={{ display: 'block', color: '#64748b', fontSize: 12, marginBottom: 8 }}>{label}</span><strong style={{ fontSize: 20, color: '#14213d' }}>{money(Number(value))}</strong></article>)}
+      </section>
+
+      <section style={{ ...panelStyle, display: 'grid', gap: 12 }}>
+        <div><h2 style={{ margin: '0 0 5px', fontSize: 18, color: '#172033' }}>Eligible delivery breakdown</h2><p style={{ margin: 0, color: '#64748b', fontSize: 13 }}>Only qualifying shipments are listed. Current post-delivery hold: {eligibility?.holdHours ?? 48} hours.</p></div>
+        {!eligibility || eligibility.shipments.length === 0 ? <p style={{ margin: 0, color: '#64748b', fontSize: 13 }}>No shipments currently qualify. Deliveries must be customer-confirmed, paid through an eligible method, free of active order issues, past the hold period, and have a posted seller credit.</p> : <div style={{ display: 'grid', gap: 8 }}>{eligibility.shipments.map(shipment => <div key={shipment.vendorOrderId} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', borderTop: '1px solid #e2e8f0', paddingTop: 9 }}><span style={{ color: '#475569', fontSize: 13 }}>Order {shipment.orderId.slice(-10)}</span><strong style={{ color: '#14213d' }}>{money(shipment.amount)}</strong></div>)}</div>}
+        <small style={{ color: '#64748b' }}>{eligibility?.note || 'Eligibility is recalculated when this page is refreshed.'}</small>
       </section>
 
       <section style={{ ...panelStyle, display: 'grid', gap: 12 }}>
