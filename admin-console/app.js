@@ -616,7 +616,7 @@
     if(status) status.innerHTML='<span class="loading-state">Checking Sendbox configuration…</span>';
     try {
       const result=await api('/shipping/admin/carriers/sendbox/status');
-      if(status) status.innerHTML='<div class="record-meta"><span><strong>Provider:</strong> Sendbox</span><span><strong>Configuration:</strong> '+(result.configured?'Connected':'Not configured')+'</span><span><strong>Mode:</strong> '+escapeHtml(String(result.mode||'unknown').toUpperCase())+'</span><span><strong>Capabilities:</strong> '+escapeHtml((result.capabilities||[]).join(', '))+'</span></div><p class="settings-help">'+(result.configured?'The API key is stored server-side and is never displayed here.':'Add SENDBOX_API_KEY and SENDBOX_API_URL through Environment Variables to enable carrier requests.')+'</p>';
+      if(status) status.innerHTML='<div class="record-meta"><span><strong>Provider:</strong> Sendbox</span><span><strong>Configuration:</strong> '+(result.configured?'Connected':'Not configured')+'</span><span><strong>Mode:</strong> '+escapeHtml(String(result.mode||'unknown').toUpperCase())+'</span><span><strong>Capabilities:</strong> '+escapeHtml((result.capabilities||[]).join(', '))+'</span><span><strong>Automatic updates:</strong> '+(result.webhookConfigured?'Webhook protected and ready':'Webhook secret not configured')+'</span></div><p class="settings-help">'+(result.configured?'The API key is stored server-side and is never displayed here.':'Add SENDBOX_API_KEY and SENDBOX_API_URL through Environment Variables to enable carrier requests.')+'</p>';
     } catch(error) {
       if(status) status.innerHTML='<div class="notice error">'+escapeHtml(error.message)+'</div>';
     }

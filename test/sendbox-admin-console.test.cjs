@@ -26,3 +26,11 @@ test('Admin Console clearly warns when Sendbox returns a drafted shipment', () =
   assert.match(app, /Fund the Sendbox wallet/);
   assert.match(app, /order advances only when Sendbox reports pickup or transit/);
 });
+
+test('Admin Console explains protected Sendbox webhook setup and reports readiness', () => {
+  assert.match(html, /SENDBOX_WEBHOOK_SECRET/);
+  assert.match(html, /SENDBOX_WEBHOOK_BASE_URL/);
+  assert.match(app, /result\.webhookConfigured/);
+  assert.match(app, /Webhook protected and ready/);
+  assert.match(app, /Webhook secret not configured/);
+});
