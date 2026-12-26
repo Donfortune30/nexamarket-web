@@ -642,7 +642,7 @@
       output.textContent='Submitting shipment booking…';
       const result=await api('/shipping/admin/carriers/sendbox/shipments/'+encodeURIComponent(orderId),{method:'POST',body:JSON.stringify(payload)});
       output.textContent=JSON.stringify(result,null,2);
-      showMessage('Shipment booked and tracking reference saved to the vendor order.');
+      showMessage(result.requiresWalletFunding?'Sendbox created a draft shipment. Fund the Sendbox wallet, then refresh tracking before treating this parcel as shipped.':'Shipment reference saved. The order advances only when Sendbox reports pickup or transit.');
     } catch(error) { output.textContent=error.message||'Shipment booking failed.'; showMessage(error.message||'Shipment booking failed.',true); }
   }
   async function refreshSendboxTracking(event) {
