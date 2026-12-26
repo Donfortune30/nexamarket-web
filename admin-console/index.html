@@ -295,6 +295,8 @@
           <div id="sendbox-connection-status"><div class="loading-state">Checking Sendbox configuration…</div></div>
           <p class="settings-help">Keep the provider in staging until a real test booking and tracking refresh have succeeded. Configure <code>SENDBOX_API_KEY</code> and <code>SENDBOX_API_URL</code> in the protected Environment Variables manager. For automatic carrier status updates, also configure <code>SENDBOX_WEBHOOK_SECRET</code> with a URL-safe random secret of 32–256 characters (letters, numbers, underscore or hyphen) and <code>SENDBOX_WEBHOOK_BASE_URL</code> as <code>https://nexamarket-api.onrender.com/api/v1/shipping/webhooks/sendbox</code>. The API key and webhook secret are never displayed in this console.</p>
           <button class="secondary-button" type="button" data-page="environment-variables">Open Environment Variables</button>
+          <button id="generate-sendbox-webhook-secret" class="secondary-button" type="button">Generate and configure secure webhook secret</button>
+          <p class="settings-help">This creates a 48-character URL-safe secret, stores it through the protected Render Environment Variables manager, and redeploys the API. The secret is never displayed or saved in this browser.</p>
         </div>
         <div class="content-card store-settings-form">
           <h3>Request a delivery quote</h3>
