@@ -113,7 +113,7 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','analytics','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance','environment-variables','nexamail','loyalty-rewards','coupons'].includes(page)) page='overview';
+    if(!['overview','analytics','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance','environment-variables','nexamail','loyalty-rewards','coupons','carrier-settings'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
     const activeGroups={
@@ -122,12 +122,12 @@
       orders:['orders','fulfilment','disputes','returns'],
       payment:['payments','payouts','ledger'],
       support:['support','support-contacts'],
-      growth:['newsletter','agreements','store-settings','shipping-rates','merchandising','environment-variables','nexamail','loyalty-rewards','coupons']
+      growth:['newsletter','agreements','store-settings','shipping-rates','merchandising','environment-variables','nexamail','loyalty-rewards','coupons','carrier-settings']
     };
     const activeGroup=navGroups.find(group=>activeGroups[group.name].includes(page));
     closeAllNavGroups(activeGroup);
     if(activeGroup){activeGroup.menu.hidden=false;activeGroup.toggle.setAttribute('aria-expanded','true');activeGroup.toggle.classList.add('is-active');}
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='analytics'?'Analytics & reports':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='environment-variables'?'Environment variables':page==='nexamail'?'NexaMail management':page==='loyalty-rewards'?'Loyalty & referral rewards':page==='coupons'?'Coupons & discount codes':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='analytics'?'Analytics & reports':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='environment-variables'?'Environment variables':page==='nexamail'?'NexaMail management':page==='loyalty-rewards'?'Loyalty & referral rewards':page==='coupons'?'Coupons & discount codes':page==='carrier-settings'?'Carrier integration':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='analytics') loadAnalyticsReports();
     if(page==='launch-readiness') loadLaunchReadiness();
@@ -155,6 +155,7 @@
     if(page==='nexamail') loadNexaMailAdmin();
     if(page==='loyalty-rewards') loadRewardsProgram();
     if(page==='coupons') loadCoupons();
+    if(page==='carrier-settings') loadSendboxCarrierSettings();
     if(['admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance'].includes(page)) loadAdminProfile();
   }
 
@@ -608,6 +609,54 @@
   }
 
 
+
+  async function loadSendboxCarrierSettings() {
+    const status=$('sendbox-connection-status');
+    const output=$('sendbox-operation-output');
+    if(status) status.innerHTML='<span class="loading-state">Checking Sendbox configuration…</span>';
+    try {
+      const result=await api('/shipping/admin/carriers/sendbox/status');
+      if(status) status.innerHTML='<div class="record-meta"><span><strong>Provider:</strong> Sendbox</span><span><strong>Configuration:</strong> '+(result.configured?'Connected':'Not configured')+'</span><span><strong>Mode:</strong> '+escapeHtml(String(result.mode||'unknown').toUpperCase())+'</span><span><strong>Capabilities:</strong> '+escapeHtml((result.capabilities||[]).join(', '))+'</span></div><p class="settings-help">'+(result.configured?'The API key is stored server-side and is never displayed here.':'Add SENDBOX_API_KEY and SENDBOX_API_URL through Environment Variables to enable carrier requests.')+'</p>';
+    } catch(error) {
+      if(status) status.innerHTML='<div class="notice error">'+escapeHtml(error.message)+'</div>';
+    }
+    if(output&&!output.textContent) output.textContent='Carrier request responses will appear here.';
+  }
+  async function submitSendboxQuote(event) {
+    event.preventDefault();
+    const output=$('sendbox-operation-output');
+    try {
+      const payload=JSON.parse($('sendbox-quote-payload').value);
+      output.textContent='Requesting a Sendbox delivery quote…';
+      const result=await api('/shipping/admin/carriers/sendbox/quotes',{method:'POST',body:JSON.stringify(payload)});
+      output.textContent=JSON.stringify(result,null,2);
+      showMessage('Sendbox quote request completed.');
+    } catch(error) { output.textContent=error.message||'Quote request failed.'; showMessage(error.message||'Quote request failed.',true); }
+  }
+  async function submitSendboxBooking(event) {
+    event.preventDefault();
+    const output=$('sendbox-operation-output');
+    const orderId=$('sendbox-booking-order-id').value.trim();
+    try {
+      const payload=JSON.parse($('sendbox-booking-payload').value);
+      output.textContent='Submitting shipment booking…';
+      const result=await api('/shipping/admin/carriers/sendbox/shipments/'+encodeURIComponent(orderId),{method:'POST',body:JSON.stringify(payload)});
+      output.textContent=JSON.stringify(result,null,2);
+      showMessage('Shipment booked and tracking reference saved to the vendor order.');
+    } catch(error) { output.textContent=error.message||'Shipment booking failed.'; showMessage(error.message||'Shipment booking failed.',true); }
+  }
+  async function refreshSendboxTracking(event) {
+    event.preventDefault();
+    const output=$('sendbox-operation-output');
+    const orderId=$('sendbox-tracking-order-id').value.trim();
+    try {
+      output.textContent='Refreshing carrier tracking…';
+      const result=await api('/shipping/admin/carriers/sendbox/shipments/'+encodeURIComponent(orderId)+'/track',{method:'POST',body:'{}'});
+      output.textContent=JSON.stringify(result,null,2);
+      showMessage('Carrier tracking refreshed.');
+      loadAdminFulfilment();
+    } catch(error) { output.textContent=error.message||'Tracking refresh failed.'; showMessage(error.message||'Tracking refresh failed.',true); }
+  }
 
   async function loadAdminFulfilment() {
     const list=$('fulfilment-list'), counts=$('fulfilment-counts');
@@ -2144,6 +2193,10 @@
   $('refresh-disputes').addEventListener('click',loadDisputes);
   $('refresh-returns')?.addEventListener('click',loadAdminReturns);
   $('refresh-fulfilment')?.addEventListener('click',loadAdminFulfilment);
+  $('refresh-sendbox-status')?.addEventListener('click',loadSendboxCarrierSettings);
+  $('sendbox-quote-form')?.addEventListener('submit',submitSendboxQuote);
+  $('sendbox-booking-form')?.addEventListener('submit',submitSendboxBooking);
+  $('sendbox-tracking-form')?.addEventListener('submit',refreshSendboxTracking);
   $('fulfilment-status')?.addEventListener('change',loadAdminFulfilment);
   $('fulfilment-limit')?.addEventListener('change',loadAdminFulfilment);
 
