@@ -123,6 +123,7 @@
             <button class="nav-link nav-sub-link" data-page="agreements"><span class="nav-sub-dot"></span> Agreement audit</button>
             <button class="nav-link nav-sub-link" data-page="store-settings"><span class="nav-sub-dot"></span> Store settings</button>
             <button class="nav-link nav-sub-link" data-page="shipping-rates"><span class="nav-sub-dot"></span> Shipping rates</button>
+            <button class="nav-link nav-sub-link" data-page="carrier-settings"><span class="nav-sub-dot"></span> Carrier integration</button>
             <button class="nav-link nav-sub-link" data-page="merchandising"><span class="nav-sub-dot"></span> Merchandising</button>
             <button class="nav-link nav-sub-link" data-page="coupons"><span class="nav-sub-dot"></span> Coupons &amp; discount codes</button>
           </div>
@@ -286,6 +287,64 @@
         <div id="dispute-counts" class="metric-grid"></div>
         <div id="dispute-list" class="record-list"><div class="loading-state">Loading order disputes…</div></div>
         <div class="page-intro" style="margin-top:16px"><span id="dispute-page-info" class="muted">Page 1</span><div class="action-buttons"><button id="dispute-prev" class="secondary-button" disabled>Previous</button><button id="dispute-next" class="secondary-button" disabled>Next</button></div></div>
+      </section>
+      <section id="page-carrier-settings" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">MARKETPLACE SETTINGS / CARRIER CONNECTIVITY</div><h2>Sendbox carrier integration</h2><p>Check the carrier connection, request delivery quotes, book shipments against vendor orders and refresh tracking status.</p></div><button id="refresh-sendbox-status" class="secondary-button" type="button">↻ Check connection</button></div>
+        <div class="content-card settings-card">
+          <h3>Connection status</h3>
+          <div id="sendbox-connection-status"><div class="loading-state">Checking Sendbox configuration…</div></div>
+          <p class="settings-help">Keep the provider in staging until a real test booking and tracking refresh have succeeded. Configure <code>SENDBOX_API_KEY</code> and <code>SENDBOX_API_URL</code> in the protected Environment Variables manager. The API key is never displayed in this console.</p>
+          <button class="secondary-button" type="button" data-page="environment-variables">Open Environment Variables</button>
+        </div>
+        <div class="content-card store-settings-form">
+          <h3>Request a delivery quote</h3>
+          <p class="muted">Use the package and route details required by Sendbox. No estimated fee is shown unless the carrier returns a quote.</p>
+          <form id="sendbox-quote-form">
+            <label>Quote request JSON<textarea id="sendbox-quote-payload" rows="10" required spellcheck="false">{
+  "origin": {},
+  "destination": {},
+  "currency": "NGN",
+  "weight": 1,
+  "dimension": {},
+  "incoming_option": "pickup",
+  "region": "NG",
+  "service_type": "local",
+  "package_type": "parcel",
+  "total_value": 0,
+  "channel_code": "api",
+  "pickup_date": "2026-12-30",
+  "items": []
+}</textarea></label>
+            <button class="primary-button" type="submit">Request Sendbox quote</button>
+          </form>
+        </div>
+        <div class="content-card store-settings-form">
+          <h3>Book a shipment</h3>
+          <p class="muted">Booking is restricted to pending or processing vendor orders without an existing tracking reference. Confirm the quote and payment/fulfilment state before booking.</p>
+          <form id="sendbox-booking-form">
+            <div class="settings-grid"><label>Vendor order ID<input id="sendbox-booking-order-id" required maxlength="100" autocomplete="off"></label></div>
+            <label>Shipment booking JSON<textarea id="sendbox-booking-payload" rows="10" required spellcheck="false">{
+  "origin": {},
+  "destination": {},
+  "weight": 1,
+  "items": [],
+  "incoming_option": "pickup",
+  "pickup_date": "2026-12-30",
+  "total_value": 0,
+  "package_type": "parcel",
+  "channel_code": "api",
+  "service_code": "",
+  "region": "NG",
+  "custom_options": {}
+}</textarea></label>
+            <button class="primary-button" type="submit">Book shipment</button>
+          </form>
+        </div>
+        <div class="content-card store-settings-form">
+          <h3>Refresh shipment tracking</h3>
+          <form id="sendbox-tracking-form"><div class="settings-grid"><label>Vendor order ID<input id="sendbox-tracking-order-id" required maxlength="100" autocomplete="off"></label></div><button class="secondary-button" type="submit">Refresh carrier tracking</button></form>
+        </div>
+        <div class="content-card"><h3>Carrier response</h3><pre id="sendbox-operation-output" class="mfa-recovery-list" aria-live="polite">Carrier request responses will appear here.</pre></div>
       </section>
       <section id="page-fulfilment" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">MARKETPLACE OPERATIONS / DELIVERY HEALTH</div><h2>Fulfilment monitoring</h2><p>See how long active paid and cash-on-delivery shipments have remained in their current fulfilment stage. Use this as an operational queue, not an automatic SLA decision.</p></div><button id="refresh-fulfilment" class="secondary-button" type="button">↻ Refresh</button></div>
