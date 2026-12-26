@@ -26,3 +26,12 @@ test('Admin Console exposes coupon creation, editing, activation and usage histo
   assert.match(js,/data-coupon-redemptions/);
   assert.match(js,/\/coupons\/admin/);
 });
+
+test('order detail and receipt disclose coupon savings separately from loyalty redemption', () => {
+  const detail=read('src/app/orders/[id]/page.tsx');
+  const receipt=read('src/app/orders/[id]/receipt/page.tsx');
+  assert.match(detail,/couponDiscount/);
+  assert.match(detail,/Coupon discount/);
+  assert.match(receipt,/couponDiscount/);
+  assert.match(receipt,/Coupon discount/);
+});
