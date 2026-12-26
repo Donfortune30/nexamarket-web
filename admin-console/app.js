@@ -622,7 +622,18 @@
       const age=value=>{const hours=Number(value||0);return hours<1?Math.max(1,Math.round(hours*60))+' min':hours<24?hours.toFixed(1)+' hr':(hours/24).toFixed(1)+' days';};
       list.innerHTML=records.map(item=>{
         const products=(item.items||[]).map(line=>'<li>'+escapeHtml(line.product?.name||'Product')+' × '+Number(line.quantity||0)+'</li>').join('');
-        return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(item.order?.orderNumber||'Order')+' · '+escapeHtml(item.vendor?.name||'Seller')+'</h3><p>Created '+escapeHtml(date(item.createdAt))+'</p></div><span class="status-pill '+statusClass(item.status)+'">'+escapeHtml(item.status)+'</span></div><div class="record-meta"><span>Payment: '+escapeHtml(item.order?.payment?.status||'—')+' · '+escapeHtml(item.order?.payment?.provider||'—')+'</span><strong>'+age(item.statusAgeHours)+' in current stage</strong></div><ul>'+products+'</ul><p class="settings-help">Stage entered: '+escapeHtml(date(item.currentStatusSince))+'</p><span class="settings-help">Order-level details are available in the Orders workspace.</span></article>';
+        const trackingDetails=[
+          item.carrierName?'<span><strong>Carrier:</strong> '+escapeHtml(item.carrierName)+'</span>':'',
+          item.trackingNumber?'<span><strong>Tracking reference:</strong> '+escapeHtml(item.trackingNumber)+'</span>':'',
+          item.estimatedDeliveryAt?'<span><strong>Estimated delivery:</strong> '+escapeHtml(date(item.estimatedDeliveryAt))+'</span>':'',
+          item.shippedAt?'<span><strong>Shipped:</strong> '+escapeHtml(date(item.shippedAt))+'</span>':'',
+          item.deliveredAt?'<span><strong>Delivered:</strong> '+escapeHtml(date(item.deliveredAt))+'</span>':'',
+          item.trackingUrl?'<a href="'+escapeHtml(item.trackingUrl)+'" target="_blank" rel="noopener noreferrer">Open carrier tracking ↗</a>':''
+        ].filter(Boolean).join('<br>');
+        const etaOverdue=item.status==='SHIPPED'&&item.estimatedDeliveryAt&&new Date(item.estimatedDeliveryAt).getTime()<Date.now();
+        const etaStatus=etaOverdue?'<span class="status-pill status-rejected">Estimated delivery date passed</span>':'';
+        const trackingPanel=trackingDetails?'<div class="record-meta"><span><strong>Shipment tracking</strong><br>'+trackingDetails+'</span>'+etaStatus+'</div>':'';
+        return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(item.order?.orderNumber||'Order')+' · '+escapeHtml(item.vendor?.name||'Seller')+'</h3><p>Created '+escapeHtml(date(item.createdAt))+'</p></div><span class="status-pill '+statusClass(item.status)+'">'+escapeHtml(item.status)+'</span></div><div class="record-meta"><span>Payment: '+escapeHtml(item.order?.payment?.status||'—')+' · '+escapeHtml(item.order?.payment?.provider||'—')+'</span><strong>'+age(item.statusAgeHours)+' in current stage</strong></div>'+trackingPanel+'<ul>'+products+'</ul><p class="settings-help">Stage entered: '+escapeHtml(date(item.currentStatusSince))+'</p><span class="settings-help">Open the Orders workspace for the full order record and case history.</span></article>';
       }).join('');
     } catch(error) {counts.innerHTML='';list.innerHTML='<div class="empty-state"><strong>Unable to load fulfilment monitoring</strong>'+escapeHtml(error.message)+'</div>';}
   }
