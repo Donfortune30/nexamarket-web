@@ -70,6 +70,7 @@
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const money = (value) => new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:2}).format(Number(value || 0));
   const date = (value) => value ? new Date(value).toLocaleString('en-NG',{dateStyle:'medium',timeStyle:'short'}) : '—';
+  const localDateTime = (value) => { const parsed=new Date(value);parsed.setMinutes(parsed.getMinutes()-parsed.getTimezoneOffset());return parsed.toISOString().slice(0,16); };
   const statusClass = (status) => 'status-' + String(status || '').toLowerCase();
   const authHeaders = () => ({Authorization:'Bearer '+token,'Content-Type':'application/json'});
   async function api(path, options={}) {
@@ -1878,7 +1879,7 @@
         const rows=await api('/coupons/admin');const c=rows.find(item=>item.id===edit.dataset.couponEdit);if(!c)throw new Error('Coupon not found.');
         editingCouponId=c.id;$('coupon-form-title').textContent='Edit '+c.code;$('coupon-code').value=c.code;$('coupon-code').disabled=true;$('coupon-type').value=c.discountType;$('coupon-type').disabled=true;
         $('coupon-value').value=c.discountValue;$('coupon-description').value=c.description||'';$('coupon-max-discount').value=c.maxDiscount??'';$('coupon-min-order').value=c.minOrderValue??0;$('coupon-usage-limit').value=c.usageLimit??'';$('coupon-customer-limit').value=c.perCustomerLimit;
-        $('coupon-start').value=new Date(c.startsAt).toISOString().slice(0,16);$('coupon-end').value=new Date(c.endsAt).toISOString().slice(0,16);$('coupon-active').checked=Boolean(c.isActive);
+        $('coupon-start').value=localDateTime(c.startsAt);$('coupon-end').value=localDateTime(c.endsAt);$('coupon-active').checked=Boolean(c.isActive);
         $('coupon-save').textContent='Save changes';$('coupon-cancel-edit').hidden=false;$('page-coupons').scrollIntoView({behavior:'smooth',block:'start'});
       }catch(error){showMessage(error.message,true);}
       return;
@@ -1893,7 +1894,7 @@
     const usage=event.target.closest('[data-coupon-redemptions]');
     if(usage){
       const panel=$('coupon-redemptions-'+usage.dataset.couponRedemptions);panel.hidden=false;panel.innerHTML='<div class="loading-state">Loading redemption history…</div>';
-      try{const rows=await api('/coupons/admin/'+encodeURIComponent(usage.dataset.couponRedemptions)+'/redemptions');panel.innerHTML=rows.length?'<strong>Redemption history</strong>'+rows.map(r=>'<p>'+escapeHtml(r.user.firstName+' '+r.user.lastName)+' · '+escapeHtml(r.user.email)+' · '+escapeHtml(r.order.orderNumber)+' · '+money(r.discountAmount)+' · '+date(r.createdAt)+'</p>').join(''):'<p>No redemptions recorded.</p>';}
+      try{const rows=await api('/coupons/admin/'+encodeURIComponent(usage.dataset.couponRedemptions)+'/redemptions');panel.innerHTML=rows.length?'<strong>Redemption history</strong>'+rows.map(r=>'<p>'+escapeHtml(r.user.firstName+' '+r.user.lastName)+' · '+escapeHtml(r.user.email)+' · '+escapeHtml(r.order.orderNumber)+' · '+escapeHtml(r.status)+' · '+money(r.discountAmount)+' · '+date(r.createdAt)+'</p>').join(''):'<p>No redemptions recorded.</p>';}
       catch(error){panel.textContent=error.message;}
     }
   });
