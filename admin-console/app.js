@@ -684,7 +684,7 @@
         const etaOverdue=item.status==='SHIPPED'&&item.estimatedDeliveryAt&&new Date(item.estimatedDeliveryAt).getTime()<Date.now();
         const etaStatus=etaOverdue?'<span class="status-pill status-rejected">Estimated delivery date passed</span>':'';
         const trackingPanel=trackingDetails?'<div class="record-meta"><span><strong>Shipment tracking</strong><br>'+trackingDetails+'</span>'+etaStatus+'</div>':'';
-        return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(item.order?.orderNumber||'Order')+' · '+escapeHtml(item.vendor?.name||'Seller')+'</h3><p>Created '+escapeHtml(date(item.createdAt))+'</p></div><span class="status-pill '+statusClass(item.status)+'">'+escapeHtml(item.status)+'</span></div><div class="record-meta"><span>Payment: '+escapeHtml(item.order?.payment?.status||'—')+' · '+escapeHtml(item.order?.payment?.provider||'—')+'</span><strong>'+age(item.statusAgeHours)+' in current stage</strong></div>'+trackingPanel+'<ul>'+products+'</ul><p class="settings-help">Stage entered: '+escapeHtml(date(item.currentStatusSince))+'</p><span class="settings-help">Open the Orders workspace for the full order record and case history.</span></article>';
+        return '<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(item.order?.orderNumber||'Order')+' · '+escapeHtml(item.vendor?.name||'Seller')+'</h3><p>Created '+escapeHtml(date(item.createdAt))+'</p></div><span class="status-pill '+statusClass(item.status)+'">'+escapeHtml(item.status)+'</span></div><div class="record-meta"><span>Payment: '+escapeHtml(item.order?.payment?.status||'—')+' · '+escapeHtml(item.order?.payment?.provider||'—')+'</span><strong>'+age(item.statusAgeHours)+' in current stage</strong></div>'+trackingPanel+'<ul>'+products+'</ul><p class="settings-help">Stage entered: '+escapeHtml(date(item.currentStatusSince))+'</p><span class="settings-help">Open the Orders workspace for the full order record and case history.</span><div class="action-buttons"><button class="secondary-button" type="button" data-carrier-book="'+escapeHtml(item.id)+'">Prepare Sendbox booking</button>'+(item.trackingNumber?'<button class="secondary-button" type="button" data-carrier-track="'+escapeHtml(item.id)+'">Refresh tracking</button>':'')+'</div></article>';
       }).join('');
     } catch(error) {counts.innerHTML='';list.innerHTML='<div class="empty-state"><strong>Unable to load fulfilment monitoring</strong>'+escapeHtml(error.message)+'</div>';}
   }
@@ -2193,6 +2193,12 @@
   $('refresh-disputes').addEventListener('click',loadDisputes);
   $('refresh-returns')?.addEventListener('click',loadAdminReturns);
   $('refresh-fulfilment')?.addEventListener('click',loadAdminFulfilment);
+  $('fulfilment-list')?.addEventListener('click',event=>{
+    const book=event.target.closest('[data-carrier-book]');
+    const track=event.target.closest('[data-carrier-track]');
+    if(book){navigate('carrier-settings');$('sendbox-booking-order-id').value=book.dataset.carrierBook;showMessage('Vendor order selected. Complete the shipment details before booking.');}
+    if(track){navigate('carrier-settings');$('sendbox-tracking-order-id').value=track.dataset.carrierTrack;$('sendbox-tracking-form').requestSubmit();}
+  });
   $('refresh-sendbox-status')?.addEventListener('click',loadSendboxCarrierSettings);
   $('sendbox-quote-form')?.addEventListener('submit',submitSendboxQuote);
   $('sendbox-booking-form')?.addEventListener('submit',submitSendboxBooking);
