@@ -40,5 +40,5 @@ test('Admin Console can provision a URL-safe Sendbox webhook secret through prot
   assert.match(app, /crypto\.getRandomValues\(bytes\)/);
   assert.match(app, /env-vars\/SENDBOX_WEBHOOK_SECRET/);
   assert.match(app, /deploy:true/);
-  assert.match(app, /secret is never displayed or saved in this browser/);
+  assert.match(html, /secret is never displayed or saved in this browser/);
 });
