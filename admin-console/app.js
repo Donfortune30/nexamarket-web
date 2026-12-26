@@ -611,6 +611,7 @@
 
 
   async function generateSendboxWebhookSecret() {
+    if(!confirm('Generate a new Sendbox webhook secret? This replaces the current secret. Existing shipments using the previous callback URL may stop sending automatic updates.'))return;
     const button=$('generate-sendbox-webhook-secret');
     if(!button)return;
     button.disabled=true;button.textContent='Generating and securing…';
