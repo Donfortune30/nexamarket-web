@@ -1245,3 +1245,40 @@ button{touch-action:manipulation}
  .home-product-grid{gap:16px}
  .home-product-card-body h2{font-size:14px}
 }
+
+
+/* Customer price-alert management */
+.account-price-alerts-panel{max-width:900px}
+.customer-price-alerts{margin-top:24px}
+.price-alert-list{display:grid;gap:14px}
+.price-alert-card{display:grid;grid-template-columns:148px minmax(0,1fr);gap:18px;padding:14px;border:1px solid #e5eaf2;border-radius:14px;background:#fff}
+.price-alert-image{display:block;aspect-ratio:1/1;overflow:hidden;border-radius:10px;background:#f0f3f7}
+.price-alert-image img{width:100%;height:100%;object-fit:cover}
+.price-alert-info{min-width:0}
+.price-alert-info h2{font-size:17px;line-height:1.35;margin:6px 0 10px;color:#172033}
+.price-alert-info .product-category{font-size:11px;color:#718096}
+.price-alert-current,.price-alert-target{font-size:13px;color:#63718a;margin:7px 0}
+.price-alert-current strong{font-size:16px;color:#101c3a;margin-left:6px}
+.price-alert-target strong{color:#087f68}
+.price-alert-info .muted{font-size:12px;margin:6px 0}
+.price-alert-actions,.price-alert-buttons{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:12px}
+.price-alert-actions .text-link{padding:8px 0}
+.price-alert-secondary,.price-alert-remove{border:0;background:transparent;padding:8px 0;font:inherit;font-size:13px;font-weight:800;color:#2855A6;cursor:pointer}
+.price-alert-remove{color:#b42318}
+.price-alert-edit{margin-top:14px;padding:14px;background:#f6f8fc;border-radius:10px}
+.price-alert-edit label{display:block;font-size:12px;font-weight:800;margin-bottom:7px}
+.price-alert-edit input{width:100%;max-width:260px;padding:11px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
+.price-alert-edit small{display:block;color:#718096;font-size:11px;margin-top:6px}
+.price-alert-buttons{gap:12px}
+.price-alert-buttons .button{margin:0;padding:10px 14px;border:0;cursor:pointer}
+.price-alert-buttons .price-alert-secondary{padding:10px}
+.price-alert-actions button:disabled,.price-alert-buttons button:disabled{opacity:.55;cursor:wait}
+@media(max-width:560px){
+ .price-alert-card{grid-template-columns:104px minmax(0,1fr);gap:12px;padding:10px}
+ .price-alert-info h2{font-size:14px;margin:5px 0 8px}
+ .price-alert-current,.price-alert-target{font-size:12px}
+ .price-alert-current strong{font-size:14px;display:block;margin:3px 0 0}
+ .price-alert-actions{gap:10px}
+ .price-alert-actions button,.price-alert-actions .text-link{font-size:12px}
+ .price-alert-edit{padding:10px}
+}
