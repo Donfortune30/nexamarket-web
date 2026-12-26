@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import AddToCartButton from './add-to-cart-button';
+import PriceDropAlertButton from './price-drop-alert-button';
 
 type Product = {
   id: string; name: string; price: string | number; stock: number; images: string[];
@@ -68,6 +69,7 @@ export default function WishlistContent() {
         </Link>
         <div className="wishlist-card-actions">
           <AddToCartButton product={{ id: product.id, name: product.name, price: Number(product.price), stock: product.stock, image: product.images?.[0] ?? null, vendorName: product.vendor.name, vendorSlug: product.vendor.slug ?? '' }} />
+          <PriceDropAlertButton productId={product.id} />
           <Link className="text-link" href={`/products/${product.id}`}>View product</Link>
           <button className="wishlist-remove" type="button" disabled={removing === product.id} onClick={() => void remove(product.id)}>{removing === product.id ? 'Removing…' : 'Remove'}</button>
         </div>
