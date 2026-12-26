@@ -293,7 +293,7 @@
         <div class="content-card settings-card">
           <h3>Connection status</h3>
           <div id="sendbox-connection-status"><div class="loading-state">Checking Sendbox configuration…</div></div>
-          <p class="settings-help">Keep the provider in staging until a real test booking and tracking refresh have succeeded. Configure <code>SENDBOX_API_KEY</code> and <code>SENDBOX_API_URL</code> in the protected Environment Variables manager. For automatic carrier status updates, also configure <code>SENDBOX_WEBHOOK_SECRET</code> with a random secret of at least 32 characters and <code>SENDBOX_WEBHOOK_BASE_URL</code> as <code>https://nexamarket-api.onrender.com/api/v1/shipping/webhooks/sendbox</code>. The API key and webhook secret are never displayed in this console.</p>
+          <p class="settings-help">Keep the provider in staging until a real test booking and tracking refresh have succeeded. Configure <code>SENDBOX_API_KEY</code> and <code>SENDBOX_API_URL</code> in the protected Environment Variables manager. For automatic carrier status updates, also configure <code>SENDBOX_WEBHOOK_SECRET</code> with a URL-safe random secret of 32–256 characters (letters, numbers, underscore or hyphen) and <code>SENDBOX_WEBHOOK_BASE_URL</code> as <code>https://nexamarket-api.onrender.com/api/v1/shipping/webhooks/sendbox</code>. The API key and webhook secret are never displayed in this console.</p>
           <button class="secondary-button" type="button" data-page="environment-variables">Open Environment Variables</button>
         </div>
         <div class="content-card store-settings-form">
