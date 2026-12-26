@@ -610,6 +610,26 @@
 
 
 
+  async function generateSendboxWebhookSecret() {
+    if(!confirm('Generate a new Sendbox webhook secret? This replaces the current secret. Existing shipments using the previous callback URL may stop sending automatic updates.'))return;
+    const button=$('generate-sendbox-webhook-secret');
+    if(!button)return;
+    button.disabled=true;button.textContent='Generating and securing…';
+    try {
+      const bytes=new Uint8Array(48);
+      crypto.getRandomValues(bytes);
+      const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+      const secret=Array.from(bytes,value=>alphabet[value&63]).join('');
+      await api('/admin/integrations/render/services/srv-dcii1nuk1f9s73b3hb10/env-vars/SENDBOX_WEBHOOK_SECRET',{method:'PUT',body:JSON.stringify({value:secret,deploy:true})});
+      showMessage('A new Sendbox webhook secret has been stored through the protected Environment Variables manager. API deployment started.');
+      await loadSendboxCarrierSettings();
+    } catch(error) {
+      showMessage(error.message||'Unable to configure the Sendbox webhook secret. Check the protected Render connection.',true);
+    } finally {
+      button.disabled=false;button.textContent='Generate and configure secure webhook secret';
+    }
+  }
+
   async function loadSendboxCarrierSettings() {
     const status=$('sendbox-connection-status');
     const output=$('sendbox-operation-output');
@@ -2200,6 +2220,7 @@
     if(track){navigate('carrier-settings');$('sendbox-tracking-order-id').value=track.dataset.carrierTrack;$('sendbox-tracking-form').requestSubmit();}
   });
   $('refresh-sendbox-status')?.addEventListener('click',loadSendboxCarrierSettings);
+  $('generate-sendbox-webhook-secret')?.addEventListener('click',generateSendboxWebhookSecret);
   $('sendbox-quote-form')?.addEventListener('submit',submitSendboxQuote);
   $('sendbox-booking-form')?.addEventListener('submit',submitSendboxBooking);
   $('sendbox-tracking-form')?.addEventListener('submit',refreshSendboxTracking);

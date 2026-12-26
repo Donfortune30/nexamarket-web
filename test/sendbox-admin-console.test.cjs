@@ -34,3 +34,15 @@ test('Admin Console explains protected Sendbox webhook setup and reports readine
   assert.match(app, /Webhook protected and ready/);
   assert.match(app, /Webhook secret not configured/);
 });
+
+test('Admin Console can provision a URL-safe Sendbox webhook secret through protected Render environment management', () => {
+  assert.match(html, /generate-sendbox-webhook-secret/);
+  assert.match(app, /crypto\.getRandomValues\(bytes\)/);
+  assert.match(app, /env-vars\/SENDBOX_WEBHOOK_SECRET/);
+  assert.match(app, /deploy:true/);
+  assert.match(html, /secret is never displayed or saved in this browser/);
+});
+
+test('Sendbox webhook secret rotation warns that previous shipment callback URLs are replaced', () => {
+  assert.match(app, /Existing shipments using the previous callback URL may stop sending automatic updates/);
+});
