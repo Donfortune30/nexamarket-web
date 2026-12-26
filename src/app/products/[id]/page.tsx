@@ -90,7 +90,8 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     } catch { similarProducts = []; }
   }
 
-  return <main className="catalog-page">\n    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+  return <main className="catalog-page">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: product.name,
