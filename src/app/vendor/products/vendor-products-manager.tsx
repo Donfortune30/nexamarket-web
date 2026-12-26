@@ -59,10 +59,16 @@ export default function VendorProductsManager() {
 
   async function uploadProductImages(files: File[]) {
     if (files.length < 3 || files.length > 6) throw new Error('Add at least 3 and no more than 6 product photos.');
+    // Validate the complete selection before requesting any signed URLs. This avoids
+    // leaving partially uploaded objects behind when a later file is invalid.
+    if (files.some(imageFile => !allowedImageTypes.includes(imageFile.type))) {
+      throw new Error('Choose JPG, PNG, WebP or AVIF product photos.');
+    }
+    if (files.some(imageFile => imageFile.size <= 0 || imageFile.size > maxImageSize)) {
+      throw new Error('Each product photo must be larger than 0 bytes and no more than 5 MB.');
+    }
     const urls: string[] = [];
     for (const imageFile of files) {
-      if (!allowedImageTypes.includes(imageFile.type)) throw new Error('Choose JPG, PNG, WebP or AVIF product photos.');
-      if (imageFile.size > maxImageSize) throw new Error('Each product photo must be 5 MB or smaller.');
       const signingResponse = await fetch('/api/vendor/product-image-upload', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ contentType: imageFile.type, size: imageFile.size }),
