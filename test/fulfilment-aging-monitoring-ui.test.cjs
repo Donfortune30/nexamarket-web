@@ -24,3 +24,15 @@ test('Admin Console includes a read-only fulfilment monitoring queue with stage 
   assert.match(js, /currentStatusSince/);
   assert.match(html, /does not independently establish a breach/);
 });
+
+test('Admin fulfilment monitoring shows carrier tracking details and flags passed delivery estimates', () => {
+  const js = read('admin-console/app.js');
+  assert.match(js, /item\.carrierName/);
+  assert.match(js, /item\.trackingNumber/);
+  assert.match(js, /item\.trackingUrl/);
+  assert.match(js, /item\.estimatedDeliveryAt/);
+  assert.match(js, /item\.shippedAt/);
+  assert.match(js, /item\.deliveredAt/);
+  assert.match(js, /Estimated delivery date passed/);
+  assert.match(js, /rel="noopener noreferrer"/);
+});
