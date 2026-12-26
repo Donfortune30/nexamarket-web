@@ -1,0 +1,22 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'admin-console/index.html'), 'utf8');
+const app = fs.readFileSync(path.join(root, 'admin-console/app.js'), 'utf8');
+
+test('Admin Console exposes Sendbox configuration without rendering secret values', () => {
+  assert.match(html, /page-carrier-settings/);
+  assert.match(html, /SENDBOX_API_KEY/);
+  assert.match(html, /Environment Variables/);
+  assert.doesNotMatch(html, /type="password"[^>]*sendbox/i);
+});
+
+test('carrier admin page wires quote, booking and tracking actions to protected API routes', () => {
+  assert.match(app, /shipping\/admin\/carriers\/sendbox\/status/);
+  assert.match(app, /shipping\/admin\/carriers\/sendbox\/quotes/);
+  assert.match(app, /shipping\/admin\/carriers\/sendbox\/shipments/);
+  assert.match(app, /data-carrier-book/);
+  assert.match(app, /data-carrier-track/);
+});
