@@ -42,3 +42,7 @@ test('Admin Console can provision a URL-safe Sendbox webhook secret through prot
   assert.match(app, /deploy:true/);
   assert.match(html, /secret is never displayed or saved in this browser/);
 });
+
+test('Sendbox webhook secret rotation warns that previous shipment callback URLs are replaced', () => {
+  assert.match(app, /Existing shipments using the previous callback URL may stop sending automatic updates/);
+});
