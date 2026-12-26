@@ -112,7 +112,7 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','analytics','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance','environment-variables','nexamail','loyalty-rewards'].includes(page)) page='overview';
+    if(!['overview','analytics','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance','environment-variables','nexamail','loyalty-rewards','coupons'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
     const activeGroups={
@@ -121,12 +121,12 @@
       orders:['orders','fulfilment','disputes','returns'],
       payment:['payments','payouts','ledger'],
       support:['support','support-contacts'],
-      growth:['newsletter','agreements','store-settings','shipping-rates','merchandising','environment-variables','nexamail','loyalty-rewards']
+      growth:['newsletter','agreements','store-settings','shipping-rates','merchandising','environment-variables','nexamail','loyalty-rewards','coupons']
     };
     const activeGroup=navGroups.find(group=>activeGroups[group.name].includes(page));
     closeAllNavGroups(activeGroup);
     if(activeGroup){activeGroup.menu.hidden=false;activeGroup.toggle.setAttribute('aria-expanded','true');activeGroup.toggle.classList.add('is-active');}
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='analytics'?'Analytics & reports':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='environment-variables'?'Environment variables':page==='nexamail'?'NexaMail management':page==='loyalty-rewards'?'Loyalty & referral rewards':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='analytics'?'Analytics & reports':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='environment-variables'?'Environment variables':page==='nexamail'?'NexaMail management':page==='loyalty-rewards'?'Loyalty & referral rewards':page==='coupons'?'Coupons & discount codes':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='analytics') loadAnalyticsReports();
     if(page==='launch-readiness') loadLaunchReadiness();
@@ -153,6 +153,7 @@
     if(page==='environment-variables') loadRenderEnvironmentManager();
     if(page==='nexamail') loadNexaMailAdmin();
     if(page==='loyalty-rewards') loadRewardsProgram();
+    if(page==='coupons') loadCoupons();
     if(['admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance'].includes(page)) loadAdminProfile();
   }
 
@@ -1813,6 +1814,91 @@
   }
 
   let merchandisingProducts = [];
+  let editingCouponId = null;
+  function resetCouponForm() {
+    editingCouponId=null;
+    $('coupon-form').reset();
+    $('coupon-form-title').textContent='Create a coupon';
+    $('coupon-code').disabled=false;
+    $('coupon-type').disabled=false;
+    $('coupon-active').checked=false;
+    $('coupon-min-order').value='0';
+    $('coupon-customer-limit').value='1';
+    $('coupon-save').textContent='Create coupon';
+    $('coupon-cancel-edit').hidden=true;
+  }
+  async function loadCoupons() {
+    $('coupon-list').innerHTML='<div class="loading-state">Loading coupons…</div>';
+    try {
+      const rows=await api('/coupons/admin');
+      const coupons=Array.isArray(rows)?rows:[];
+      $('coupon-count').textContent=coupons.length+' coupon(s)';
+      $('coupon-list').innerHTML=coupons.length?coupons.map(c=>{
+        const discount=c.discountType==='PERCENTAGE'?Number(c.discountValue)+'% off':money(c.discountValue)+' off';
+        const usage=Number(c.usedCount||0)+' / '+(c.usageLimit==null?'Unlimited':Number(c.usageLimit))+' used';
+        const active=Boolean(c.isActive);
+        return '<article class="record-card merchandising-record"><div class="record-main"><strong>'+escapeHtml(c.code)+' · '+escapeHtml(discount)+'</strong><span>'+escapeHtml(c.description||'No description')+'</span><small>'+date(c.startsAt)+' → '+date(c.endsAt)+' · Minimum '+money(c.minOrderValue)+' · '+usage+' · '+Number(c.perCustomerLimit)+' per customer</small></div><div class="record-actions"><span class="status-pill '+(active?'status-active':'status-archived')+'">'+(active?'Enabled':'Disabled')+'</span><button class="secondary-button" type="button" data-coupon-edit="'+escapeHtml(c.id)+'">Edit</button><button class="secondary-button" type="button" data-coupon-toggle="'+escapeHtml(c.id)+'" data-enabled="'+String(active)+'">'+(active?'Pause':'Activate')+'</button><button class="secondary-button" type="button" data-coupon-redemptions="'+escapeHtml(c.id)+'">Usage</button></div><div id="coupon-redemptions-'+escapeHtml(c.id)+'" class="coupon-redemptions" hidden></div></article>';
+      }).join(''):'<div class="empty-state">No coupons created yet. Create your first discount code above.</div>';
+    } catch(error) {
+      $('coupon-list').innerHTML='<div class="empty-state">'+escapeHtml(error.message)+'</div>';
+      showMessage(error.message,true);
+    }
+  }
+  $('coupon-form')?.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const button=$('coupon-save');button.disabled=true;
+    try {
+      const startsAt=new Date($('coupon-start').value),endsAt=new Date($('coupon-end').value);
+      const payload={
+        description:$('coupon-description').value.trim(),
+        discountValue:$('coupon-value').value,
+        maxDiscount:$('coupon-max-discount').value||null,
+        minOrderValue:$('coupon-min-order').value,
+        usageLimit:$('coupon-usage-limit').value||null,
+        perCustomerLimit:Number($('coupon-customer-limit').value),
+        startsAt:startsAt.toISOString(),endsAt:endsAt.toISOString(),
+        isActive:$('coupon-active').checked
+      };
+      if(editingCouponId) {
+        await api('/coupons/admin/'+encodeURIComponent(editingCouponId),{method:'PATCH',body:JSON.stringify(payload)});
+        showMessage('Coupon updated.');
+      } else {
+        await api('/coupons/admin',{method:'POST',body:JSON.stringify({ ...payload, code:$('coupon-code').value.trim().toUpperCase(), discountType:$('coupon-type').value })});
+        showMessage('Coupon created.');
+      }
+      resetCouponForm();await loadCoupons();
+    } catch(error){showMessage(error.message,true);}
+    finally{button.disabled=false;}
+  });
+  $('coupon-cancel-edit')?.addEventListener('click',resetCouponForm);
+  $('coupon-list')?.addEventListener('click',async event=>{
+    const edit=event.target.closest('[data-coupon-edit]');
+    if(edit){
+      try{
+        const rows=await api('/coupons/admin');const c=rows.find(item=>item.id===edit.dataset.couponEdit);if(!c)throw new Error('Coupon not found.');
+        editingCouponId=c.id;$('coupon-form-title').textContent='Edit '+c.code;$('coupon-code').value=c.code;$('coupon-code').disabled=true;$('coupon-type').value=c.discountType;$('coupon-type').disabled=true;
+        $('coupon-value').value=c.discountValue;$('coupon-description').value=c.description||'';$('coupon-max-discount').value=c.maxDiscount??'';$('coupon-min-order').value=c.minOrderValue??0;$('coupon-usage-limit').value=c.usageLimit??'';$('coupon-customer-limit').value=c.perCustomerLimit;
+        $('coupon-start').value=new Date(c.startsAt).toISOString().slice(0,16);$('coupon-end').value=new Date(c.endsAt).toISOString().slice(0,16);$('coupon-active').checked=Boolean(c.isActive);
+        $('coupon-save').textContent='Save changes';$('coupon-cancel-edit').hidden=false;$('page-coupons').scrollIntoView({behavior:'smooth',block:'start'});
+      }catch(error){showMessage(error.message,true);}
+      return;
+    }
+    const toggle=event.target.closest('[data-coupon-toggle]');
+    if(toggle){
+      toggle.disabled=true;
+      try{await api('/coupons/admin/'+encodeURIComponent(toggle.dataset.couponToggle),{method:'PATCH',body:JSON.stringify({isActive:toggle.dataset.enabled!=='true'})});showMessage('Coupon status updated.');await loadCoupons();}
+      catch(error){showMessage(error.message,true);toggle.disabled=false;}
+      return;
+    }
+    const usage=event.target.closest('[data-coupon-redemptions]');
+    if(usage){
+      const panel=$('coupon-redemptions-'+usage.dataset.couponRedemptions);panel.hidden=false;panel.innerHTML='<div class="loading-state">Loading redemption history…</div>';
+      try{const rows=await api('/coupons/admin/'+encodeURIComponent(usage.dataset.couponRedemptions)+'/redemptions');panel.innerHTML=rows.length?'<strong>Redemption history</strong>'+rows.map(r=>'<p>'+escapeHtml(r.user.firstName+' '+r.user.lastName)+' · '+escapeHtml(r.user.email)+' · '+escapeHtml(r.order.orderNumber)+' · '+money(r.discountAmount)+' · '+date(r.createdAt)+'</p>').join(''):'<p>No redemptions recorded.</p>';}
+      catch(error){panel.textContent=error.message;}
+    }
+  });
+  $('refresh-coupons')?.addEventListener('click',loadCoupons);
+
   async function loadMerchandising() {
     $('featured-placement-list').innerHTML='<div class="loading-state">Loading featured placements…</div>';
     $('flash-sale-list').innerHTML='<div class="loading-state">Loading flash sales…</div>';
