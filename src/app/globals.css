@@ -1165,3 +1165,17 @@ button{touch-action:manipulation}
 .checkout-loyalty-redemption .checkout-loyalty-hint{font-size:12px;color:#718096}
 .checkout-loyalty-redemption .checkout-loyalty-applied{color:#087f68;font-weight:700}
 @media(max-width:520px){.checkout-loyalty-redemption{padding:16px}.checkout-redeem-controls{flex-direction:column}.checkout-redeem-controls button{width:100%}}
+
+
+/* Customer checkout coupon entry */
+.checkout-coupon{display:grid;gap:12px;margin:22px 0;padding:18px;border:1px solid #dbe4f0;border-radius:14px;background:#f8fafc}
+.checkout-coupon h2{margin:6px 0;font-size:19px;color:#172033}
+.checkout-coupon p{margin:5px 0;color:#64748b;font-size:13px;line-height:1.5}
+.checkout-coupon-controls{display:flex;gap:10px}
+.checkout-coupon-controls input{flex:1;min-width:0;min-height:46px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#172033;font:inherit;text-transform:uppercase}
+.checkout-coupon-controls button,.checkout-coupon-applied button{min-height:46px;padding:0 16px;border:0;border-radius:9px;background:#2855A6;color:#fff;font-weight:800;cursor:pointer}
+.checkout-coupon-controls button:disabled{opacity:.5;cursor:not-allowed}
+.checkout-coupon-applied{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;border-radius:10px;background:#edf7f1;color:#166344;font-size:13px}
+.checkout-coupon-applied button{min-height:34px;background:#e7edf7;color:#234b91}
+.checkout-coupon .checkout-error{color:#a53232}
+@media(max-width:520px){.checkout-coupon{padding:15px}.checkout-coupon-controls{flex-direction:column}.checkout-coupon-controls button{width:100%}.checkout-coupon-applied{align-items:flex-start;flex-direction:column}}
