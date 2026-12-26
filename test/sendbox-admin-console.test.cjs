@@ -20,3 +20,9 @@ test('carrier admin page wires quote, booking and tracking actions to protected 
   assert.match(app, /data-carrier-book/);
   assert.match(app, /data-carrier-track/);
 });
+
+test('Admin Console clearly warns when Sendbox returns a drafted shipment', () => {
+  assert.match(app, /result\.requiresWalletFunding/);
+  assert.match(app, /Fund the Sendbox wallet/);
+  assert.match(app, /order advances only when Sendbox reports pickup or transit/);
+});
