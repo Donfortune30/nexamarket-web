@@ -7,6 +7,7 @@ import MoneyDisplay from '../../components/money-display';
 import ProductReviewSection from '../../components/product-review-section';
 import ProductQuestionSection from '../../components/product-question-section';
 import BackInStockButton from './back-in-stock-button';
+import PriceDropAlertButton from '../../components/price-drop-alert-button';
 import ProductDiscoverySection, { type DiscoveryProduct } from '../../components/product-discovery-section';
 import ProductPurchasePanel from '../../components/product-purchase-panel';
 import { getApiBaseUrl } from '../../../lib/api-url';
@@ -132,6 +133,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         </div>
         <div className="nexa-product-secondary-actions">
           <WishlistToggle productId={product.id} />
+          <PriceDropAlertButton productId={product.id} />
           <ProductCompareButton productId={product.id} />
           {product.stock <= 0 && <BackInStockButton productId={product.id} />}
         </div>
