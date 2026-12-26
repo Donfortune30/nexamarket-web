@@ -1179,3 +1179,15 @@ button{touch-action:manipulation}
 .checkout-coupon-applied button{min-height:34px;background:#e7edf7;color:#234b91}
 .checkout-coupon .checkout-error{color:#a53232}
 @media(max-width:520px){.checkout-coupon{padding:15px}.checkout-coupon-controls{flex-direction:column}.checkout-coupon-controls button{width:100%}.checkout-coupon-applied{align-items:flex-start;flex-direction:column}}
+
+
+/* Customer price-drop alerts */
+.price-alert-control{display:grid;gap:7px;min-width:0;width:100%;max-width:360px}
+.price-alert-control form{display:grid;gap:7px}
+.price-alert-control label{font-size:12px;font-weight:700;color:#526176}
+.price-alert-control input{width:100%;min-width:0;min-height:40px;padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#172033;font:inherit}
+.price-alert-control .button{width:100%;min-height:40px}
+.price-alert-cancel{justify-self:start;border:0;background:transparent;color:#9a3434;text-decoration:underline;font-size:12px;cursor:pointer;padding:4px}
+.price-alert-control small{font-size:11px;line-height:1.4;color:#526176;overflow-wrap:anywhere}
+.price-alert-control button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:560px){.price-alert-control{max-width:none}}
