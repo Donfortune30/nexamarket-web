@@ -5,7 +5,6 @@ import Link from 'next/link';
 
 export default function PriceDropAlertButton({ productId }: { productId: string }) {
   const [subscribed,setSubscribed]=useState(false);
-  const [targetPrice,setTargetPrice]=useState('');
   const [draft,setDraft]=useState('');
   const [needsLogin,setNeedsLogin]=useState(false);
   const [loading,setLoading]=useState(true);
@@ -22,7 +21,7 @@ export default function PriceDropAlertButton({ productId }: { productId: string 
       if(!response.ok)throw new Error(data.message||'Unable to load price alert.');
       setSubscribed(Boolean(data.subscribed));
       const value=data.targetPrice==null?'':String(data.targetPrice);
-      setTargetPrice(value);setDraft(value);setNeedsLogin(false);
+      setDraft(value);setNeedsLogin(false);
     }catch(e){setError(e instanceof Error?e.message:'Unable to load price alert.');}
     finally{setLoading(false);}
   },[productId]);
@@ -41,7 +40,7 @@ export default function PriceDropAlertButton({ productId }: { productId: string 
       if(!response.ok)throw new Error(data.message||'Unable to save price alert.');
       setSubscribed(true);
       const value=data.targetPrice==null?'':String(data.targetPrice);
-      setTargetPrice(value);setDraft(value);
+      setDraft(value);
       setMessage('Price alert saved. We will notify you in NexaMarket when the price drops.');
     }catch(e){setError(e instanceof Error?e.message:'Unable to save price alert.');}
     finally{setBusy(false);}
@@ -53,7 +52,7 @@ export default function PriceDropAlertButton({ productId }: { productId: string 
       const response=await fetch('/api/price-alerts/'+encodeURIComponent(productId),{method:'DELETE'});
       const data=await response.json();
       if(!response.ok)throw new Error(data.message||'Unable to cancel price alert.');
-      setSubscribed(false);setTargetPrice('');setDraft('');setMessage('Price alert cancelled.');
+      setSubscribed(false);setDraft('');setMessage('Price alert cancelled.');
     }catch(e){setError(e instanceof Error?e.message:'Unable to cancel price alert.');}
     finally{setBusy(false);}
   }
