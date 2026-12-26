@@ -12,6 +12,7 @@ type SavedAddress = { id:string; label:string; fullName:string; phone:string; ad
 type DeliveryMethod = { id:string; methodName:string; fee:number|string; currency:string; minDeliveryDays:number; maxDeliveryDays:number };
 type DeliveryQuote = { available:boolean; methods:DeliveryMethod[] };
 type CheckoutRewards = { pointsBalance:number; redemptionEnabled:boolean; redemptionTerms?:{pointsPerNaira:number;minimumRedemptionPoints:number;maximumRedemptionPercent:number}|null };
+type CouponPreview = { valid:boolean; code:string; discountType:'PERCENTAGE'|'FIXED_AMOUNT'; discountValue:number|string; discountAmount:number|string; subtotal:number|string; estimatedTotal:number|string; message:string };
 
 export default function CheckoutPage() {
   const { t } = useMarketplacePreferences();
@@ -23,6 +24,10 @@ export default function CheckoutPage() {
   const [storeSettings,setStoreSettings]=useState<StoreSettings>({});
   const [checkoutRewards,setCheckoutRewards]=useState<CheckoutRewards|null>(null);
   const [redeemPoints,setRedeemPoints]=useState(0);
+  const [couponCode,setCouponCode]=useState('');
+  const [couponPreview,setCouponPreview]=useState<CouponPreview|null>(null);
+  const [couponError,setCouponError]=useState('');
+  const [couponBusy,setCouponBusy]=useState(false);
   const [paymentMethod,setPaymentMethod]=useState<'PAYSTACK'|'BANK_TRANSFER'|'CASH_ON_DELIVERY'>('PAYSTACK');
   const [selectedAddress,setSelectedAddress]=useState('');
   const [deliveryQuote,setDeliveryQuote]=useState<{status:'idle'|'loading'|'available'|'unavailable'|'error';quote?:DeliveryQuote}>({status:'idle'});
@@ -59,10 +64,26 @@ export default function CheckoutPage() {
   // Keep the same request key across refreshes/retries for an unchanged cart.
   // The cart fingerprint prevents a previous checkout attempt from being reused
   // after the customer changes products or quantities.
-  const checkoutFingerprint = JSON.stringify({paymentMethod,address,redeemPoints:appliedPreviewPoints,items:items.map(line => [line.product.id, line.quantity]).sort(([a], [b]) => String(a).localeCompare(String(b)))});
+  const checkoutFingerprint = JSON.stringify({paymentMethod,address,redeemPoints:appliedPreviewPoints,couponCode:couponPreview?.code||'',items:items.map(line => [line.product.id, line.quantity]).sort(([a], [b]) => String(a).localeCompare(String(b)))});
   const stockValid = items.every(line => line.product.stock >= line.quantity && line.product.stock > 0);
   function update(field: keyof typeof address, value: string) { setSelectedAddress('');setAddress(current => ({ ...current, [field]: value })); }
   function chooseSaved(id:string){setSelectedAddress(id);const selected=savedAddresses.find(item=>item.id===id);if(selected)setAddress({fullName:selected.fullName,phone:selected.phone,addressLine1:selected.addressLine1,addressLine2:selected.addressLine2||'',city:selected.city,state:selected.state,postalCode:selected.postalCode||'',country:selected.country,deliveryInstructions:selected.deliveryInstructions||''});else setAddress({fullName:'',phone:'',addressLine1:'',addressLine2:'',city:'',state:'',postalCode:'',country:'Nigeria',deliveryInstructions:''});}
+  async function applyCoupon() {
+    setCouponError('');
+    setCouponPreview(null);
+    if (!couponCode.trim()) { setCouponError('Enter a coupon code first.'); return; }
+    setCouponBusy(true);
+    try {
+      const response=await fetch('/api/coupons/validate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:couponCode.trim().toUpperCase()})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok) throw new Error(typeof data.message==='string'?data.message:'This coupon could not be applied.');
+      setCouponPreview(data as CouponPreview);
+      setRedeemPoints(0);
+      setCouponCode(String(data.code||couponCode).toUpperCase());
+    } catch(error) {
+      setCouponError(error instanceof Error?error.message:'This coupon could not be applied.');
+    } finally { setCouponBusy(false); }
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();setError('');
     if (!stockValid) {setError('One or more products have changed stock availability. Return to your cart and update the quantities.');return;}
@@ -81,7 +102,7 @@ export default function CheckoutPage() {
       requestKey = crypto.randomUUID();
       try { window.localStorage.setItem(idempotencyStorageKey, requestKey); } catch { /* continue with an in-memory request key */ }
     }
-      const response = await fetch('/api/orders', {method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':requestKey},body:JSON.stringify({shippingAddress:address,paymentMethod,redeemPoints:appliedPreviewPoints,...(selectedAddress?{addressId:selectedAddress}:{})})});
+      const response = await fetch('/api/orders', {method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':requestKey},body:JSON.stringify({shippingAddress:address,paymentMethod,redeemPoints:appliedPreviewPoints,...(couponPreview?{couponCode:couponPreview.code}:{}),...(selectedAddress?{addressId:selectedAddress}:{})})});
       const data = await response.json();
       if (!response.ok) {if(response.status===401)setError('Please sign in before placing your order.');else setError(typeof data.message==='string'?data.message:'We could not place your order. Please review your cart and try again.');return;}
       try { window.localStorage.removeItem(idempotencyStorageKey); } catch { /* order creation already succeeded */ }
@@ -132,7 +153,7 @@ export default function CheckoutPage() {
             </div>
           ))}
         </section>
-        {checkoutRewards?.redemptionEnabled && redemptionTerms && <section className="checkout-loyalty-redemption" aria-labelledby="checkout-loyalty-heading">
+        {checkoutRewards?.redemptionEnabled && redemptionTerms && !couponPreview && <section className="checkout-loyalty-redemption" aria-labelledby="checkout-loyalty-heading">
           <div><p className="eyebrow">NEXAMARKET REWARDS</p><h2 id="checkout-loyalty-heading">Use your loyalty points</h2><p>You have <strong>{checkoutRewards.pointsBalance.toLocaleString()} points</strong> available. Every {pointsPerNaira.toLocaleString()} points gives ₦1 off eligible items.</p></div>
           <label htmlFor="checkout-redeem-points">Points to redeem</label>
           <div className="checkout-redeem-controls"><input id="checkout-redeem-points" type="number" inputMode="numeric" min={redemptionTerms.minimumRedemptionPoints} max={maxRedeemablePoints} step={pointsPerNaira} value={redeemPoints || ''} onChange={event=>setRedeemPoints(Math.max(0,Math.min(maxRedeemablePoints,Number.parseInt(event.target.value||'0',10)||0)))} placeholder="Enter points"/><button type="button" onClick={()=>setRedeemPoints(maxRedeemablePoints)} disabled={maxRedeemablePoints<redemptionTerms.minimumRedemptionPoints}>Use maximum</button></div>
@@ -140,6 +161,13 @@ export default function CheckoutPage() {
           {appliedPreviewPoints>0 && <p className="checkout-loyalty-applied">{appliedPreviewPoints.toLocaleString()} points selected · Estimated discount <strong><MoneyDisplay amount={rewardDiscountPreview}/></strong></p>}
           {maxRedeemablePoints<redemptionTerms.minimumRedemptionPoints && <p className="checkout-loyalty-hint">This order does not currently meet the minimum redemption requirement.</p>}
         </section>}
+        <section className="checkout-coupon" aria-labelledby="checkout-coupon-heading">
+          <div><p className="eyebrow">NEXAMARKET OFFER</p><h2 id="checkout-coupon-heading">Apply a discount code</h2><p>Enter a coupon code from a NexaMarket promotion.</p></div>
+          <div className="checkout-coupon-controls"><input aria-label="Coupon code" value={couponCode} maxLength={40} autoComplete="off" placeholder="Enter coupon code" onChange={event=>{setCouponCode(event.target.value.toUpperCase());setCouponPreview(null);setCouponError('');}}/><button type="button" onClick={applyCoupon} disabled={couponBusy||!couponCode.trim()}>{couponBusy?'Checking…':'Apply code'}</button></div>
+          {couponError&&<p className="checkout-error" role="alert">{couponError}</p>}
+          {couponPreview&&<div className="checkout-coupon-applied"><span><strong>{couponPreview.code}</strong> applied · {couponPreview.discountType==='PERCENTAGE'?String(couponPreview.discountValue)+'% off':'Fixed discount'}</span><strong>−<MoneyDisplay amount={Number(couponPreview.discountAmount)}/></strong><button type="button" onClick={()=>{setCouponPreview(null);setCouponCode('');setCouponError('');}}>Remove</button></div>}
+          {couponPreview&&<p className="checkout-loyalty-hint">Coupon discounts cannot be combined with loyalty point redemption.</p>}
+        </section>
         <section className="checkout-payment-methods" aria-labelledby="payment-method-heading">
           <h2 id="payment-method-heading">Payment method</h2>
           <label className="checkout-payment-option"><input type="radio" name="paymentMethod" value="PAYSTACK" checked={paymentMethod==='PAYSTACK'} onChange={()=>setPaymentMethod('PAYSTACK')} /><span><strong>Pay online</strong><small>Choose card, bank transfer or USSD on your NexaMarket order page. Card entry uses a secure Paystack surface; other supported channels use NexaMarket payment instructions.</small></span></label>
@@ -150,8 +178,8 @@ export default function CheckoutPage() {
         {error && <p className="checkout-error" role="alert">{error} {error.includes('sign in') && <Link href="/login">Sign in</Link>}</p>}
         <button className="checkout-submit" type="submit" disabled={busy || !stockValid}>{busy ? 'Submitting request…' : t('submitOrder')}</button>
       </form>
-      <aside className="checkout-summary"><h2>{t('orderSummary')}</h2><p>{count} {count === 1 ? 'item' : 'items'} from {new Set(items.map(item=>item.product.vendorSlug)).size} seller(s)</p>{items.map(({product,quantity})=><div className="checkout-summary-item" key={product.id}><span>{product.name} × {quantity}</span><strong><MoneyDisplay amount={product.price*quantity} /></strong></div>)}<div className="checkout-summary-total"><span>Items subtotal</span><strong><MoneyDisplay amount={subtotal} /></strong></div>{rewardDiscountPreview>0&&<div className="checkout-summary-total"><span>Loyalty points discount</span><strong>−<MoneyDisplay amount={rewardDiscountPreview}/></strong></div>}<div className="checkout-summary-total"><span>Delivery</span><strong>{deliveryQuote.status === "available" && deliveryQuote.quote?.methods[0] ? <MoneyDisplay amount={Number(deliveryQuote.quote.methods[0].fee)} /> : deliveryQuote.status === "loading" ? "Checking…" : deliveryQuote.status === "unavailable" ? "Unavailable" : "Confirmed at order creation"}</strong></div>
-        {deliveryQuote.status === "available" && deliveryQuote.quote?.methods[0] && <div className="checkout-summary-total"><span>Estimated total</span><strong><MoneyDisplay amount={subtotal + Number(deliveryQuote.quote.methods[0].fee) - rewardDiscountPreview} /></strong></div>}
+      <aside className="checkout-summary"><h2>{t('orderSummary')}</h2><p>{count} {count === 1 ? 'item' : 'items'} from {new Set(items.map(item=>item.product.vendorSlug)).size} seller(s)</p>{items.map(({product,quantity})=><div className="checkout-summary-item" key={product.id}><span>{product.name} × {quantity}</span><strong><MoneyDisplay amount={product.price*quantity} /></strong></div>)}<div className="checkout-summary-total"><span>Items subtotal</span><strong><MoneyDisplay amount={subtotal} /></strong></div>{rewardDiscountPreview>0&&<div className="checkout-summary-total"><span>Loyalty points discount</span><strong>−<MoneyDisplay amount={rewardDiscountPreview}/></strong></div>}{couponPreview&&<div className="checkout-summary-total"><span>Coupon ({couponPreview.code})</span><strong>−<MoneyDisplay amount={Number(couponPreview.discountAmount)}/></strong></div>}<div className="checkout-summary-total"><span>Delivery</span><strong>{deliveryQuote.status === "available" && deliveryQuote.quote?.methods[0] ? <MoneyDisplay amount={Number(deliveryQuote.quote.methods[0].fee)} /> : deliveryQuote.status === "loading" ? "Checking…" : deliveryQuote.status === "unavailable" ? "Unavailable" : "Confirmed at order creation"}</strong></div>
+        {deliveryQuote.status === "available" && deliveryQuote.quote?.methods[0] && <div className="checkout-summary-total"><span>Estimated total</span><strong><MoneyDisplay amount={subtotal + Number(deliveryQuote.quote.methods[0].fee) - rewardDiscountPreview - Number(couponPreview?.discountAmount||0)} /></strong></div>}
         <small>Final delivery charges are revalidated by the marketplace when your order is created.</small></aside>
     </div>
   </main>;
