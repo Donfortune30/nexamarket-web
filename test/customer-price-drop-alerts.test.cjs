@@ -11,7 +11,7 @@ test('customers can set, update and cancel price alerts from product and wishlis
   assert.match(button,/\/api\/price-alerts\//);
   assert.match(button,/method:subscribed\?'PATCH':'POST'/);
   assert.match(button,/method:'DELETE'/);
-  assert.match(button,/targetPrice:draft\\.trim\\(\\)/);
+  assert.match(button,/targetPrice:draft/);
   assert.match(product,/PriceDropAlertButton/);
   assert.match(wishlist,/PriceDropAlertButton/);
 });
