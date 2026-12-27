@@ -29,7 +29,7 @@ export default function NexaAssistant({ role }: { role: Role }) {
       const response = await fetch('/api/assistant/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message }),
+        body: JSON.stringify({ message, history: messages.slice(1).slice(-8).map(item => ({ role: item.role === 'assistant' ? 'model' : 'user', text: item.text })) }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || 'Nexa Assist is temporarily unavailable.');
