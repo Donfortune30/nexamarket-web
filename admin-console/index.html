@@ -346,7 +346,65 @@
           <h3>Refresh shipment tracking</h3>
           <form id="sendbox-tracking-form"><div class="settings-grid"><label>Vendor order ID<input id="sendbox-tracking-order-id" required maxlength="100" autocomplete="off"></label></div><button class="secondary-button" type="submit">Refresh carrier tracking</button></form>
         </div>
-        <div class="content-card"><h3>Carrier response</h3><pre id="sendbox-operation-output" class="mfa-recovery-list" aria-live="polite">Carrier request responses will appear here.</pre></div>
+        <div class="content-card settings-card">
+          <h3>Shipbubble connection</h3>
+          <div id="shipbubble-connection-status"><div class="loading-state">Checking Shipbubble configuration…</div></div>
+          <p class="settings-help">Shipbubble uses a server-side Bearer API key. Add <code>SHIPBUBBLE_API_KEY</code> in the protected Environment Variables manager. Sandbox keys begin with <code>sb_sandbox</code>; live keys begin with <code>sb_prod</code>. Configure the webhook URL shown below in Shipbubble Settings → API Keys &amp; Webhook. The key and webhook secret are never displayed here.</p>
+          <p class="settings-help"><strong>Webhook URL:</strong> <code>https://nexamarket-api.onrender.com/api/v1/shipping/webhooks/shipbubble/[secret]</code></p>
+          <p id="shipbubble-webhook-url" class="settings-help" hidden></p>
+          <button id="copy-shipbubble-webhook-url" class="secondary-button" type="button" hidden>Copy Shipbubble webhook URL</button>
+          <button class="secondary-button" type="button" data-page="environment-variables">Open Environment Variables</button>
+          <button id="generate-shipbubble-webhook-secret" class="secondary-button" type="button">Generate and configure secure webhook secret</button>
+        </div>
+        <div class="content-card store-settings-form">
+          <h3>Validate a sender or recipient address</h3>
+          <p class="muted">Shipbubble returns the address_code required for rate requests. The account includes 50 free successful validations; additional successful validations are documented at ₦5 each.</p>
+          <form id="shipbubble-address-form">
+            <label>Address details JSON<textarea id="shipbubble-address-payload" rows="7" required spellcheck="false">{
+  "name": "",
+  "email": "",
+  "phone": "",
+  "address": "Street, City, State, Nigeria"
+}</textarea></label>
+            <button class="secondary-button" type="submit">Validate address</button>
+          </form>
+        </div>
+        <div class="content-card store-settings-form">
+          <h3>Request Shipbubble delivery rates</h3>
+          <p class="muted">Both addresses must first be validated through Shipbubble to obtain address codes. Quote rates are not invented or estimated locally.</p>
+          <form id="shipbubble-quote-form">
+            <label>Rate request JSON<textarea id="shipbubble-quote-payload" rows="12" required spellcheck="false">{
+  "sender_address_code": 0,
+  "reciever_address_code": 0,
+  "pickup_date": "2026-12-30",
+  "category_id": 1,
+  "package_items": [
+    { "name": "Marketplace parcel", "description": "Order items", "unit_weight": "1", "unit_amount": "2000", "quantity": "1" }
+  ],
+  "package_dimension": { "length": 20, "width": 15, "height": 10 }
+}</textarea></label>
+            <button class="primary-button" type="submit">Request Shipbubble rates</button>
+          </form>
+        </div>
+        <div class="content-card store-settings-form">
+          <h3>Book a Shipbubble shipment</h3>
+          <p class="muted">Use the request token and courier identifiers returned by a successful rate quote. Booking is restricted to paid or cash-on-delivery vendor orders.</p>
+          <form id="shipbubble-booking-form">
+            <div class="settings-grid"><label>Vendor order ID<input id="shipbubble-booking-order-id" required maxlength="100" autocomplete="off"></label></div>
+            <label>Booking JSON<textarea id="shipbubble-booking-payload" rows="5" required spellcheck="false">{
+  "request_token": "",
+  "service_code": "",
+  "courier_id": ""
+}</textarea></label>
+            <button class="primary-button" type="submit">Book Shipbubble shipment</button>
+          </form>
+        </div>
+        <div class="content-card store-settings-form">
+          <h3>Refresh Shipbubble tracking</h3>
+          <form id="shipbubble-tracking-form"><div class="settings-grid"><label>Vendor order ID<input id="shipbubble-tracking-order-id" required maxlength="100" autocomplete="off"></label></div><button class="secondary-button" type="submit">Refresh Shipbubble tracking</button></form>
+        </div>
+        <div class="content-card"><h3>Shipbubble response</h3><pre id="shipbubble-operation-output" class="mfa-recovery-list" aria-live="polite">Shipbubble responses will appear here.</pre></div>
+        <div class="content-card"><h3>Sendbox response</h3><pre id="sendbox-operation-output" class="mfa-recovery-list" aria-live="polite">Sendbox responses will appear here.</pre></div>
       </section>
       <section id="page-fulfilment" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">MARKETPLACE OPERATIONS / DELIVERY HEALTH</div><h2>Fulfilment monitoring</h2><p>See how long active paid and cash-on-delivery shipments have remained in their current fulfilment stage. Use this as an operational queue, not an automatic SLA decision.</p></div><button id="refresh-fulfilment" class="secondary-button" type="button">↻ Refresh</button></div>
