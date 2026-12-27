@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useMemo, useState, type ReactNode } from 'react';
 import LogoutButton from './logout-button';
+import NexaAssistant from './nexa-assistant';
 
 type Role = 'customer' | 'vendor';
 type Item = { label: string; href: string; icon: string };
@@ -61,6 +62,7 @@ export default function WorkspaceShell({ role, title, children }: { role: Role; 
         <div className="workspace-header-actions"><Link href={customer ? '/products' : '/vendor'} className="workspace-view-market">{customer ? 'Shop' : 'Store'}</Link><Link href="/account" className="workspace-account-link">Account</Link><LogoutButton /></div>
       </header>
       <div className="workspace-content">{children}</div>
+      <NexaAssistant role={role} />
     </div>
   </div>;
 }
