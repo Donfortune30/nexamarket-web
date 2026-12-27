@@ -61,7 +61,7 @@ export default function NexaAssistant({ role }: { role: Role }) {
         <input value={draft} onChange={event => setDraft(event.target.value)} placeholder={customer ? 'Ask about products or your account…' : 'Ask about your seller workspace…'} maxLength={1200} aria-label="Message Nexa Assist" />
         <button type="submit" disabled={busy || draft.trim().length < 2} aria-label="Send message">↑</button>
       </form>
-      <p className="nexa-assistant-footnote">AI answers can be imperfect. Confirm important account actions in NexaMarket.</p>
+      <p className="nexa-assistant-footnote">Avoid sharing passwords, OTPs, card details or private delivery information. Confirm important actions in NexaMarket.</p>
     </section>}
     <button type="button" className="nexa-assistant-launcher" aria-expanded={open} onClick={() => setOpen(value => !value)}>
       <span className="nexa-assistant-launcher-icon">✦</span><span>{open ? 'Close assistant' : 'Nexa Assist'}</span>
