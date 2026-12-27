@@ -1,15 +1,55 @@
 'use client';
 import './customer-account-settings.css';
-import { FormEvent, useState } from 'react';
+import { ChangeEvent, FormEvent, useState } from 'react';
 
-type Props = { firstName: string; lastName: string };
+type Props = { firstName: string; lastName: string; avatarUrl?: string | null };
 
-export default function CustomerAccountSettings({ firstName, lastName }: Props) {
+export default function CustomerAccountSettings({ firstName, lastName, avatarUrl: initialAvatarUrl }: Props) {
   const [profile, setProfile] = useState({ firstName, lastName });
+  const [photoUrl, setPhotoUrl] = useState(initialAvatarUrl ?? '');
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [password, setPassword] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
+  async function uploadPhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setError(''); setNotice('');
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(file.type)) {
+      setError('Choose a JPG, PNG, WebP or AVIF image.'); event.target.value = ''; return;
+    }
+    if (file.size < 1 || file.size > 5 * 1024 * 1024) {
+      setError('Your profile photo must be 5 MB or smaller.'); event.target.value = ''; return;
+    }
+    setPhotoBusy(true);
+    try {
+      const signingResponse = await fetch('/api/profile/avatar-upload', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contentType: file.type, size: file.size }),
+      });
+      const signing = await signingResponse.json();
+      if (!signingResponse.ok) throw new Error(signing.message || 'Unable to prepare your profile photo.');
+      const uploadResponse = await fetch(signing.signedUrl, {
+        method: 'PUT', headers: { 'Content-Type': file.type, 'x-upsert': 'false' }, body: file,
+      });
+      if (!uploadResponse.ok) throw new Error('Your photo could not be uploaded. Please try again.');
+      const saveResponse = await fetch('/api/users/me', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...profile, avatarUrl: signing.publicUrl }),
+      });
+      const saved = await saveResponse.json();
+      if (!saveResponse.ok) throw new Error(saved.message || 'The photo uploaded but could not be saved to your profile.');
+      setPhotoUrl(signing.publicUrl);
+      setNotice('Your profile photo has been updated.');
+    } catch (x) {
+      setError(x instanceof Error ? x.message : 'Unable to upload your profile photo.');
+    } finally {
+      setPhotoBusy(false);
+      event.target.value = '';
+    }
+  }
 
   async function saveProfile(e: FormEvent) {
     e.preventDefault(); setBusy(true); setError(''); setNotice('');
@@ -47,6 +87,21 @@ export default function CustomerAccountSettings({ firstName, lastName }: Props) 
           <p className="eyebrow">YOUR ACCOUNT</p>
           <h2 id="account-settings-title">Profile &amp; security</h2>
           <p>Keep your personal details up to date and protect access to your account.</p>
+        </div>
+      </div>
+
+      <div className="customer-profile-photo-card">
+        <div className="customer-profile-photo-preview">
+          {photoUrl ? <img src={photoUrl} alt="Your profile" /> : <span>{(profile.firstName[0] || 'N').toUpperCase()}{(profile.lastName[0] || '').toUpperCase()}</span>}
+        </div>
+        <div className="customer-profile-photo-copy">
+          <p className="eyebrow">PROFILE PHOTO</p>
+          <h3>Your photo</h3>
+          <p>Use a clear JPG, PNG, WebP or AVIF image. Maximum file size: 5 MB.</p>
+          <label className="customer-profile-photo-upload">
+            {photoBusy ? 'Uploading…' : photoUrl ? 'Change photo' : 'Upload photo'}
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={uploadPhoto} disabled={photoBusy} />
+          </label>
         </div>
       </div>
 
