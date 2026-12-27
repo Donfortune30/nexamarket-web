@@ -689,8 +689,13 @@
       const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
       const secret=Array.from(bytes,value=>alphabet[value&63]).join('');
       await api('/admin/integrations/render/services/srv-dcii1nuk1f9s73b3hb10/env-vars/SHIPBUBBLE_WEBHOOK_SECRET',{method:'PUT',body:JSON.stringify({value:secret,deploy:true})});
-      showMessage('Shipbubble webhook secret stored securely. API deployment started. Copy the configured callback URL from the Shipbubble settings guidance after deployment.');
-      await loadSendboxCarrierSettings();
+      const callbackUrl='https://nexamarket-api.onrender.com/api/v1/shipping/webhooks/shipbubble/'+secret;
+      const callbackField=$('shipbubble-webhook-url');
+      const copyButton=$('copy-shipbubble-webhook-url');
+      if(callbackField){callbackField.textContent='One-time callback URL for Shipbubble Settings → API Keys & Webhook: '+callbackUrl;callbackField.hidden=false;}
+      if(copyButton)copyButton.hidden=false;
+      showMessage('Shipbubble webhook secret stored securely. Copy the one-time callback URL below into your Shipbubble dashboard. API deployment started.');
+      await loadShipbubbleCarrierSettings();
     } catch(error) {
       showMessage(error.message||'Unable to configure the Shipbubble webhook secret.',true);
     } finally {
@@ -2292,6 +2297,13 @@
   });
   $('refresh-sendbox-status')?.addEventListener('click',loadSendboxCarrierSettings);
   $('generate-shipbubble-webhook-secret')?.addEventListener('click',generateShipbubbleWebhookSecret);
+  $('copy-shipbubble-webhook-url')?.addEventListener('click',async()=>{
+    const text=$('shipbubble-webhook-url')?.textContent||'';
+    const url=text.split(': ').slice(1).join(': ');
+    if(!url){showMessage('Generate a webhook URL first.',true);return;}
+    try{await navigator.clipboard.writeText(url);showMessage('Shipbubble webhook URL copied.');}
+    catch{showMessage('Clipboard access was blocked. Select and copy the callback URL displayed above.',true);}
+  });
   $('shipbubble-quote-form')?.addEventListener('submit',submitShipbubbleQuote);
   $('shipbubble-booking-form')?.addEventListener('submit',submitShipbubbleBooking);
   $('shipbubble-tracking-form')?.addEventListener('submit',refreshShipbubbleTracking);
