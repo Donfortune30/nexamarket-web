@@ -32,7 +32,7 @@ export default async function VendorPage() {
 
   const vendorResponse = await fetch(`${baseUrl}/api/v1/vendors/me`, { headers, cache: 'no-store' });
   if (vendorResponse.status === 404) {
-    <WorkspaceShell role="vendor" title="Seller workspace"><main className="vendor-page">
+    return <WorkspaceShell role="vendor" title="Seller workspace"><main className="vendor-page">
       <header className="vendor-header"><Link className="brand" href="/">NEXA<span>MARKET</span></Link><Link href="/account">My account</Link></header>
       <section className="vendor-intro">
         <p className="eyebrow">SELL ON NEXAMARKET</p>
@@ -72,7 +72,7 @@ export default async function VendorPage() {
   const salesBars = dashboard?.salesPerformance.dailyGross ?? [];
   const maxDailyGross = Math.max(1, ...salesBars.map(day => day.amount));
 
-  <WorkspaceShell role="vendor" title="Seller workspace"><main className="vendor-page">
+  return <WorkspaceShell role="vendor" title="Seller workspace"><main className="vendor-page">
     <header className="vendor-header"><Link className="brand" href="/">NEXA<span>MARKET</span></Link><Link href="/account">My account</Link></header>
     <PhoneVerificationPanel initialPhone={user.phone} />
     <section className="vendor-panel">
