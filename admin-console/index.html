@@ -357,6 +357,19 @@
           <button id="generate-shipbubble-webhook-secret" class="secondary-button" type="button">Generate and configure secure webhook secret</button>
         </div>
         <div class="content-card store-settings-form">
+          <h3>Validate a sender or recipient address</h3>
+          <p class="muted">Shipbubble returns the address_code required for rate requests. The account includes 50 free successful validations; additional successful validations are documented at ₦5 each.</p>
+          <form id="shipbubble-address-form">
+            <label>Address details JSON<textarea id="shipbubble-address-payload" rows="7" required spellcheck="false">{
+  "name": "",
+  "email": "",
+  "phone": "",
+  "address": "Street, City, State, Nigeria"
+}</textarea></label>
+            <button class="secondary-button" type="submit">Validate address</button>
+          </form>
+        </div>
+        <div class="content-card store-settings-form">
           <h3>Request Shipbubble delivery rates</h3>
           <p class="muted">Both addresses must first be validated through Shipbubble to obtain address codes. Quote rates are not invented or estimated locally.</p>
           <form id="shipbubble-quote-form">
