@@ -4,15 +4,37 @@ import { getApiBaseUrl } from '../../../../lib/api-url';
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
+  let apiOrigin = 'unresolved';
+
   try {
     const payload = await request.json();
-    const upstream = await fetch(`${getApiBaseUrl()}/api/v1/auth/login`, {
+    const apiBaseUrl = getApiBaseUrl();
+    apiOrigin = new URL(apiBaseUrl).origin;
+
+    const upstream = await fetch(`${apiBaseUrl}/api/v1/auth/login`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(payload),
       cache: 'no-store',
+      signal: AbortSignal.timeout(15000),
     });
-    const data = await upstream.json();
+
+    const responseBody = await upstream.text();
+    let data: Record<string, any>;
+    try {
+      data = responseBody ? JSON.parse(responseBody) : {};
+    } catch {
+      console.error('[auth-login] API returned a non-JSON response', {
+        apiOrigin,
+        status: upstream.status,
+        contentType: upstream.headers.get('content-type'),
+      });
+      return NextResponse.json(
+        { message: 'The authentication service returned an invalid response. Please try again.' },
+        { status: 502 },
+      );
+    }
+
     if (!upstream.ok) {
       return NextResponse.json({ message: data.message || 'Email or password is incorrect.' }, { status: upstream.status });
     }
@@ -22,6 +44,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { message: 'Administrator accounts must sign in through the separate NexaMarket Admin Console.' },
         { status: 403 },
+      );
+    }
+
+    if (!data.accessToken || !data.refreshToken || !data.user) {
+      console.error('[auth-login] API returned an incomplete success payload', { apiOrigin });
+      return NextResponse.json(
+        { message: 'The authentication service returned an incomplete response. Please try again.' },
+        { status: 502 },
       );
     }
 
@@ -41,7 +71,9 @@ export async function POST(request: NextRequest) {
       maxAge: 30 * 24 * 60 * 60,
     });
     return response;
-  } catch {
+  } catch (error) {
+    const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    console.error('[auth-login] Authentication upstream request failed', { apiOrigin, error: detail });
     return NextResponse.json({ message: 'Unable to reach the authentication service.' }, { status: 502 });
   }
 }
