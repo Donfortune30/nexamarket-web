@@ -24,11 +24,20 @@ export async function POST(request: NextRequest) {
     try {
       data = responseBody ? JSON.parse(responseBody) : {};
     } catch {
-      console.error('[auth-login] API returned a non-JSON response', {
+      const preview = responseBody
+        .slice(0, 240)
+        .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]')
+        .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
+        .replace(/(accessToken|refreshToken|token|password)(["'\s:=]+)[^,"'\s}]+/gi, '$1$2[redacted]');
+      console.error('[auth-login] API non-JSON response ' + JSON.stringify({
         apiOrigin,
         status: upstream.status,
         contentType: upstream.headers.get('content-type'),
-      });
+        responseUrl: upstream.url,
+        redirected: upstream.redirected,
+        bodyLength: responseBody.length,
+        bodyPreview: preview,
+      }));
       return NextResponse.json(
         { message: 'The authentication service returned an invalid response. Please try again.' },
         { status: 502 },
