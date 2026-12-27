@@ -61,7 +61,7 @@ export default function NexaAssistant({ role }: { role: Role }) {
         <input value={draft} onChange={event => setDraft(event.target.value)} placeholder={customer ? 'Ask about products or your account…' : 'Ask about your seller workspace…'} maxLength={1200} aria-label="Message Nexa Assist" />
         <button type="submit" disabled={busy || draft.trim().length < 2} aria-label="Send message">↑</button>
       </form>
-      <p className="nexa-assistant-footnote">Messages are processed by Google Gemini. Do not share passwords, OTPs, card details or private delivery information.</p>
+      <p className="nexa-assistant-footnote">Messages are processed by Cloudflare Workers AI. Standard inference is zero-retention and not used to train models. Do not share passwords, OTPs, card details or private delivery information.</p>
     </section>}
     <button type="button" className="nexa-assistant-launcher" aria-expanded={open} onClick={() => setOpen(value => !value)}>
       <span className="nexa-assistant-launcher-icon">✦</span><span>{open ? 'Close assistant' : 'Nexa Assist'}</span>
