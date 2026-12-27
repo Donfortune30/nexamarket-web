@@ -6,6 +6,7 @@ import EmailVerificationPanel from '../components/email-verification-panel';
 import PhoneVerificationPanel from '../account/phone-verification-panel';
 import BusinessVerificationForm from './business-verification-form';
 import { getApiBaseUrl } from '../../lib/api-url';
+import WorkspaceShell from '../components/workspace-shell';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,12 +22,12 @@ export default async function VendorPage() {
 
   const user = await profileResponse.json();
   if (user.role === 'ADMIN') {
-    return <main className="vendor-page"><section className="vendor-panel">
+    return <WorkspaceShell role="vendor" title="Seller workspace"><main className="vendor-page"><section className="vendor-panel">
       <p className="eyebrow">NEXAMARKET SELLER CENTRE</p>
       <h1>Administrator account</h1>
       <p className="muted">Administrator accounts cannot submit vendor applications.</p>
       <Link className="button" href="/">Return to marketplace</Link>
-    </section></main>;
+    </section></main></WorkspaceShell>;
   }
 
   const vendorResponse = await fetch(`${baseUrl}/api/v1/vendors/me`, { headers, cache: 'no-store' });
