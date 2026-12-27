@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import './humanized.css';
+import './workspace-dashboard.css';
 import GlobalMobileNav from './components/global-mobile-nav';
 import AppInstallPrompt from './components/app-install-prompt';
 import GlobalLocalization from './components/global-localization';
