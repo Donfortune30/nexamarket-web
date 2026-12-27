@@ -716,6 +716,18 @@
     if(output&&!output.textContent)output.textContent='Shipbubble responses will appear here.';
   }
 
+  async function submitShipbubbleAddress(event) {
+    event.preventDefault();
+    const output=$('shipbubble-operation-output');
+    try {
+      const payload=JSON.parse($('shipbubble-address-payload').value);
+      output.textContent='Validating address with Shipbubble…';
+      const result=await api('/shipping/admin/carriers/shipbubble/addresses/validate',{method:'POST',body:JSON.stringify(payload)});
+      output.textContent=JSON.stringify(result,null,2);
+      showMessage('Address validation completed. Copy the returned address_code into the sender or recipient code in your rate request.');
+    } catch(error) {output.textContent=error.message||'Address validation failed.';showMessage(error.message||'Address validation failed.',true);}
+  }
+
   async function submitShipbubbleQuote(event) {
     event.preventDefault();
     const output=$('shipbubble-operation-output');
@@ -2304,6 +2316,7 @@
     try{await navigator.clipboard.writeText(url);showMessage('Shipbubble webhook URL copied.');}
     catch{showMessage('Clipboard access was blocked. Select and copy the callback URL displayed above.',true);}
   });
+  $('shipbubble-address-form')?.addEventListener('submit',submitShipbubbleAddress);
   $('shipbubble-quote-form')?.addEventListener('submit',submitShipbubbleQuote);
   $('shipbubble-booking-form')?.addEventListener('submit',submitShipbubbleBooking);
   $('shipbubble-tracking-form')?.addEventListener('submit',refreshShipbubbleTracking);
