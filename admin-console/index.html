@@ -351,6 +351,8 @@
           <div id="shipbubble-connection-status"><div class="loading-state">Checking Shipbubble configuration…</div></div>
           <p class="settings-help">Shipbubble uses a server-side Bearer API key. Add <code>SHIPBUBBLE_API_KEY</code> in the protected Environment Variables manager. Sandbox keys begin with <code>sb_sandbox</code>; live keys begin with <code>sb_prod</code>. Configure the webhook URL shown below in Shipbubble Settings → API Keys &amp; Webhook. The key and webhook secret are never displayed here.</p>
           <p class="settings-help"><strong>Webhook URL:</strong> <code>https://nexamarket-api.onrender.com/api/v1/shipping/webhooks/shipbubble/[secret]</code></p>
+          <p id="shipbubble-webhook-url" class="settings-help" hidden></p>
+          <button id="copy-shipbubble-webhook-url" class="secondary-button" type="button" hidden>Copy Shipbubble webhook URL</button>
           <button class="secondary-button" type="button" data-page="environment-variables">Open Environment Variables</button>
           <button id="generate-shipbubble-webhook-secret" class="secondary-button" type="button">Generate and configure secure webhook secret</button>
         </div>
