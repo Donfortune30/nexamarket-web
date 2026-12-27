@@ -155,7 +155,7 @@
     if(page==='nexamail') loadNexaMailAdmin();
     if(page==='loyalty-rewards') loadRewardsProgram();
     if(page==='coupons') loadCoupons();
-    if(page==='carrier-settings') loadSendboxCarrierSettings();
+    if(page==='carrier-settings') {loadSendboxCarrierSettings();loadShipbubbleCarrierSettings();}
     if(['admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance'].includes(page)) loadAdminProfile();
   }
 
@@ -676,6 +676,77 @@
       showMessage('Carrier tracking refreshed.');
       loadAdminFulfilment();
     } catch(error) { output.textContent=error.message||'Tracking refresh failed.'; showMessage(error.message||'Tracking refresh failed.',true); }
+  }
+
+  async function generateShipbubbleWebhookSecret() {
+    if(!confirm('Generate a new Shipbubble webhook secret? Existing callback URLs using the previous secret will stop authenticating.'))return;
+    const button=$('generate-shipbubble-webhook-secret');
+    if(!button)return;
+    button.disabled=true;button.textContent='Generating and securing…';
+    try {
+      const bytes=new Uint8Array(48);
+      crypto.getRandomValues(bytes);
+      const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+      const secret=Array.from(bytes,value=>alphabet[value&63]).join('');
+      await api('/admin/integrations/render/services/srv-dcii1nuk1f9s73b3hb10/env-vars/SHIPBUBBLE_WEBHOOK_SECRET',{method:'PUT',body:JSON.stringify({value:secret,deploy:true})});
+      showMessage('Shipbubble webhook secret stored securely. API deployment started. Copy the configured callback URL from the Shipbubble settings guidance after deployment.');
+      await loadSendboxCarrierSettings();
+    } catch(error) {
+      showMessage(error.message||'Unable to configure the Shipbubble webhook secret.',true);
+    } finally {
+      button.disabled=false;button.textContent='Generate and configure secure webhook secret';
+    }
+  }
+
+  async function loadShipbubbleCarrierSettings() {
+    const status=$('shipbubble-connection-status');
+    const output=$('shipbubble-operation-output');
+    if(status)status.innerHTML='<span class="loading-state">Checking Shipbubble configuration…</span>';
+    try {
+      const result=await api('/shipping/admin/carriers/shipbubble/status');
+      if(status)status.innerHTML='<div class="record-meta"><span><strong>Provider:</strong> Shipbubble</span><span><strong>Configuration:</strong> '+(result.configured?'Connected':'Not configured')+'</span><span><strong>Mode:</strong> '+escapeHtml(String(result.mode||'unknown').toUpperCase())+'</span><span><strong>Automatic updates:</strong> '+(result.webhookConfigured?'Webhook secret configured':'Webhook secret not configured')+'</span><span><strong>Capabilities:</strong> '+escapeHtml((result.capabilities||[]).join(', '))+'</span></div><p class="settings-help">'+(result.configured?'The API key is stored server-side and is never displayed here.':'Add SHIPBUBBLE_API_KEY through Environment Variables to enable carrier requests.')+'</p>';
+    } catch(error) {
+      if(status)status.innerHTML='<div class="notice error">'+escapeHtml(error.message)+'</div>';
+    }
+    if(output&&!output.textContent)output.textContent='Shipbubble responses will appear here.';
+  }
+
+  async function submitShipbubbleQuote(event) {
+    event.preventDefault();
+    const output=$('shipbubble-operation-output');
+    try {
+      const payload=JSON.parse($('shipbubble-quote-payload').value);
+      output.textContent='Requesting Shipbubble delivery rates…';
+      const result=await api('/shipping/admin/carriers/shipbubble/quotes',{method:'POST',body:JSON.stringify(payload)});
+      output.textContent=JSON.stringify(result,null,2);
+      showMessage('Shipbubble rate request completed. Use the returned request token and courier identifiers to book.');
+    } catch(error) {output.textContent=error.message||'Shipbubble rate request failed.';showMessage(error.message||'Shipbubble rate request failed.',true);}
+  }
+
+  async function submitShipbubbleBooking(event) {
+    event.preventDefault();
+    const output=$('shipbubble-operation-output');
+    const orderId=$('shipbubble-booking-order-id').value.trim();
+    try {
+      const payload=JSON.parse($('shipbubble-booking-payload').value);
+      output.textContent='Submitting Shipbubble shipment booking…';
+      const result=await api('/shipping/admin/carriers/shipbubble/shipments/'+encodeURIComponent(orderId),{method:'POST',body:JSON.stringify(payload)});
+      output.textContent=JSON.stringify(result,null,2);
+      showMessage('Shipbubble shipment reference saved. The order advances only when the carrier reports pickup or transit.');
+    } catch(error) {output.textContent=error.message||'Shipbubble booking failed.';showMessage(error.message||'Shipbubble booking failed.',true);}
+  }
+
+  async function refreshShipbubbleTracking(event) {
+    event.preventDefault();
+    const output=$('shipbubble-operation-output');
+    const orderId=$('shipbubble-tracking-order-id').value.trim();
+    try {
+      output.textContent='Refreshing Shipbubble tracking…';
+      const result=await api('/shipping/admin/carriers/shipbubble/shipments/'+encodeURIComponent(orderId)+'/track',{method:'POST',body:'{}'});
+      output.textContent=JSON.stringify(result,null,2);
+      showMessage('Shipbubble tracking refreshed.');
+      loadAdminFulfilment();
+    } catch(error) {output.textContent=error.message||'Shipbubble tracking refresh failed.';showMessage(error.message||'Shipbubble tracking refresh failed.',true);}
   }
 
   async function loadAdminFulfilment() {
@@ -2220,6 +2291,10 @@
     if(track){navigate('carrier-settings');$('sendbox-tracking-order-id').value=track.dataset.carrierTrack;$('sendbox-tracking-form').requestSubmit();}
   });
   $('refresh-sendbox-status')?.addEventListener('click',loadSendboxCarrierSettings);
+  $('generate-shipbubble-webhook-secret')?.addEventListener('click',generateShipbubbleWebhookSecret);
+  $('shipbubble-quote-form')?.addEventListener('submit',submitShipbubbleQuote);
+  $('shipbubble-booking-form')?.addEventListener('submit',submitShipbubbleBooking);
+  $('shipbubble-tracking-form')?.addEventListener('submit',refreshShipbubbleTracking);
   $('generate-sendbox-webhook-secret')?.addEventListener('click',generateSendboxWebhookSecret);
   $('sendbox-quote-form')?.addEventListener('submit',submitSendboxQuote);
   $('sendbox-booking-form')?.addEventListener('submit',submitSendboxBooking);
