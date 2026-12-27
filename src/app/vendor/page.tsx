@@ -32,7 +32,7 @@ export default async function VendorPage() {
 
   const vendorResponse = await fetch(`${baseUrl}/api/v1/vendors/me`, { headers, cache: 'no-store' });
   if (vendorResponse.status === 404) {
-    return <main className="vendor-page">
+    <WorkspaceShell role="vendor" title="Seller workspace"><main className="vendor-page">
       <header className="vendor-header"><Link className="brand" href="/">NEXA<span>MARKET</span></Link><Link href="/account">My account</Link></header>
       <section className="vendor-intro">
         <p className="eyebrow">SELL ON NEXAMARKET</p>
@@ -42,7 +42,7 @@ export default async function VendorPage() {
       <EmailVerificationPanel email={user.email} verified={Boolean(user.emailVerifiedAt)} />
       <PhoneVerificationPanel initialPhone={user.phone} />
       <VendorApplicationForm email={user.email} />
-    </main>;
+    </main></WorkspaceShell>;
   }
   if (!vendorResponse.ok) throw new Error('Unable to load your vendor application.');
 
@@ -72,7 +72,7 @@ export default async function VendorPage() {
   const salesBars = dashboard?.salesPerformance.dailyGross ?? [];
   const maxDailyGross = Math.max(1, ...salesBars.map(day => day.amount));
 
-  return <main className="vendor-page">
+  <WorkspaceShell role="vendor" title="Seller workspace"><main className="vendor-page">
     <header className="vendor-header"><Link className="brand" href="/">NEXA<span>MARKET</span></Link><Link href="/account">My account</Link></header>
     <PhoneVerificationPanel initialPhone={user.phone} />
     <section className="vendor-panel">
@@ -161,5 +161,5 @@ export default async function VendorPage() {
       </>}
       <Link className="button" href="/">Return to marketplace</Link>
     </section>
-  </main>;
+  </main></WorkspaceShell>;
 }
