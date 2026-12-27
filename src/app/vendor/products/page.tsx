@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import VendorProductsManager from './vendor-products-manager';
 import { getApiBaseUrl } from '../../../lib/api-url';
+import WorkspaceShell from '../../components/workspace-shell';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,12 +20,12 @@ export default async function VendorProductsPage() {
   const user = await response.json();
 
   if (user.role !== 'VENDOR') {
-    return <main className="vendor-page"><section className="vendor-panel">
+    return <WorkspaceShell role="vendor" title="Products & inventory"><main className="vendor-page"><section className="vendor-panel">
       <p className="eyebrow">SELLER WORKSPACE</p>
       <h1>Seller access is not active</h1>
       <p className="muted">Your account must have an approved vendor application before you can manage products.</p>
       <Link className="button" href="/vendor">View application status</Link>
-    </section></main>;
+    </section></main></WorkspaceShell>;
   }
 
   return <main className="vendor-page">
