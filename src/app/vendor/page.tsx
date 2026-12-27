@@ -6,7 +6,6 @@ import EmailVerificationPanel from '../components/email-verification-panel';
 import PhoneVerificationPanel from '../account/phone-verification-panel';
 import BusinessVerificationForm from './business-verification-form';
 import { getApiBaseUrl } from '../../lib/api-url';
-import WorkspaceShell from '../components/workspace-shell';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,17 +21,17 @@ export default async function VendorPage() {
 
   const user = await profileResponse.json();
   if (user.role === 'ADMIN') {
-    return <WorkspaceShell role="vendor" title="Seller workspace"><main className="vendor-page"><section className="vendor-panel">
+    return <main className="vendor-page"><section className="vendor-panel">
       <p className="eyebrow">NEXAMARKET SELLER CENTRE</p>
       <h1>Administrator account</h1>
       <p className="muted">Administrator accounts cannot submit vendor applications.</p>
       <Link className="button" href="/">Return to marketplace</Link>
-    </section></main></WorkspaceShell>;
+    </section></main>;
   }
 
   const vendorResponse = await fetch(`${baseUrl}/api/v1/vendors/me`, { headers, cache: 'no-store' });
   if (vendorResponse.status === 404) {
-    return <WorkspaceShell role="vendor" title="Seller workspace"><main className="vendor-page">
+    return <main className="vendor-page">
       <header className="vendor-header"><Link className="brand" href="/">NEXA<span>MARKET</span></Link><Link href="/account">My account</Link></header>
       <section className="vendor-intro">
         <p className="eyebrow">SELL ON NEXAMARKET</p>
@@ -42,7 +41,7 @@ export default async function VendorPage() {
       <EmailVerificationPanel email={user.email} verified={Boolean(user.emailVerifiedAt)} />
       <PhoneVerificationPanel initialPhone={user.phone} />
       <VendorApplicationForm email={user.email} />
-    </main></WorkspaceShell>;
+    </main>;
   }
   if (!vendorResponse.ok) throw new Error('Unable to load your vendor application.');
 
@@ -72,7 +71,7 @@ export default async function VendorPage() {
   const salesBars = dashboard?.salesPerformance.dailyGross ?? [];
   const maxDailyGross = Math.max(1, ...salesBars.map(day => day.amount));
 
-  return <WorkspaceShell role="vendor" title="Seller workspace"><main className="vendor-page">
+  return <main className="vendor-page">
     <header className="vendor-header"><Link className="brand" href="/">NEXA<span>MARKET</span></Link><Link href="/account">My account</Link></header>
     <PhoneVerificationPanel initialPhone={user.phone} />
     <section className="vendor-panel">
@@ -161,5 +160,5 @@ export default async function VendorPage() {
       </>}
       <Link className="button" href="/">Return to marketplace</Link>
     </section>
-  </main></WorkspaceShell>;
+  </main>;
 }
