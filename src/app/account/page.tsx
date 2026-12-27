@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import LogoutButton from '../components/logout-button';
-import WorkspaceShell from '../components/workspace-shell';
 import EmailVerificationPanel from '../components/email-verification-panel';
 import CustomerAccountSettings from './customer-account-settings';
 import PhoneVerificationPanel from './phone-verification-panel';
@@ -21,7 +20,7 @@ export default async function AccountPage() {
   const user = await response.json();
   if (user.role === 'VENDOR') redirect('/vendor');
 
-  return <WorkspaceShell role="customer" title="Customer dashboard"><main className="account-shell">
+  return <main className="account-shell">
     <header className="topbar account-topbar">
       <Link className="brand" href="/">NEXA<span>MARKET</span></Link>
       <LogoutButton />
@@ -39,5 +38,5 @@ export default async function AccountPage() {
       <p className="muted">Manage your delivery details and keep track of marketplace order updates.</p>
       <Link className="button" href="/products">Continue shopping</Link>
     </section>
-  </main></WorkspaceShell>;
+  </main>;
 }
