@@ -28,7 +28,7 @@ export default async function VendorProductsPage() {
     </section></main></WorkspaceShell>;
   }
 
-  <WorkspaceShell role="vendor" title="Products & inventory"><main className="vendor-page">
+  return <WorkspaceShell role="vendor" title="Products & inventory"><main className="vendor-page">
     <header className="vendor-header"><Link className="brand" href="/">NEXA<span>MARKET</span></Link><nav><Link href="/vendor">Seller home</Link><Link href="/vendor/orders">Customer orders</Link><Link href="/account">My account</Link></nav></header>
     <section className="vendor-intro">
       <p className="eyebrow">SELLER WORKSPACE</p>
