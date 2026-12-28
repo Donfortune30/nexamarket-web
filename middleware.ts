@@ -21,12 +21,22 @@ export async function middleware(request: NextRequest) {
       body: JSON.stringify({ refreshToken: refresh }), cache: 'no-store',
     });
     const data = await upstream.json().catch(() => ({}));
-    const response = NextResponse.next();
-    if (!upstream.ok || !data.accessToken || !data.refreshToken) {
+
+    // A temporary API outage must never destroy a customer's valid refresh
+    // session. Clear credentials only when the API explicitly rejects the
+    // refresh token; preserve them on 5xx, rate limits, and malformed responses.
+    if (upstream.status === 401) {
+      const response = NextResponse.next();
       response.cookies.set('nexa_session', '', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 0 });
       response.cookies.set('nexa_refresh', '', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 0 });
       return response;
     }
+
+    if (!upstream.ok || !data.accessToken || !data.refreshToken) {
+      return NextResponse.next();
+    }
+
+    const response = NextResponse.next();
     response.cookies.set('nexa_session', data.accessToken, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 15 * 60 });
     response.cookies.set('nexa_refresh', data.refreshToken, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 30 * 24 * 60 * 60 });
     return response;
