@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
+import Image from 'next/image';
 
 type Category = { id: string; name: string; slug: string };
 type Product = {
@@ -231,7 +232,7 @@ export default function VendorProductsManager() {
       ) : <div className="vendor-product-list">
         {products.map(product => <article className="vendor-product-row" key={product.id}>
           <div className="vendor-product-summary">
-            <div className="vendor-product-thumb">{product.images?.[0] ? <img src={product.images[0]} alt="" /> : <span>Item</span>}</div>
+            <div className="vendor-product-thumb">{product.images?.[0] ? <Image src={product.images[0]} alt="" width={64} height={64} sizes="64px" unoptimized loading="lazy" /> : <span>Item</span>}</div>
             <div><h3>{product.name}</h3><p>{product.category?.name || 'Uncategorised'} · {money(product.price)}{product.promotionPrice != null ? ` · Promo ${money(product.promotionPrice)}` : ''}</p>
               <small className="muted">{product.displaySection === 'NEW_ARRIVAL' ? 'New arrival' : product.displaySection === 'SPECIAL_OFFER' ? 'Special offer' : 'Regular listing'}</small>{product.publishAt && new Date(product.publishAt) > new Date() && <small className="muted">Scheduled for {new Date(product.publishAt).toLocaleString('en-NG')}</small>}<span className={`vendor-status vendor-status-${product.status.toLowerCase()}`}>{product.status}</span><span style={{display:'inline-block',marginLeft:6,padding:'3px 7px',borderRadius:999,fontSize:10,fontWeight:800,background:product.stock===0?'#fee2e2':product.stock<=5?'#fef3c7':'#dcfce7',color:product.stock===0?'#991b1b':product.stock<=5?'#92400e':'#166534'}}>{product.stock===0?'Out of stock':product.stock<=5?'Low stock':'In stock'}</span></div>
           </div>
