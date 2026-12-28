@@ -303,3 +303,54 @@ body[data-theme="dark"] .nav-group-toggle:hover,body[data-theme="dark"] .nav-gro
 
 /* Carrier provider status: keep each field readable on narrow screens. */
 .carrier-status-details{display:grid;grid-template-columns:1fr;gap:9px;margin:14px 0;color:var(--text);font-size:14px;line-height:1.55;min-width:0}.carrier-status-details span{display:block;min-width:0;overflow-wrap:anywhere}.carrier-status-details strong{display:inline-block;margin-right:4px}@media(min-width:900px){.carrier-status-details{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}}
+
+
+/* Keep administrator sign-in, MFA and first-run setup feedback visible above the console. */
+@keyframes admin-auth-message-fade {
+  0%, 78% { opacity: 1; transform: translate3d(0, 0, 0); }
+  100% { opacity: 0; transform: translate3d(0, -8px, 0); visibility: hidden; }
+}
+#login-error,
+#mfa-error,
+#setup-error,
+#setup-success {
+  position: fixed !important;
+  z-index: 10001;
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  right: max(16px, env(safe-area-inset-right, 0px));
+  width: min(420px, calc(100vw - 32px));
+  max-width: 420px;
+  margin: 0 !important;
+  padding: 14px 16px;
+  border: 1px solid rgba(16, 28, 58, .12);
+  border-radius: 12px;
+  box-shadow: 0 14px 36px rgba(7, 20, 38, .22);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  animation: admin-auth-message-fade 6.2s ease-in forwards;
+}
+#login-error,
+#mfa-error,
+#setup-error { background: #fff0f0; color: #a53232; }
+#setup-success { background: #e6f6ef; color: #146d4c; }
+#login-error[hidden],
+#mfa-error[hidden],
+#setup-error[hidden],
+#setup-success[hidden] { display: none !important; }
+@media (max-width: 600px) {
+  #login-error,
+  #mfa-error,
+  #setup-error,
+  #setup-success {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    right: max(10px, env(safe-area-inset-right, 0px));
+    width: calc(100vw - 20px);
+    max-width: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #login-error,
+  #mfa-error,
+  #setup-error,
+  #setup-success { animation: none; }
+}
