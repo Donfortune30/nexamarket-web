@@ -13,7 +13,22 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify(payload),
       cache: 'no-store',
     });
-    const data = await upstream.json().catch(() => ({ message: 'Nexa Assist is temporarily unavailable.' }));
+    const responseText = await upstream.text();
+    let data: { reply?: unknown; message?: string | string[] };
+    try {
+      data = JSON.parse(responseText) as { reply?: unknown; message?: string | string[] };
+    } catch {
+      return NextResponse.json(
+        { message: 'Nexa Assist received an invalid response from the AI service. Please try again.' },
+        { status: 502, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+    if (upstream.ok && (typeof data.reply !== 'string' || !data.reply.trim())) {
+      return NextResponse.json(
+        { message: 'Nexa Assist could not generate a text answer. Please try again.' },
+        { status: 502, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
     return NextResponse.json(data, { status: upstream.status, headers: { 'Cache-Control': 'no-store' } });
   } catch {
     return NextResponse.json({ message: 'Unable to reach Nexa Assist. Please try again.' }, { status: 502 });
