@@ -6,16 +6,6 @@ import MoneyDisplay from '../../components/money-display';
 
 export const dynamic = 'force-dynamic';
 
-type StoreSeoRecord = {
-  id: string;
-  name: string;
-  slug: string;
-  description?: string | null;
-  businessType?: string | null;
-  createdAt: string;
-  products?: StoreProductRecord[];
-};
- 
 type StoreProductRecord = {
   id: string;
   name: string;
@@ -27,6 +17,16 @@ type StoreProductRecord = {
   promotionStartsAt?: string | null;
   promotionEndsAt?: string | null;
   category?: { name: string } | null;
+};
+
+type StoreSeoRecord = {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  businessType?: string | null;
+  createdAt: string;
+  products?: StoreProductRecord[];
   activeProductCount?: number;
   reputation?: {
     averageRating: number;
