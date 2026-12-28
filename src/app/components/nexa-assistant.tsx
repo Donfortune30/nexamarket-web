@@ -31,9 +31,21 @@ export default function NexaAssistant({ role }: { role: Role }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message, history: messages.slice(1).slice(-8).map(item => ({ role: item.role === 'assistant' ? 'model' : 'user', text: item.text })) }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || 'Nexa Assist is temporarily unavailable.');
-      setMessages(current => [...current, { role: 'assistant', text: data.reply || 'I could not prepare an answer. Please try again.' }]);
+      const responseText = await response.text();
+      let data: { reply?: unknown; message?: string | string[] };
+      try {
+        data = JSON.parse(responseText) as { reply?: unknown; message?: string | string[] };
+      } catch {
+        throw new Error('Nexa Assist received an invalid response. Please try again.');
+      }
+      if (!response.ok) {
+        const messageText = Array.isArray(data.message) ? data.message.join(', ') : data.message;
+        throw new Error(messageText || 'Nexa Assist is temporarily unavailable.');
+      }
+      if (typeof data.reply !== 'string' || !data.reply.trim()) {
+        throw new Error('Nexa Assist could not generate a text answer. Please try again.');
+      }
+      setMessages(current => [...current, { role: 'assistant', text: data.reply as string }]);
     } catch (error) {
       setMessages(current => [...current, { role: 'assistant', text: error instanceof Error ? error.message : 'Nexa Assist is temporarily unavailable.' }]);
     } finally {
