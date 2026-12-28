@@ -610,6 +610,12 @@
 
       <section id="page-environment-variables" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">PLATFORM CONFIGURATION</div><h2>Environment variables</h2><p>Securely manage NexaMarket service credentials and configuration from this console.</p></div><button id="refresh-render-env" class="secondary-button" type="button">↻ Refresh</button></div>
+        <div class="content-card settings-card">
+          <div class="section-heading"><div><div class="eyebrow">AI ASSISTANT</div><h2>Enable Nexa Assist</h2></div></div>
+          <p class="settings-help">To activate customer and seller AI chat, select <strong>NexaMarket API</strong> below and add <code>CLOUDFLARE_ACCOUNT_ID</code> and <code>CLOUDFLARE_AI_TOKEN</code>. Create a Cloudflare API token with <strong>Workers AI Read</strong> and <strong>Workers AI Edit</strong> permissions. NexaMarket uses the free-plan model <code>@cf/zai-org/glm-4.7-flash</code>.</p>
+          <p class="settings-help">Cloudflare Workers Free includes 10,000 Neurons per day. Requests stop when the free allowance is exhausted; NexaMarket will not upgrade to a paid plan or create usage charges. No custom domain is required. Standard Workers AI inference is documented as zero-retention and not used for model training.</p>
+          <p class="settings-help"><a href="https://developers.cloudflare.com/workers-ai/get-started/rest-api/" target="_blank" rel="noreferrer">Create a Workers AI API token and find your Account ID</a>. Keep the token secret; paste it only into the protected variable form below.</p>
+        </div>
         <div class="content-card settings-card render-connection-card">
           <div class="section-heading"><div><div class="eyebrow">RENDER CONNECTION</div><h2>Secure service connection</h2></div><span id="render-connection-status" class="status-pill status-pending">Not connected</span></div>
           <p class="settings-help">Connect a workspace-scoped Render API key with permission to view services and manage environment variables. The key is encrypted by NexaMarket and is never shown again.</p>
