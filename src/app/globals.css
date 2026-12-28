@@ -1282,3 +1282,80 @@ button{touch-action:manipulation}
  .price-alert-actions button,.price-alert-actions .text-link{font-size:12px}
  .price-alert-edit{padding:10px}
 }
+
+
+/* Global floating feedback: success and error messages should not shift page layout. */
+@keyframes nexa-toast-enter {
+  from { opacity: 0; transform: translate3d(0, -10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes nexa-toast-dismiss {
+  0%, 78% { opacity: 1; transform: translate3d(0, 0, 0); }
+  100% { opacity: 0; transform: translate3d(0, -8px, 0); visibility: hidden; }
+}
+.vendor-message,
+.catalog-error,
+.admin-alert,
+.checkout-error,
+.newsletter-message,
+.email-verification-message,
+.email-verification-error,
+.order-cancel-error,
+.order-cancel-success {
+  position: fixed !important;
+  z-index: 10000;
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+  right: max(16px, env(safe-area-inset-right, 0px));
+  left: auto;
+  width: min( min(420px, calc(100vw - 32px)), calc(100vw - 32px) );
+  max-width: 420px;
+  margin: 0 !important;
+  padding: 14px 16px;
+  border: 1px solid rgba(16, 28, 58, .10);
+  border-radius: 12px;
+  box-shadow: 0 14px 36px rgba(16, 28, 58, .18);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  animation: nexa-toast-enter .22s ease-out, nexa-toast-dismiss 6.2s ease-in 0s forwards;
+}
+.vendor-error,
+.admin-alert-error,
+.catalog-error,
+.checkout-error,
+.email-verification-error,
+.order-cancel-error { background: #fff2f0; color: #a12a20; }
+.vendor-success,
+.admin-alert-success,
+.newsletter-message,
+.email-verification-message,
+.order-cancel-success { background: #ecfdf3; color: #067647; }
+@media (max-width: 600px) {
+  .vendor-message,
+  .catalog-error,
+  .admin-alert,
+  .checkout-error,
+  .newsletter-message,
+  .email-verification-message,
+  .email-verification-error,
+  .order-cancel-error,
+  .order-cancel-success {
+    top: calc(env(safe-area-inset-top, 0px) + 10px);
+    right: max(10px, env(safe-area-inset-right, 0px));
+    width: calc(100vw - 20px);
+    max-width: none;
+    padding: 13px 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vendor-message,
+  .catalog-error,
+  .admin-alert,
+  .checkout-error,
+  .newsletter-message,
+  .email-verification-message,
+  .email-verification-error,
+  .order-cancel-error,
+  .order-cancel-success {
+    animation: none;
+  }
+}
