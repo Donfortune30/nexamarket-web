@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { getApiBaseUrl } from '../../../lib/api-url';
@@ -103,7 +104,7 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
         const now = Date.now();
         const promotionActive = product.promotionPrice != null && (!product.promotionStartsAt || new Date(product.promotionStartsAt).getTime() <= now) && (!product.promotionEndsAt || new Date(product.promotionEndsAt).getTime() > now);
         return <Link className="product-card" href={`/products/${product.id}`} key={product.id}>
-          <div className="product-image">{product.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" /> : <span>Product image</span>}</div>
+          <div className="product-image">{product.images?.[0] ? <Image src={product.images[0]} alt={product.name} width={640} height={480} sizes="(max-width: 650px) 50vw, (max-width: 900px) 33vw, 25vw" unoptimized loading="lazy" /> : <span>Product image</span>}</div>
           <div className="product-card-body">{product.category && <span className="product-category">{product.category.name}</span>}<h2>{product.name}</h2><strong className="product-price"><MoneyDisplay amount={promotionActive && product.promotionPrice != null ? product.promotionPrice : product.price} /></strong>{promotionActive && <del className="muted"><MoneyDisplay amount={product.price} /></del>}<span className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? 'In stock' : 'Out of stock'}</span></div>
         </Link>;
       })}</div>;
