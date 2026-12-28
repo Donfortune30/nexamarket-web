@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { FormEvent, KeyboardEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import WishlistToggle from '../components/wishlist-toggle';
@@ -229,7 +230,7 @@ export default function ProductCatalog() {
         {suggestionsOpen && suggestions.length > 0 && <ul className="catalog-search-suggestions" id="product-search-suggestions" role="listbox">
           {suggestions.map((product, index) => <li id={`product-suggestion-${index}`} role="option" aria-selected={activeSuggestion === index} key={product.id}>
             <Link href={`/products/${product.id}`} onClick={() => setSuggestionsOpen(false)}>
-              {product.images?.[0] ? <img src={product.images[0]} alt="" loading="lazy" /> : <span className="catalog-suggestion-image-placeholder" />}
+              {product.images?.[0] ? <Image src={product.images[0]} alt="" width={48} height={48} sizes="48px" unoptimized loading="lazy" /> : <span className="catalog-suggestion-image-placeholder" />}
               <span className="catalog-suggestion-details"><strong>{product.name}</strong><small>{product.category?.name || product.vendor?.name || 'Marketplace product'}</small></span>
               <strong className="catalog-suggestion-price"><MoneyDisplay amount={product.price} /></strong>
             </Link>
@@ -282,7 +283,7 @@ export default function ProductCatalog() {
         {products.map(product => <article className="product-card" key={product.id}>
           <Link className="product-card-main" href={`/products/${product.id}`}>
             <div className="product-image">
-              {product.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" /> : <span>{t('productImage')}</span>}
+              {product.images?.[0] ? <Image src={product.images[0]} alt={product.name} width={640} height={480} sizes="(max-width: 650px) 50vw, (max-width: 900px) 33vw, 25vw" unoptimized loading="lazy" /> : <span>{t('productImage')}</span>}
             </div>
             <div className="product-card-body">
               {product.category && <span className="product-category">{product.category.name}</span>}
