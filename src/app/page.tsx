@@ -41,88 +41,40 @@ function NavIcon({ name }: { name: NavIconName }) {
 
 export default async function Home() {
   const token = (await cookies()).get('nexa_session')?.value;
-  let signedIn = false;
-  let unreadCount = 0;
-  if (token) {
-    const [accountResponse, notificationResponse] = await Promise.all([
-      fetch(`${getApiBaseUrl()}/api/v1/auth/me`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' }).catch(() => null),
-      fetch(`${getApiBaseUrl()}/api/v1/notifications`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' }).catch(() => null),
-    ]);
-    signedIn = Boolean(accountResponse?.ok);
-    if (notificationResponse?.ok) { const data = await notificationResponse.json().catch(() => null); unreadCount = Number(data?.unreadCount || 0); }
-  }
-  let storeSettings = { storeName: 'NexaMarket', tagline: 'Discover products from independent sellers', description: null as string | null, logoUrl: null as string | null, announcement: null as string | null };
-  try {
-    const settingsResponse = await fetch(`${getApiBaseUrl()}/api/v1/store-settings`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(5000) });
-    if (settingsResponse.ok) storeSettings = { ...storeSettings, ...(await settingsResponse.json()) };
-  } catch { /* Keep safe marketplace defaults if settings are temporarily unavailable. */ }
+  const apiBase = getApiBaseUrl();
+  // Bound every upstream call so a sleeping or slow API cannot hold the SSR response open.
+  const request = (path: string, init: RequestInit = {}, timeoutMs = 7000) =>
+    fetch(`${apiBase}${path}`, { ...init, signal: AbortSignal.timeout(timeoutMs) }).catch(() => null);
+  const json = async (response: Response | null) => response?.ok ? response.json().catch(() => null) : null;
+  const authHeaders = token ? { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' as RequestCache } : undefined;
+  const [accountResponse, notificationResponse, settingsResponse, categoriesResponse, featuredResponse, flashResponse, recommendationsResponse, regularResponse, newArrivalResponse, specialOfferResponse] = await Promise.all([
+    token ? request('/api/v1/auth/me', authHeaders, 5000) : Promise.resolve(null),
+    token ? request('/api/v1/notifications', authHeaders, 5000) : Promise.resolve(null),
+    request('/api/v1/store-settings', { next: { revalidate: 60 } }, 5000),
+    request('/api/v1/categories', { next: { revalidate: 300 } }, 5000),
+    request('/api/v1/merchandising/featured', {}, 7000),
+    request('/api/v1/merchandising/flash-sales', {}, 7000),
+    token ? request('/api/v1/merchandising/recommendations', authHeaders, 7000) : Promise.resolve(null),
+    request('/api/v1/products?limit=8&displaySection=STANDARD', {}, 7000),
+    request('/api/v1/products?limit=8&displaySection=NEW_ARRIVAL', {}, 7000),
+    request('/api/v1/products?limit=8&displaySection=SPECIAL_OFFER', {}, 7000),
+  ]);
+  const [accountData, notificationData, settingsData, categoriesData, featuredData, flashData, recommendationsData, regularData, newArrivalData, specialOfferData] = await Promise.all([
+    json(accountResponse), json(notificationResponse), json(settingsResponse), json(categoriesResponse), json(featuredResponse),
+    json(flashResponse), json(recommendationsResponse), json(regularResponse), json(newArrivalResponse), json(specialOfferResponse),
+  ]);
+  const signedIn = Boolean(accountResponse?.ok && accountData);
+  const unreadCount = Number(notificationData?.unreadCount || 0);
+  const storeSettings = { storeName: 'NexaMarket', tagline: 'Discover products from independent sellers', description: null as string | null, logoUrl: null as string | null, announcement: null as string | null, ...(settingsData && typeof settingsData === 'object' ? settingsData : {}) };
   const storeName = (storeSettings.storeName || 'NexaMarket').replace(/^(?:\\[nr]|\s)+/i, '').trim() || 'NexaMarket';
-  let categories: MarketplaceCategory[] = [];
-  try {
-    const response = await fetch(`${getApiBaseUrl()}/api/v1/categories`, { next: { revalidate: 300 }, signal: AbortSignal.timeout(5000) });
-    if (response.ok) {
-      const data = await response.json();
-      if (Array.isArray(data)) categories = data.filter((item: MarketplaceCategory) => !item.parentId);
-    }
-  } catch { /* Category navigation remains empty rather than linking to guessed category slugs. */ }
-  let featuredProducts: FeaturedProduct[] = [];
-  let regularProducts: DiscoveryProduct[] = [];
-  let recommendedProducts: DiscoveryProduct[] = [];
-  let newArrivalProducts: DiscoveryProduct[] = [];
-  let specialOfferProducts: DiscoveryProduct[] = [];
-  const loadDisplaySection = async (displaySection: 'NEW_ARRIVAL' | 'SPECIAL_OFFER') => {
-    try {
-      const url = new URL('/api/v1/products', getApiBaseUrl());
-      url.searchParams.set('limit', '8');
-      url.searchParams.set('displaySection', displaySection);
-      const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
-      if (!response.ok) return [];
-      const data = await response.json();
-      return Array.isArray(data?.items) ? data.items.filter((item: DiscoveryProduct) => item.stock > 0).slice(0, 8) : [];
-    } catch { return []; }
-  };
-
-  let flashSaleCampaigns: Array<{ id: string; title: string; description?: string | null; endsAt: string; items: Array<{ id: string; salePrice: string | number; quantityRemaining: number; product: FeaturedProduct }> }> = [];
-  try {
-    const response = await fetch(`${getApiBaseUrl()}/api/v1/merchandising/featured`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
-    if (response.ok) {
-      const data = await response.json();
-      featuredProducts = Array.isArray(data) ? data.map((placement: { product?: FeaturedProduct }) => placement.product).filter((product: FeaturedProduct | undefined): product is FeaturedProduct => Boolean(product)).slice(0, 8) : [];
-    }
-  } catch {
-    featuredProducts = [];
-  }
-  try {
-    const response = await fetch(`${getApiBaseUrl()}/api/v1/merchandising/flash-sales`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
-    if (response.ok) {
-      const data = await response.json();
-      flashSaleCampaigns = Array.isArray(data) ? data : [];
-    }
-  } catch { flashSaleCampaigns = []; }
-  if (signedIn && token) {
-    try {
-      const response = await fetch(`${getApiBaseUrl()}/api/v1/merchandising/recommendations`, {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: 'no-store',
-        signal: AbortSignal.timeout(8000),
-      });
-      if (response.ok) {
-        const data = await response.json();
-        recommendedProducts = Array.isArray(data?.items) ? data.items.slice(0, 8) : [];
-      }
-    } catch { recommendedProducts = []; }
-  }
-  try {
-    const url = new URL('/api/v1/products', getApiBaseUrl());
-    url.searchParams.set('limit', '8');
-    url.searchParams.set('displaySection', 'STANDARD');
-    const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
-    if (response.ok) {
-      const data = await response.json();
-      regularProducts = Array.isArray(data?.items) ? data.items.filter((item: DiscoveryProduct) => item.stock > 0).slice(0, 8) : [];
-    }
-  } catch { regularProducts = []; }
-  [newArrivalProducts, specialOfferProducts] = await Promise.all([loadDisplaySection('NEW_ARRIVAL'), loadDisplaySection('SPECIAL_OFFER')]);
+  const categories: MarketplaceCategory[] = Array.isArray(categoriesData) ? categoriesData.filter((item: MarketplaceCategory) => !item.parentId) : [];
+  const featuredProducts: FeaturedProduct[] = Array.isArray(featuredData) ? featuredData.map((placement: { product?: FeaturedProduct }) => placement.product).filter((product: FeaturedProduct | undefined): product is FeaturedProduct => Boolean(product)).slice(0, 8) : [];
+  const flashSaleCampaigns = Array.isArray(flashData) ? flashData : [];
+  const recommendedProducts: DiscoveryProduct[] = Array.isArray(recommendationsData?.items) ? recommendationsData.items.slice(0, 8) : [];
+  const products = (data: any): DiscoveryProduct[] => Array.isArray(data?.items) ? data.items.filter((item: DiscoveryProduct) => item.stock > 0).slice(0, 8) : [];
+  const regularProducts = products(regularData);
+  const newArrivalProducts = products(newArrivalData);
+  const specialOfferProducts = products(specialOfferData);
   return (
     <>
       <header className="topbar site-header">
