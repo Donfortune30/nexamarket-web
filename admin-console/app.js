@@ -79,12 +79,20 @@
       try {
         const rotated = await fetch(API + '/auth/refresh', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refreshToken})});
         const session = await rotated.json().catch(()=>({}));
-        if (rotated.ok && session.accessToken && session.refreshToken) {
-          token=session.accessToken; refreshToken=session.refreshToken;
-          sessionStorage.setItem('nexa_admin_token',token);sessionStorage.setItem('nexa_admin_refresh',refreshToken);
-          response = await fetch(API + path, {...options, headers:{...authHeaders(),...(options.headers || {})}});
-        } else { signOut('Your administrator session has expired. Please sign in again.'); throw new Error('Session expired.'); }
-      } catch(error) { if(error instanceof Error && error.message==='Session expired.') throw error; signOut('Your administrator session has expired. Please sign in again.'); throw new Error('Session expired.'); }
+        if (rotated.status === 401) {
+          signOut('Your administrator session has expired. Please sign in again.');
+          throw new Error('Session expired.');
+        }
+        if (!rotated.ok || !session.accessToken || !session.refreshToken) {
+          throw new Error('Unable to refresh your administrator session right now. Your session has been preserved; retry shortly.');
+        }
+        token=session.accessToken; refreshToken=session.refreshToken;
+        sessionStorage.setItem('nexa_admin_token',token);sessionStorage.setItem('nexa_admin_refresh',refreshToken);
+        response = await fetch(API + path, {...options, headers:{...authHeaders(),...(options.headers || {})}});
+      } catch(error) {
+        if(error instanceof Error && error.message==='Session expired.') throw error;
+        throw new Error('Unable to refresh your administrator session right now. Your session has been preserved; retry shortly.');
+      }
     }
     const data = await response.json().catch(() => ({}));
     if (response.status === 401) { signOut('Your administrator session has expired. Please sign in again.'); throw new Error('Session expired.'); }
