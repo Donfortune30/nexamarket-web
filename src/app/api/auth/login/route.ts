@@ -77,9 +77,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    let data: Record<string, any>;
+    type LoginApiResponse = {
+      message?: string | string[];
+      user?: { role?: string; [key: string]: unknown };
+      accessToken?: string;
+      refreshToken?: string;
+    };
+
+    let data: LoginApiResponse;
     try {
-      data = responseBody ? JSON.parse(responseBody) : {};
+      const parsed: unknown = responseBody ? JSON.parse(responseBody) : {};
+      data = parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? parsed as LoginApiResponse
+        : {};
     } catch {
       console.error('[auth-login] API returned a non-JSON response after retries ' + JSON.stringify({
         apiOrigin,
