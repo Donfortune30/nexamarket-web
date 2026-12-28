@@ -1,10 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getApiBaseUrl } from '../../../../lib/api-url';
 
 export const runtime = 'nodejs';
 
-export async function POST(_request: NextRequest) {
+export async function POST() {
   const jar = await cookies();
   const refreshToken = jar.get('nexa_refresh')?.value;
   if (!refreshToken) return NextResponse.json({ message: 'Session expired. Please sign in again.' }, { status: 401 });
