@@ -3,6 +3,13 @@ import { getApiBaseUrl } from '../../../../lib/api-url';
 
 export const runtime = 'nodejs';
 
+type LoginApiResponse = {
+  message?: string | string[];
+  user?: { role?: string; [key: string]: unknown };
+  accessToken?: string;
+  refreshToken?: string;
+};
+
 // Render's free web services can spin down after inactivity. The first request may
 // receive a platform 502 while the instance wakes, so retry transient gateway/network
 // failures before returning an error to the customer.
@@ -77,9 +84,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    let data: Record<string, any>;
+    let data: LoginApiResponse;
     try {
-      data = responseBody ? JSON.parse(responseBody) : {};
+      const parsed: unknown = responseBody ? JSON.parse(responseBody) : {};
+      data = parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? parsed as LoginApiResponse
+        : {};
     } catch {
       console.error('[auth-login] API returned a non-JSON response after retries ' + JSON.stringify({
         apiOrigin,
