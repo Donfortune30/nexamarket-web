@@ -66,7 +66,7 @@ export default async function Home() {
   const signedIn = Boolean(accountResponse?.ok && accountData);
   const unreadCount = Number(notificationData?.unreadCount || 0);
   const storeSettings = { storeName: 'NexaMarket', tagline: 'Discover products from independent sellers', description: null as string | null, logoUrl: null as string | null, announcement: null as string | null, ...(settingsData && typeof settingsData === 'object' ? settingsData : {}) };
-  const storeName = (storeSettings.storeName || 'NexaMarket').replace(/^(?:\\\\[nr]|\\s)+/i, '').trim() || 'NexaMarket';
+  const storeName = (storeSettings.storeName || 'NexaMarket').replace(/^(?:\\[nr]|\s)+/i, '').trim() || 'NexaMarket';
   const categories: MarketplaceCategory[] = Array.isArray(categoriesData) ? categoriesData.filter((item: MarketplaceCategory) => !item.parentId) : [];
   const featuredProducts: FeaturedProduct[] = Array.isArray(featuredData) ? featuredData.map((placement: { product?: FeaturedProduct }) => placement.product).filter((product: FeaturedProduct | undefined): product is FeaturedProduct => Boolean(product)).slice(0, 8) : [];
   const flashSaleCampaigns = Array.isArray(flashData) ? flashData : [];
