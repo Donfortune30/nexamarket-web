@@ -636,7 +636,7 @@
     if(status) status.innerHTML='<span class="loading-state">Checking Sendbox configuration…</span>';
     try {
       const result=await api('/shipping/admin/carriers/sendbox/status');
-      if(status) status.innerHTML='<div class="record-meta"><span><strong>Provider:</strong> Sendbox</span><span><strong>Configuration:</strong> '+(result.configured?'Connected':'Not configured')+'</span><span><strong>Mode:</strong> '+escapeHtml(String(result.mode||'unknown').toUpperCase())+'</span><span><strong>Capabilities:</strong> '+escapeHtml((result.capabilities||[]).join(', '))+'</span><span><strong>Automatic updates:</strong> '+(result.webhookConfigured?'Webhook protected and ready':'Webhook secret not configured')+'</span></div><p class="settings-help">'+(result.configured?'The API key is stored server-side and is never displayed here.':'Add SENDBOX_API_KEY and SENDBOX_API_URL through Environment Variables to enable carrier requests.')+'</p>';
+      if(status) status.innerHTML='<div class="carrier-status-details"><span><strong>Provider:</strong> Sendbox</span><span><strong>Configuration:</strong> '+(result.configured?'Connected':'Not configured')+'</span><span><strong>Mode:</strong> '+escapeHtml(String(result.mode||'unknown').toUpperCase())+'</span><span><strong>Capabilities:</strong> '+escapeHtml((result.capabilities||[]).join(', '))+'</span><span><strong>Automatic updates:</strong> '+(result.webhookConfigured?'Webhook protected and ready':'Webhook secret not configured')+'</span></div><p class="settings-help">'+(result.configured?'The API key is stored server-side and is never displayed here.':'Add SENDBOX_API_KEY and SENDBOX_API_URL through Environment Variables to enable carrier requests.')+'</p>';
     } catch(error) {
       if(status) status.innerHTML='<div class="notice error">'+escapeHtml(error.message)+'</div>';
     }
@@ -709,7 +709,7 @@
     if(status)status.innerHTML='<span class="loading-state">Checking Shipbubble configuration…</span>';
     try {
       const result=await api('/shipping/admin/carriers/shipbubble/status');
-      if(status)status.innerHTML='<div class="record-meta"><span><strong>Provider:</strong> Shipbubble</span><span><strong>Configuration:</strong> '+(result.configured?'Connected':'Not configured')+'</span><span><strong>Mode:</strong> '+escapeHtml(String(result.mode||'unknown').toUpperCase())+'</span><span><strong>Automatic updates:</strong> '+(result.webhookConfigured?'Webhook secret configured':'Webhook secret not configured')+'</span><span><strong>Capabilities:</strong> '+escapeHtml((result.capabilities||[]).join(', '))+'</span></div><p class="settings-help">'+(result.configured?'The API key is stored server-side and is never displayed here.':'Add SHIPBUBBLE_API_KEY through Environment Variables to enable carrier requests.')+'</p>';
+      if(status)status.innerHTML='<div class="carrier-status-details"><span><strong>Provider:</strong> Shipbubble</span><span><strong>Configuration:</strong> '+(result.configured?'Connected':'Not configured')+'</span><span><strong>Mode:</strong> '+escapeHtml(String(result.mode||'unknown').toUpperCase())+'</span><span><strong>Automatic updates:</strong> '+(result.webhookConfigured?'Webhook secret configured':'Webhook secret not configured')+'</span><span><strong>Capabilities:</strong> '+escapeHtml((result.capabilities||[]).join(', '))+'</span></div><p class="settings-help">'+(result.configured?'The API key is stored server-side and is never displayed here.':'Add SHIPBUBBLE_API_KEY through Environment Variables to enable carrier requests.')+'</p>';
     } catch(error) {
       if(status)status.innerHTML='<div class="notice error">'+escapeHtml(error.message)+'</div>';
     }
@@ -2307,7 +2307,7 @@
     if(book){navigate('carrier-settings');$('sendbox-booking-order-id').value=book.dataset.carrierBook;showMessage('Vendor order selected. Complete the shipment details before booking.');}
     if(track){navigate('carrier-settings');$('sendbox-tracking-order-id').value=track.dataset.carrierTrack;$('sendbox-tracking-form').requestSubmit();}
   });
-  $('refresh-sendbox-status')?.addEventListener('click',loadSendboxCarrierSettings);
+  $('refresh-carrier-status')?.addEventListener('click',()=>{loadSendboxCarrierSettings();loadShipbubbleCarrierSettings();});
   $('generate-shipbubble-webhook-secret')?.addEventListener('click',generateShipbubbleWebhookSecret);
   $('copy-shipbubble-webhook-url')?.addEventListener('click',async()=>{
     const text=$('shipbubble-webhook-url')?.textContent||'';
