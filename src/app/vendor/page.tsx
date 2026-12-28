@@ -9,6 +9,15 @@ import { getApiBaseUrl } from '../../lib/api-url';
 
 export const dynamic = 'force-dynamic';
 
+type BusinessVerificationSummary = {
+  status?: string;
+  legalBusinessName?: string;
+  cacRegistrationNumber?: string;
+  businessAddress?: string;
+  reviewNote?: string | null;
+  submittedAt?: string;
+};
+
 export default async function VendorPage() {
   const token = (await cookies()).get('nexa_session')?.value;
   if (!token) redirect('/login');
@@ -46,7 +55,7 @@ export default async function VendorPage() {
   if (!vendorResponse.ok) throw new Error('Unable to load your vendor application.');
 
   const vendor = await vendorResponse.json();
-  let businessVerification: any = null;
+  let businessVerification: BusinessVerificationSummary | null = null;
   if (vendor.status !== 'APPROVED' && vendor.status !== 'SUSPENDED') {
     try {
       const response = await fetch(`${baseUrl}/api/v1/vendors/business-verification`, { headers, cache: 'no-store' });

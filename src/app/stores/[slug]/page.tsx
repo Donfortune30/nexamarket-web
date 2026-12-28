@@ -6,6 +6,19 @@ import MoneyDisplay from '../../components/money-display';
 
 export const dynamic = 'force-dynamic';
 
+type StoreProductRecord = {
+  id: string;
+  name: string;
+  displaySection: 'STANDARD' | 'NEW_ARRIVAL' | 'SPECIAL_OFFER';
+  images?: string[];
+  price: string | number;
+  stock: number;
+  promotionPrice?: string | number | null;
+  promotionStartsAt?: string | null;
+  promotionEndsAt?: string | null;
+  category?: { name: string } | null;
+};
+
 type StoreSeoRecord = {
   id: string;
   name: string;
@@ -13,7 +26,7 @@ type StoreSeoRecord = {
   description?: string | null;
   businessType?: string | null;
   createdAt: string;
-  products?: Array<{ id: string; name: string; images?: string[] }>;
+  products?: StoreProductRecord[];
   activeProductCount?: number;
   reputation?: {
     averageRating: number;
@@ -81,17 +94,17 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
   if (!store) notFound();
 
   const products = Array.isArray(store.products) ? store.products : [];
-  const regularProducts = products.filter((product: any) => product.displaySection === 'STANDARD');
-  const newArrivalProducts = products.filter((product: any) => product.displaySection === 'NEW_ARRIVAL');
-  const specialOfferProducts = products.filter((product: any) => product.displaySection === 'SPECIAL_OFFER');
-  const renderProducts = (items: any[]) => items.length === 0
+  const regularProducts = products.filter(product => product.displaySection === 'STANDARD');
+  const newArrivalProducts = products.filter(product => product.displaySection === 'NEW_ARRIVAL');
+  const specialOfferProducts = products.filter(product => product.displaySection === 'SPECIAL_OFFER');
+  const renderProducts = (items: StoreProductRecord[]) => items.length === 0
     ? <div className="catalog-state"><p>No products in this section yet. Check back soon.</p></div>
-    : <div className="product-grid">{items.map((product: any) => {
+    : <div className="product-grid">{items.map(product => {
         const now = Date.now();
         const promotionActive = product.promotionPrice != null && (!product.promotionStartsAt || new Date(product.promotionStartsAt).getTime() <= now) && (!product.promotionEndsAt || new Date(product.promotionEndsAt).getTime() > now);
         return <Link className="product-card" href={`/products/${product.id}`} key={product.id}>
           <div className="product-image">{product.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" /> : <span>Product image</span>}</div>
-          <div className="product-card-body">{product.category && <span className="product-category">{product.category.name}</span>}<h2>{product.name}</h2><strong className="product-price"><MoneyDisplay amount={promotionActive ? product.promotionPrice : product.price} /></strong>{promotionActive && <del className="muted"><MoneyDisplay amount={product.price} /></del>}<span className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? 'In stock' : 'Out of stock'}</span></div>
+          <div className="product-card-body">{product.category && <span className="product-category">{product.category.name}</span>}<h2>{product.name}</h2><strong className="product-price"><MoneyDisplay amount={promotionActive && product.promotionPrice != null ? product.promotionPrice : product.price} /></strong>{promotionActive && <del className="muted"><MoneyDisplay amount={product.price} /></del>}<span className={product.stock > 0 ? 'product-availability' : 'product-soldout'}>{product.stock > 0 ? 'In stock' : 'Out of stock'}</span></div>
         </Link>;
       })}</div>;
 

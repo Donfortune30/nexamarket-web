@@ -71,7 +71,7 @@ export default async function Home() {
   const featuredProducts: FeaturedProduct[] = Array.isArray(featuredData) ? featuredData.map((placement: { product?: FeaturedProduct }) => placement.product).filter((product: FeaturedProduct | undefined): product is FeaturedProduct => Boolean(product)).slice(0, 8) : [];
   const flashSaleCampaigns = Array.isArray(flashData) ? flashData : [];
   const recommendedProducts: DiscoveryProduct[] = Array.isArray(recommendationsData?.items) ? recommendationsData.items.slice(0, 8) : [];
-  const products = (data: any): DiscoveryProduct[] => Array.isArray(data?.items) ? data.items.filter((item: DiscoveryProduct) => item.stock > 0).slice(0, 8) : [];
+  const products = (data: { items?: DiscoveryProduct[] } | null): DiscoveryProduct[] => Array.isArray(data?.items) ? data.items.filter(item => item.stock > 0).slice(0, 8) : [];
   const regularProducts = products(regularData);
   const newArrivalProducts = products(newArrivalData);
   const specialOfferProducts = products(specialOfferData);
