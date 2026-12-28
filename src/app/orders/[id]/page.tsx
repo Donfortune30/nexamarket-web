@@ -431,7 +431,7 @@ export default function OrderDetailPage() {
     <section className="order-detail-card" style={{ marginBottom: 16 }}>
       <h2>Fulfilment overview</h2>
       <p style={{ margin: 0, color: '#64748b', fontSize: 12, lineHeight: 1.6 }}>{order.vendorOrders.length} seller {order.vendorOrders.length === 1 ? 'is' : 'sellers are'} handling this order. Each seller updates their items separately, so progress can differ between sellers.</p>
-      {order.vendorOrders.map((group, index) => <article className="seller-order" key={group.id}>
+      {order.vendorOrders.map((group) => <article className="seller-order" key={group.id}>
         <div className="seller-order-heading"><strong>{group.vendor.name}</strong><span className="order-status">{pretty(group.status)}</span></div>
         <FulfilmentProgress status={group.status} />
         {(group.carrierName||group.trackingNumber||group.trackingUrl||group.estimatedDeliveryAt||group.shippedAt||group.deliveredAt)&&<section aria-label={`Shipment tracking for ${group.vendor.name}`} style={{margin:'10px 0',padding:12,border:'1px solid #dbe5ef',borderRadius:10,background:'#f8fafc',display:'grid',gap:6}}>

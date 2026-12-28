@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import WishlistToggle from '../../components/wishlist-toggle';
 import ProductCompareButton from '../../components/product-compare-button';
-import AddToCartButton from '../../components/add-to-cart-button';
 import MoneyDisplay from '../../components/money-display';
 import ProductReviewSection from '../../components/product-review-section';
 import ProductQuestionSection from '../../components/product-question-section';
