@@ -1,5 +1,5 @@
 const { createServer } = require('node:http');
-const { parse } = require('node:url');
+const { parseRequestUrl } = require('./server-url.cjs');
 const next = require('next');
 
 const port = Number.parseInt(process.env.PORT || '10000', 10);
@@ -10,7 +10,7 @@ const handle = app.getRequestHandler();
 app.prepare()
   .then(() => {
     const server = createServer((req, res) => {
-      handle(req, res, parse(req.url, true));
+      handle(req, res, parseRequestUrl(req.url));
     });
 
     // Keep the connection alive longer than Render's edge proxy timeout.
