@@ -4,7 +4,7 @@ type Message = { id:string; body:string; senderRole:string; createdAt:string };
 type Ticket = { id:string; subject:string; status:string; vendorOrderId?:string|null; vendor?:{name:string}|null; messages:Message[] };
 export default function OrderSellerSupport({ vendorOrderId, vendorName, orderNumber }:{vendorOrderId:string;vendorName:string;orderNumber:string}) {
   const [ticket,setTicket]=useState<Ticket|null>(null); const [loading,setLoading]=useState(true);
-  const [subject,setSubject]=useState(''); const [message,setMessage]=useState(''); const [reply,setReply]=useState('');
+  const subject=''; const [message,setMessage]=useState(''); const [reply,setReply]=useState('');
   const [busy,setBusy]=useState(false); const [error,setError]=useState(''); const [notice,setNotice]=useState('');
   const load=useCallback(async()=>{try{const r=await fetch('/api/support/tickets',{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.message||'Unable to load conversation.');setTicket((Array.isArray(d)?d:[]).find((t:Ticket)=>t.vendorOrderId===vendorOrderId)||null);}catch(e){setError(e instanceof Error?e.message:'Unable to load conversation.');}finally{setLoading(false);}},[vendorOrderId]);
   useEffect(()=>{void load();},[load]);
