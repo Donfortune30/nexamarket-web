@@ -15,7 +15,7 @@ export default function GlobalMobileNav(){
     return()=>{active=false;};
   },[pathname]);
   if(['/login','/register'].includes(pathname)) return null;
-  const items=role==='VENDOR'&&pathname.startsWith('/vendor')?vendorItems:customerItems;
+  const items=role==='VENDOR'?vendorItems:customerItems;
   return <>
     <nav className="global-mobile-nav" aria-label="Primary navigation">{items.map(item=>{
       const active=pathname===item.href||(item.href!=='/'&&pathname.startsWith(item.href+'/'))||(item.href==='/account'&&(pathname.startsWith('/orders')||pathname.startsWith('/notifications')));
