@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import AddToCartButton from './add-to-cart-button';
 import WishlistToggle from './wishlist-toggle';
@@ -36,7 +37,7 @@ export default function FlashSaleSection({ campaigns }: { campaigns: Campaign[] 
           return <article className="product-card flash-sale-card" key={item.id}>
             <Link className="product-card-main" href={`/products/${product.id}`}>
               <div className="product-image">
-                {product.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" /> : <span>Product image</span>}
+                {product.images?.[0] ? <Image src={product.images[0]} alt={product.name} width={320} height={320} loading="lazy" unoptimized /> : <span>Product image</span>}
                 <span className="flash-sale-badge">FLASH SALE</span>
               </div>
               <div className="product-card-body">
