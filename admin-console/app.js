@@ -123,7 +123,7 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','analytics','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','product-imports','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance','environment-variables','nexamail','loyalty-rewards','coupons','carrier-settings'].includes(page)) page='overview';
+    if(!['overview','analytics','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','product-imports','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance','environment-variables','nexamail','loyalty-rewards','coupons','carrier-settings','plugins'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
     const activeGroups={
@@ -137,7 +137,7 @@
     const activeGroup=navGroups.find(group=>activeGroups[group.name].includes(page));
     closeAllNavGroups(activeGroup);
     if(activeGroup){activeGroup.menu.hidden=false;activeGroup.toggle.setAttribute('aria-expanded','true');activeGroup.toggle.classList.add('is-active');}
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='analytics'?'Analytics & reports':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='product-imports'?'Product sources & auto-import':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='environment-variables'?'Environment variables':page==='nexamail'?'NexaMail management':page==='loyalty-rewards'?'Loyalty & referral rewards':page==='coupons'?'Coupons & discount codes':page==='carrier-settings'?'Carrier integration':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='analytics'?'Analytics & reports':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='product-imports'?'Product sources & auto-import':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='environment-variables'?'Environment variables':page==='nexamail'?'NexaMail management':page==='loyalty-rewards'?'Loyalty & referral rewards':page==='coupons'?'Coupons & discount codes':page==='carrier-settings'?'Carrier integration':page==='plugins'?'Plugin Manager':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='analytics') loadAnalyticsReports();
     if(page==='launch-readiness') loadLaunchReadiness();
@@ -167,6 +167,7 @@
     if(page==='loyalty-rewards') loadRewardsProgram();
     if(page==='coupons') loadCoupons();
     if(page==='carrier-settings') {loadSendboxCarrierSettings();loadShipbubbleCarrierSettings();}
+    if(page==='plugins') loadMarketplacePlugins();
     if(['admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance'].includes(page)) loadAdminProfile();
   }
 
@@ -2441,5 +2442,64 @@
   $('vendor-list').addEventListener('click',event=>{const deletion=event.target.closest('[data-vendor-account-delete]');if(deletion){deleteAdminAccount(deletion.dataset.vendorAccountDelete,deletion.dataset.accountEmail,deletion);return;}const button=event.target.closest('[data-action]');if(button)vendorAction(button.dataset.id,button.dataset.action);});
   $('vendor-list').addEventListener('submit',saveVendorProfile);
   $('menu-button').addEventListener('click',()=>$('sidebar').classList.toggle('open'));
+
+  let marketplacePluginCatalog=[];
+  let marketplacePluginInstalled=[];
+  async function loadMarketplacePlugins(){
+    const target=$('plugin-list'); if(!target)return;
+    target.innerHTML='<div class="loading-state">Loading plugin catalogue…</div>';
+    try{
+      const [catalog,installed]=await Promise.all([api('/admin/plugins/catalog'),api('/admin/plugins')]);
+      marketplacePluginCatalog=Array.isArray(catalog)?catalog:[];
+      marketplacePluginInstalled=Array.isArray(installed)?installed:[];
+      renderMarketplacePlugins();
+    }catch(error){target.innerHTML='<div class="notice error">'+escapeHtml(error.message)+'</div>';}
+  }
+  function renderMarketplacePlugins(){
+    const target=$('plugin-list');if(!target)return;
+    const kind=$('plugin-kind-filter')?.value||'ALL',category=$('plugin-category-filter')?.value||'ALL';
+    const installed=new Map(marketplacePluginInstalled.map(p=>[p.slug,p]));
+    const list=marketplacePluginCatalog.filter(p=>(kind==='ALL'||p.kind===kind)&&(category==='ALL'||p.category===category));
+    if(!list.length){target.innerHTML='<div class="empty-state">No plugins match these filters.</div>';return;}
+    target.innerHTML=list.map(p=>{
+      const state=installed.get(p.slug),status=state?.status||'AVAILABLE';
+      const fields=p.configFields||[],adapterReady=p.adapterReady!==false;
+      const action=!state?'<button class="primary-button" data-plugin-install="'+escapeHtml(p.slug)+'" type="button">Install plugin</button>':
+        (status==='ENABLED'?'<button class="secondary-button" data-plugin-disable="'+escapeHtml(p.slug)+'" type="button">Disable</button>':'<button class="primary-button" data-plugin-enable="'+escapeHtml(p.slug)+'" type="button" '+(!adapterReady?'disabled title="Adapter not yet available"':'')+'>Enable</button>');
+      const config=state&&fields.length?'<form class="plugin-config-form" data-plugin-config="'+escapeHtml(p.slug)+'"><div class="plugin-config-fields">'+fields.map(f=>'<label>'+escapeHtml(f.replace(/([A-Z])/g,' $1').replace(/^./,x=>x.toUpperCase()))+'<input name="'+escapeHtml(f)+'" type="password" autocomplete="new-password" placeholder="Enter value" required></label>').join('')+'</div><button class="secondary-button" type="submit">Save encrypted configuration</button></form>':'';
+      return '<article class="content-card plugin-card"><div class="plugin-card-top"><div><div class="eyebrow">'+(p.kind==='NATIVE'?'NEXAMARKET-NATIVE':'EXTERNAL INTEGRATION')+' · '+escapeHtml(p.category)+'</div><h3>'+escapeHtml(p.name)+'</h3></div><span class="status-pill '+statusClass(status)+'">'+escapeHtml(status)+'</span></div><p>'+escapeHtml(p.description)+'</p><div class="plugin-capabilities">'+(p.capabilities||[]).map(c=>'<span>'+escapeHtml(c)+'</span>').join('')+'</div><div class="plugin-meta"><span>Version '+escapeHtml(state?.version||p.version||'1.0.0')+'</span><span>'+(adapterReady?'Adapter available':'Adapter pending')+'</span></div><div class="plugin-actions">'+action+(state?'<button class="text-action" data-plugin-uninstall="'+escapeHtml(p.slug)+'" type="button">Uninstall</button>':'')+'</div>'+config+'</article>';
+    }).join('');
+  }
+  async function handlePluginAction(button,action){
+    const slug=button.dataset[action];if(!slug)return;
+    button.disabled=true;
+    try{
+      if(action==='pluginInstall')await api('/admin/plugins/'+encodeURIComponent(slug)+'/install',{method:'POST'});
+      if(action==='pluginEnable')await api('/admin/plugins/'+encodeURIComponent(slug)+'/enable',{method:'POST'});
+      if(action==='pluginDisable')await api('/admin/plugins/'+encodeURIComponent(slug)+'/disable',{method:'POST'});
+      if(action==='pluginUninstall'){
+        if(!confirm('Uninstall '+slug+'? Its saved plugin configuration will be deleted.')){button.disabled=false;return;}
+        await api('/admin/plugins/'+encodeURIComponent(slug),{method:'DELETE'});
+      }
+      showMessage('Plugin '+(action==='pluginInstall'?'installed':action==='pluginEnable'?'enabled':action==='pluginDisable'?'disabled':'uninstalled')+'.');
+      await loadMarketplacePlugins();
+    }catch(error){showMessage(error.message,true);button.disabled=false;}
+  }
+  $('plugin-list')?.addEventListener('click',event=>{
+    const b=event.target.closest('[data-plugin-install],[data-plugin-enable],[data-plugin-disable],[data-plugin-uninstall]');if(!b)return;
+    const key=['pluginInstall','pluginEnable','pluginDisable','pluginUninstall'].find(k=>b.hasAttribute('data-'+k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase())));
+    if(key)handlePluginAction(b,key);
+  });
+  $('plugin-list')?.addEventListener('submit',async event=>{
+    const form=event.target.closest('[data-plugin-config]');if(!form)return;event.preventDefault();
+    const slug=form.dataset.pluginConfig,config=Object.fromEntries(new FormData(form).entries());
+    const button=form.querySelector('button[type="submit"]');button.disabled=true;
+    try{await api('/admin/plugins/'+encodeURIComponent(slug)+'/config',{method:'PATCH',body:JSON.stringify({config})});form.reset();showMessage('Plugin configuration encrypted and saved.');await loadMarketplacePlugins();}
+    catch(error){showMessage(error.message,true);button.disabled=false;}
+  });
+  $('refresh-plugins')?.addEventListener('click',loadMarketplacePlugins);
+  $('plugin-kind-filter')?.addEventListener('change',renderMarketplacePlugins);
+  $('plugin-category-filter')?.addEventListener('change',renderMarketplacePlugins);
+
   restoreSession();
 })();
