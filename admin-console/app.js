@@ -2466,8 +2466,8 @@
       const fields=p.configFields||[],adapterReady=p.adapterReady!==false;
       const action=!state?'<button class="primary-button" data-plugin-install="'+escapeHtml(p.slug)+'" type="button">Install plugin</button>':
         (status==='ENABLED'?'<button class="secondary-button" data-plugin-disable="'+escapeHtml(p.slug)+'" type="button">Disable</button>':'<button class="primary-button" data-plugin-enable="'+escapeHtml(p.slug)+'" type="button" '+(!adapterReady?'disabled title="Adapter not yet available"':'')+'>Enable</button>');
-      const runActions=state?.status==='ENABLED'&&p.kind==='NATIVE'?(p.actions||[]).map(a=>'<button class="secondary-button" data-plugin-run="'+escapeHtml(p.slug)+'" data-plugin-action="'+escapeHtml(a)+'" type="button">'+(a==='process-due'?'Process due promotions':a==='low-stock'?'Run low-stock scan':'View seller overview')+'</button>').join(''):state?.status==='ENABLED'&&p.slug==='printify'?'<button class="secondary-button" data-plugin-run="printify" data-plugin-action="shops" type="button">List Printify shops</button><button class="secondary-button" data-plugin-run="printify" data-plugin-action="blueprints" type="button">Browse Printify catalogue</button>':'';
-      const pluginQuery=p.slug==='printify'&&state?.status==='ENABLED'?'<input class="plugin-query-input" data-plugin-query="printify" type="search" placeholder="Filter catalogue by name or brand">':'';
+      const runActions=state?.status==='ENABLED'?'<button class="secondary-button" data-plugin-health="'+escapeHtml(p.slug)+'" type="button">Check connection</button>'+(p.kind==='NATIVE'?(p.actions||[]).map(a=>'<button class="secondary-button" data-plugin-run="'+escapeHtml(p.slug)+'" data-plugin-action="'+escapeHtml(a)+'" type="button">'+(a==='process-due'?'Process due promotions':a==='low-stock'?'Run low-stock scan':'View seller overview')+'</button>').join(''):p.slug==='cj-dropshipping'?'<button class="secondary-button" data-plugin-run="cj-dropshipping" data-plugin-action="status" type="button">CJ status</button><button class="secondary-button" data-plugin-run="cj-dropshipping" data-plugin-action="search" type="button">Search CJ products</button>':p.slug==='printify'?'<button class="secondary-button" data-plugin-run="printify" data-plugin-action="shops" type="button">List Printify shops</button><button class="secondary-button" data-plugin-run="printify" data-plugin-action="blueprints" type="button">Browse Printify catalogue</button>':''):'';
+      const pluginQuery=state?.status==='ENABLED'&&p.slug==='printify'?'<input class="plugin-query-input" data-plugin-query="printify" type="search" placeholder="Filter catalogue by name or brand">':state?.status==='ENABLED'&&p.slug==='cj-dropshipping'?'<input class="plugin-query-input" data-plugin-query="cj-dropshipping" type="search" placeholder="Search CJ products by keyword">':'';
       const config=state&&fields.length?'<form class="plugin-config-form" data-plugin-config="'+escapeHtml(p.slug)+'"><div class="plugin-config-fields">'+fields.map(f=>'<label>'+escapeHtml(f.replace(/([A-Z])/g,' $1').replace(/^./,x=>x.toUpperCase()))+'<input name="'+escapeHtml(f)+'" type="password" autocomplete="new-password" placeholder="Enter value" required></label>').join('')+'</div><button class="secondary-button" type="submit">Save encrypted configuration</button></form>':'';
       return '<article class="content-card plugin-card"><div class="plugin-card-top"><div><div class="eyebrow">'+(p.kind==='NATIVE'?'NEXAMARKET-NATIVE':'EXTERNAL INTEGRATION')+' · '+escapeHtml(p.category)+'</div><h3>'+escapeHtml(p.name)+'</h3></div><span class="status-pill '+statusClass(status)+'">'+escapeHtml(status)+'</span></div><p>'+escapeHtml(p.description)+'</p><div class="plugin-capabilities">'+(p.capabilities||[]).map(c=>'<span>'+escapeHtml(c)+'</span>').join('')+'</div><div class="plugin-meta"><span>Version '+escapeHtml(state?.version||p.version||'1.0.0')+'</span><span>'+(adapterReady?'Adapter available':'Adapter pending')+'</span></div><div class="plugin-actions">'+action+runActions+(state?'<button class="text-action" data-plugin-uninstall="'+escapeHtml(p.slug)+'" type="button">Uninstall</button>':'')+'</div>'+pluginQuery+'<pre class="plugin-runtime-result" data-plugin-result="'+escapeHtml(p.slug)+'" hidden></pre>'+config+'</article>';
     }).join('');
@@ -2487,13 +2487,21 @@
       await loadMarketplacePlugins();
     }catch(error){showMessage(error.message,true);button.disabled=false;}
   }
+  async function checkMarketplacePluginHealth(button){
+    const slug=button.dataset.pluginHealth;if(!slug)return;button.disabled=true;
+    const result=$('plugin-list')?.querySelector('[data-plugin-result="'+slug+'"]');
+    try{const data=await api('/admin/plugins/'+encodeURIComponent(slug)+'/health');if(result){result.hidden=false;result.textContent=JSON.stringify(data,null,2);}showMessage('Plugin connection check completed.');}
+    catch(error){if(result){result.hidden=false;result.textContent=error.message;}showMessage(error.message,true);}
+    finally{button.disabled=false;}
+  }
   async function runMarketplacePluginAction(button){
     const slug=button.dataset.pluginRun,action=button.dataset.pluginAction;
     if(!slug||!action)return;
     button.disabled=true;
     const result=$('plugin-list')?.querySelector('[data-plugin-result="'+slug+'"]');
     try{
-      const input=action==='low-stock'?{threshold:5}:action==='blueprints'?{query:$('plugin-list')?.querySelector('[data-plugin-query=\"'+slug+'\"]')?.value||'',page:1}:{};
+      const queryValue=$('plugin-list')?.querySelector('[data-plugin-query="'+slug+'"]')?.value||'';
+      const input=action==='low-stock'?{threshold:5}:action==='blueprints'?{query:queryValue,page:1}:action==='search'?{query:queryValue,page:1,countryCode:'CN'}:{};
       const data=await api('/admin/plugins/'+encodeURIComponent(slug)+'/actions/'+encodeURIComponent(action),{method:'POST',body:JSON.stringify(input)});
       if(result){result.hidden=false;result.textContent=JSON.stringify(data,null,2);}
       showMessage('Plugin action completed.');
@@ -2501,6 +2509,8 @@
     finally{button.disabled=false;}
   }
   $('plugin-list')?.addEventListener('click',event=>{
+    const health=event.target.closest('[data-plugin-health]');
+    if(health){checkMarketplacePluginHealth(health);return;}
     const run=event.target.closest('[data-plugin-run]');
     if(run){runMarketplacePluginAction(run);return;}
     const b=event.target.closest('[data-plugin-install],[data-plugin-enable],[data-plugin-disable],[data-plugin-uninstall]');if(!b)return;
