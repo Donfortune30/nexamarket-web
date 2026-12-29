@@ -354,3 +354,19 @@ body[data-theme="dark"] .nav-group-toggle:hover,body[data-theme="dark"] .nav-gro
   #setup-error,
   #setup-success { animation: none; }
 }
+
+
+/* Plugin Manager */
+.plugin-card{padding:20px;margin-bottom:14px}
+.plugin-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.plugin-card h3{margin:6px 0 8px;font-size:18px}
+.plugin-card p{color:var(--muted,#64748b);line-height:1.55;margin:8px 0 14px}
+.plugin-capabilities{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.plugin-capabilities span{font-size:11px;padding:5px 8px;border-radius:999px;background:var(--surface-muted,#f1f5f9);color:var(--text-secondary,#475569)}
+.plugin-meta,.plugin-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.plugin-meta{font-size:12px;color:var(--muted,#64748b)}
+.plugin-config-form{border-top:1px solid var(--border,#e2e8f0);margin-top:16px;padding-top:14px}
+.plugin-config-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:12px}
+.plugin-config-fields label{display:grid;gap:6px;font-size:13px}
+.plugin-config-fields input{width:100%;min-width:0}
+@media(max-width:600px){.plugin-card{padding:15px}.plugin-card-top{align-items:flex-start}.plugin-card-top h3{font-size:16px}}
