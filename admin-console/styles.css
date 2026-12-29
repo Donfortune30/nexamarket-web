@@ -373,3 +373,5 @@ body[data-theme="dark"] .nav-group-toggle:hover,body[data-theme="dark"] .nav-gro
 
 .plugin-runtime-result{white-space:pre-wrap;overflow:auto;max-height:280px;padding:12px;margin:14px 0 0;border:1px solid var(--border,#e2e8f0);border-radius:10px;background:var(--surface-muted,#f8fafc);font:12px/1.5 ui-monospace,SFMono-Regular,monospace;color:var(--text,#1e293b)}
 .plugin-run-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+.plugin-query-input{width:100%;max-width:420px;margin:12px 0 0}
