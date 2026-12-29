@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import AddToCartButton from './add-to-cart-button';
@@ -58,7 +59,7 @@ export default function WishlistContent() {
     <div className="wishlist-grid">
       {items.map(({ product }) => <article className="wishlist-card" key={product.id}>
         <Link href={`/products/${product.id}`}>
-          <div className="product-image">{product.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" /> : <span>Product image</span>}</div>
+          <div className="product-image">{product.images?.[0] ? <Image src={product.images[0]} alt={product.name} width={320} height={320} loading="lazy" unoptimized /> : <span>Product image</span>}</div>
           <div className="wishlist-card-body">
             {product.category && <span className="product-category">{product.category.name}</span>}
             <h2>{product.name}</h2>
