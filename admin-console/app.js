@@ -147,7 +147,8 @@
     if(page==='vendors') loadVendors();
     if(page==='business-verifications') {businessVerificationPage=1;loadBusinessVerifications();}
     if(page==='customers') {customerPage=1;loadCustomers();}
-    if(page==='products') {productPage=1;loadProducts();}\n    if(page==='product-imports') loadProductImports();
+    if(page==='products') {productPage=1;loadProducts();}
+    if(page==='product-imports') loadProductImports();
     if(page==='categories') loadCategories();
     if(page==='reviews') {reviewPage=1;loadReviews();productQuestionPage=1;loadAdminProductQuestions();}
     if(page==='orders') {orderPage=1;loadOrders();loadInventoryReconciliation();}
