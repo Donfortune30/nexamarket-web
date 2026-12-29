@@ -167,7 +167,7 @@
     if(page==='loyalty-rewards') loadRewardsProgram();
     if(page==='coupons') loadCoupons();
     if(page==='carrier-settings') {loadSendboxCarrierSettings();loadShipbubbleCarrierSettings();}
-    if(page==='plugins') { loadMarketplacePlugins(); loadPluginDeveloperSdk(); }
+    if(page==='plugins') { loadMarketplacePlugins(); loadPluginDeveloperSdk(); loadPluginSubmissions(); }
     if(['admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance'].includes(page)) loadAdminProfile();
   }
 
@@ -2468,6 +2468,32 @@
     catch(error){status.textContent=error.message;status.className='plugin-validation-error';result.hidden=true;}
     finally{button.disabled=false;}
   }
+  async function submitPluginSubmission(){
+    const status=$('plugin-submission-status'),button=$('plugin-submit-adapter');
+    let manifest;try{manifest=JSON.parse($('plugin-manifest-input').value);}catch(error){status.textContent='Fix the manifest JSON first: '+error.message;status.className='plugin-validation-error';return;}
+    const payload={manifest,developerName:$('plugin-developer-name').value,developerEmail:$('plugin-developer-email').value,organization:$('plugin-developer-organization').value,repositoryUrl:$('plugin-developer-repository').value,adapterNotes:$('plugin-adapter-notes').value};
+    button.disabled=true;status.textContent='Submitting…';status.className='';
+    try{const result=await api('/admin/plugins/developer/submissions',{method:'POST',body:JSON.stringify(payload)});status.textContent='Submission received: '+result.id;status.className='plugin-validation-success';await loadPluginSubmissions();}
+    catch(error){status.textContent=error.message;status.className='plugin-validation-error';}
+    finally{button.disabled=false;}
+  }
+  async function loadPluginSubmissions(){
+    const target=$('plugin-submission-list');if(!target)return;target.innerHTML='<div class="loading-state">Loading submissions…</div>';
+    try{
+      const rows=await api('/admin/plugins/developer/submissions');
+      if(!Array.isArray(rows)||!rows.length){target.innerHTML='<div class="empty-state">No external adapter submissions yet.</div>';return;}
+      target.innerHTML=rows.map(item=>'<article class="plugin-submission-item"><div class="plugin-submission-meta"><strong>'+escapeHtml(item.pluginName)+'</strong><span class="plugin-submission-status">'+escapeHtml(item.status)+'</span></div><div class="plugin-submission-detail"><b>Plugin:</b> '+escapeHtml(item.pluginSlug)+' · v'+escapeHtml(item.manifestVersion)+'<br><b>Developer:</b> '+escapeHtml(item.developerName)+' ('+escapeHtml(item.developerEmail)+')'+(item.organization?'<br><b>Organisation:</b> '+escapeHtml(item.organization):'')+(item.repositoryUrl?'<br><b>Repository:</b> <a href="'+escapeHtml(item.repositoryUrl)+'" target="_blank" rel="noopener noreferrer">Open source repository</a>':'')+'<br><b>Notes:</b> '+escapeHtml(item.adapterNotes)+'<br><b>Submitted:</b> '+escapeHtml(item.submittedAt||'')+(item.reviewNote?'<br><b>Review note:</b> '+escapeHtml(item.reviewNote):'')+'</div><div class="plugin-review-controls"><label>Decision<select class="plugin-form-input" data-review-status="'+escapeHtml(item.id)+'"><option value="UNDER_REVIEW">Under review</option><option value="NEEDS_CHANGES">Needs changes</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option></select></label><label>Internal adapter reference<input class="plugin-form-input" data-review-adapter="'+escapeHtml(item.id)+'" placeholder="e.g. suppliers.my-provider"></label><label>Review note<input class="plugin-form-input" data-review-note="'+escapeHtml(item.id)+'" maxlength="2000" placeholder="Reviewer feedback"></label><button class="secondary-button" data-submission-review="'+escapeHtml(item.id)+'" type="button">Save review</button></div></article>').join('');
+    }catch(error){target.innerHTML='<div class="empty-state">Could not load review queue: '+escapeHtml(error.message)+'</div>';}
+  }
+  async function reviewPluginSubmission(button){
+    const id=button.dataset.submissionReview,status=$('plugin-submission-list')?.querySelector('[data-review-status="'+id+'"]')?.value;
+    const adapterReference=$('plugin-submission-list')?.querySelector('[data-review-adapter="'+id+'"]')?.value;
+    const reviewNote=$('plugin-submission-list')?.querySelector('[data-review-note="'+id+'"]')?.value;
+    button.disabled=true;
+    try{await api('/admin/plugins/developer/submissions/'+encodeURIComponent(id)+'/review',{method:'PATCH',body:JSON.stringify({status,adapterReference,reviewNote})});showMessage('Plugin submission review saved.');await loadPluginSubmissions();}
+    catch(error){showMessage(error.message,true);}
+    finally{button.disabled=false;}
+  }
   async function loadPluginExecutions(button){
     const slug=button.dataset.pluginExecutions;if(!slug)return;button.disabled=true;const result=$('plugin-list')?.querySelector('[data-plugin-result="'+slug+'"]');
     try{const data=await api('/admin/plugins/'+encodeURIComponent(slug)+'/executions');if(result){result.hidden=false;result.textContent=JSON.stringify(data,null,2);}showMessage('Plugin execution history loaded.');}
@@ -2545,6 +2571,9 @@
     catch(error){showMessage(error.message,true);button.disabled=false;}
   });
   $('plugin-validate-manifest')?.addEventListener('click',validatePluginManifest);
+  $('plugin-submit-adapter')?.addEventListener('click',submitPluginSubmission);
+  $('plugin-refresh-submissions')?.addEventListener('click',loadPluginSubmissions);
+  $('plugin-submission-list')?.addEventListener('click',event=>{const button=event.target.closest('[data-submission-review]');if(button)reviewPluginSubmission(button);});
   $('refresh-plugins')?.addEventListener('click',loadMarketplacePlugins);
   $('plugin-kind-filter')?.addEventListener('change',renderMarketplacePlugins);
   $('plugin-category-filter')?.addEventListener('change',renderMarketplacePlugins);
