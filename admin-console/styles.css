@@ -375,3 +375,6 @@ body[data-theme="dark"] .nav-group-toggle:hover,body[data-theme="dark"] .nav-gro
 .plugin-run-actions{display:flex;flex-wrap:wrap;gap:8px}
 
 .plugin-query-input{width:100%;max-width:420px;margin:12px 0 0}
+
+.plugin-query-input{width:100%;max-width:440px;margin-top:12px;padding:10px 12px;border:1px solid var(--border,#dbe2ea);border-radius:9px;background:var(--surface,#fff);color:var(--text,#0f172a)}
+.plugin-runtime-result{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;margin-top:12px;padding:12px;border-radius:10px;background:var(--surface-muted,#f1f5f9);font-size:12px}
