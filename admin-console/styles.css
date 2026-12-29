@@ -381,3 +381,20 @@ body[data-theme="dark"] .nav-group-toggle:hover,body[data-theme="dark"] .nav-gro
 
 /* Plugin developer workspace */
 .plugin-developer-card{margin-top:24px;padding:22px}.plugin-sdk-info{padding:12px 14px;margin:14px 0;border:1px solid var(--border-color,#dce3ec);border-radius:10px;background:var(--surface-muted,#f7f9fc);font-size:13px}.plugin-manifest-label{display:block;font-weight:650;margin:14px 0 8px}.plugin-manifest-input{display:block;width:100%;min-height:280px;padding:14px;border:1px solid var(--border-color,#dce3ec);border-radius:10px;background:var(--surface,#fff);color:var(--text-primary,#172033);font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical}.plugin-developer-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px}.plugin-validation-success{color:#16834b;font-size:13px}.plugin-validation-error{color:#c43e3e;font-size:13px}@media(max-width:640px){.plugin-developer-card{padding:14px}.plugin-manifest-input{min-height:240px;font-size:11px}}
+
+/* External plugin submission and review queue */
+.plugin-submission-form,.plugin-review-queue{margin-top:24px;padding-top:20px;border-top:1px solid var(--border-color,#dce3ec)}
+.plugin-submission-form h4,.plugin-review-heading h4{margin:0 0 6px;font-size:15px}
+.plugin-submission-form p,.plugin-review-heading p{margin:0 0 14px;color:var(--text-muted,#667085);font-size:13px}
+.plugin-submission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.plugin-submission-grid label,.plugin-review-controls label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600}
+.plugin-form-input{width:100%;min-height:40px;padding:9px 11px;border:1px solid var(--border-color,#dce3ec);border-radius:8px;background:var(--surface,#fff);color:var(--text-primary,#172033);font:inherit;font-weight:400}
+.plugin-review-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.plugin-submission-item{padding:16px;margin:12px 0;border:1px solid var(--border-color,#dce3ec);border-radius:12px}
+.plugin-submission-meta{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.plugin-submission-status{font-size:11px;font-weight:700;padding:4px 8px;border-radius:20px;background:var(--surface-muted,#f1f4f8)}
+.plugin-submission-detail{margin:10px 0;color:var(--text-muted,#667085);font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+.plugin-review-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.plugin-review-controls label:nth-child(3){grid-column:1/-1}
+.plugin-review-controls button{justify-self:start}
+@media(max-width:640px){.plugin-submission-grid,.plugin-review-controls{grid-template-columns:1fr}.plugin-review-controls label:nth-child(3){grid-column:auto}.plugin-review-heading{align-items:flex-start;flex-direction:column}}

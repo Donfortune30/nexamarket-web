@@ -752,6 +752,23 @@
 }</textarea>
           <div class="plugin-developer-actions"><button id="plugin-validate-manifest" class="primary-button" type="button">Validate manifest</button><span id="plugin-manifest-status" role="status"></span></div>
           <pre id="plugin-manifest-result" class="plugin-runtime-result" hidden></pre>
+          <div class="plugin-submission-form">
+            <h4>Submit an external adapter for review</h4>
+            <p>Use this intake to register a developer proposal. Source code is reviewed and deployed separately; submitting a manifest never runs code.</p>
+            <div class="plugin-submission-grid">
+              <label>Developer name<input id="plugin-developer-name" class="plugin-form-input" maxlength="120" required></label>
+              <label>Developer email<input id="plugin-developer-email" class="plugin-form-input" type="email" maxlength="254" required></label>
+              <label>Organisation (optional)<input id="plugin-developer-organization" class="plugin-form-input" maxlength="160"></label>
+              <label>Source repository HTTPS URL (optional)<input id="plugin-developer-repository" class="plugin-form-input" type="url" maxlength="500" placeholder="https://github.com/owner/repository"></label>
+            </div>
+            <label class="plugin-manifest-label" for="plugin-adapter-notes">Adapter implementation notes</label>
+            <textarea id="plugin-adapter-notes" class="plugin-manifest-input" rows="4" maxlength="4000" placeholder="Describe the API, authentication, requested capabilities, data handling, error handling and tests (20–4000 characters)."></textarea>
+            <div class="plugin-developer-actions"><button id="plugin-submit-adapter" class="primary-button" type="button">Submit for review</button><span id="plugin-submission-status" role="status"></span></div>
+          </div>
+          <div class="plugin-review-queue">
+            <div class="plugin-review-heading"><div><h4>External adapter review queue</h4><p>Review proposals and record an internal adapter reference after implementation and security checks.</p></div><button id="plugin-refresh-submissions" class="secondary-button" type="button">Refresh queue</button></div>
+            <div id="plugin-submission-list" class="plugin-submission-list"><div class="loading-state">Loading submissions…</div></div>
+          </div>
         </section>
       </section>
       <footer class="app-footer">NexaMarket Admin Console <span>·</span> Secure platform operations</footer>
