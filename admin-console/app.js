@@ -2500,7 +2500,8 @@
     button.disabled=true;
     const result=$('plugin-list')?.querySelector('[data-plugin-result="'+slug+'"]');
     try{
-      const input=action==='low-stock'?{threshold:5}:action==='blueprints'?{query:$('plugin-list')?.querySelector('[data-plugin-query=\"'+slug+'\"]')?.value||'',page:1}:{};
+      const queryValue=$('plugin-list')?.querySelector('[data-plugin-query="'+slug+'"]')?.value||'';
+      const input=action==='low-stock'?{threshold:5}:action==='blueprints'?{query:queryValue,page:1}:action==='search'?{query:queryValue,page:1,countryCode:'CN'}:{};
       const data=await api('/admin/plugins/'+encodeURIComponent(slug)+'/actions/'+encodeURIComponent(action),{method:'POST',body:JSON.stringify(input)});
       if(result){result.hidden=false;result.textContent=JSON.stringify(data,null,2);}
       showMessage('Plugin action completed.');
