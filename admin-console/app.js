@@ -132,7 +132,7 @@
       orders:['orders','fulfilment','disputes','returns'],
       payment:['payments','payouts','ledger'],
       support:['support','support-contacts'],
-      growth:['newsletter','agreements','store-settings','shipping-rates','merchandising','environment-variables','nexamail','loyalty-rewards','coupons','carrier-settings']
+      growth:['newsletter','agreements','store-settings','shipping-rates','merchandising','environment-variables','nexamail','loyalty-rewards','coupons','carrier-settings','plugins']
     };
     const activeGroup=navGroups.find(group=>activeGroups[group.name].includes(page));
     closeAllNavGroups(activeGroup);
