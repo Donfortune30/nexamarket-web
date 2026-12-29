@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import MoneyDisplay from '../components/money-display';
@@ -79,7 +80,7 @@ export default function CompareWorkspace() {
           <div className="compare-product-heading">
             <button type="button" className="compare-remove-button" onClick={() => removeProduct(product.id)} aria-label={`Remove ${product.name} from comparison`}>Remove</button>
             <Link href={`/products/${product.id}`}>
-              {product.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" /> : <span className="compare-image-placeholder">No image</span>}
+              {product.images?.[0] ? <Image src={product.images[0]} alt={product.name} width={240} height={240} loading="lazy" unoptimized /> : <span className="compare-image-placeholder">No image</span>}
               <strong>{product.name}</strong>
             </Link>
           </div>
