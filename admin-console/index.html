@@ -245,6 +245,17 @@
       </section>
       <section id="page-product-imports" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">SUPPLIER CATALOGUE AUTOMATION</div><h2>Product sources &amp; auto-import</h2><p>Connect authorised supplier CSV feeds, calculate your selling price and review incoming products before publication.</p></div><button id="refresh-product-imports" class="secondary-button">↻ Refresh</button></div>
+        <div class="content-card" id="cj-supplier-panel" style="margin-bottom:20px">
+          <div class="section-heading"><div><div class="eyebrow">AUTHORISED SUPPLIER API</div><h2>CJdropshipping connection</h2><p>Search the official CJ catalogue and stage selected products for administrator review.</p></div><span id="cj-api-status" class="status-pill status-pending">Checking connection…</span></div>
+          <div class="detail-grid" id="cj-fx-summary"><div><span>USD / NGN reference rate</span><strong id="cj-fx-rate">Loading…</strong></div><div><span>Rate provider</span><strong id="cj-fx-provider">—</strong></div><div><span>Last updated</span><strong id="cj-fx-updated">—</strong></div><div><span>Next refresh</span><strong id="cj-fx-next">—</strong></div></div>
+          <p class="settings-help" id="cj-fx-note">Rates are reference rates. Account for FX spreads, shipping, duties and handling in your markup.</p>
+          <div class="action-buttons"><button id="cj-fx-refresh" class="secondary-button" type="button">Refresh exchange rate</button></div>
+          <form id="cj-fx-override-form" class="toolbar" style="align-items:end;margin-top:14px"><label>Manual USD → NGN override<input id="cj-fx-override" type="number" min="1" max="100000" step="0.000001" placeholder="Enter rate"></label><button class="secondary-button" type="submit">Apply override</button></form>
+          <div class="divider" style="margin:18px 0"></div>
+          <form id="cj-search-form" class="toolbar"><label class="search-field">Search CJ products<input id="cj-search-query" type="search" maxlength="200" placeholder="e.g. wireless earbuds" required></label><label>Page<input id="cj-search-page" type="number" min="1" max="1000" value="1"></label><button id="cj-search-button" class="primary-button" type="submit">Search CJ catalogue</button></form>
+          <p class="settings-help">Select an active supplier source below before importing. CJ API searches consume account points; search only when needed.</p>
+          <div id="cj-search-results" class="record-list"><div class="empty-state">Search the CJ catalogue to see available products.</div></div>
+        </div>
         <div class="settings-grid">
           <form id="product-source-form" class="content-card settings-card">
             <div class="section-heading"><div><div class="eyebrow">SUPPLIER CONNECTION</div><h2>Add product source</h2></div></div>
