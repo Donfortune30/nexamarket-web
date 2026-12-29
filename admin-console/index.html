@@ -79,6 +79,7 @@
           <button class="nav-group-toggle" id="catalog-nav-toggle" type="button" aria-expanded="false" aria-controls="catalog-nav-menu"><span class="nav-icon">▧</span><span>Catalogue</span><span class="nav-group-chevron" aria-hidden="true">▾</span></button>
           <div class="nav-submenu" id="catalog-nav-menu" hidden>
             <button class="nav-link nav-sub-link" data-page="products"><span class="nav-sub-dot"></span> Products</button>
+            <button class="nav-link nav-sub-link" data-page="product-imports"><span class="nav-sub-dot"></span> Product auto-import</button>
             <button class="nav-link nav-sub-link" data-page="categories"><span class="nav-sub-dot"></span> Categories</button>
             <button class="nav-link nav-sub-link" data-page="reviews"><span class="nav-sub-dot"></span> Reviews &amp; ratings</button>
           </div>
@@ -241,6 +242,29 @@
         <div class="toolbar"><label>Status<select id="product-status"><option value="ALL">All listings</option><option value="ACTIVE">Published</option><option value="DRAFT">Draft</option><option value="ARCHIVED">Archived</option></select></label><label class="search-field">Search<input id="product-search" type="search" placeholder="Product, seller or seller email"></label></div>
         <div id="product-list" class="record-list"><div class="loading-state">Loading product listings…</div></div>
         <div class="page-intro" style="margin-top:16px"><span id="product-page-info" class="muted">Page 1</span><div class="action-buttons"><button id="product-prev" class="secondary-button" disabled>Previous</button><button id="product-next" class="secondary-button" disabled>Next</button></div></div>
+      </section>
+      <section id="page-product-imports" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">SUPPLIER CATALOGUE AUTOMATION</div><h2>Product sources &amp; auto-import</h2><p>Connect authorised supplier CSV feeds, calculate your selling price and review incoming products before publication.</p></div><button id="refresh-product-imports" class="secondary-button">↻ Refresh</button></div>
+        <div class="settings-grid">
+          <form id="product-source-form" class="content-card settings-card">
+            <div class="section-heading"><div><div class="eyebrow">SUPPLIER CONNECTION</div><h2>Add product source</h2></div></div>
+            <label>Source name<input id="import-source-name" required maxlength="120" placeholder="Supplier / wholesaler name"></label>
+            <label>Approved seller account<select id="import-source-vendor" required><option value="">Loading approved sellers…</option></select></label>
+            <label>Supplier CSV feed URL (HTTPS)<input id="import-source-url" type="url" placeholder="https://supplier.example/catalog.csv"></label>
+            <label>Price markup (%)<input id="import-source-markup" type="number" min="0" max="500" step="0.01" value="0"></label>
+            <p class="settings-help">Use only supplier feeds you are authorised to access. Imported listings belong to the selected approved seller. Feed URLs must be public HTTPS CSV endpoints.</p>
+            <button class="primary-button" id="save-import-source" type="submit">Save supplier source</button>
+          </form>
+          <form id="product-csv-form" class="content-card settings-card">
+            <div class="section-heading"><div><div class="eyebrow">ONE-TIME OR MANUAL IMPORT</div><h2>Import a CSV file</h2></div></div>
+            <label>Supplier source<select id="csv-import-source" required><option value="">Create a source first</option></select></label>
+            <label>CSV content<textarea id="csv-import-content" rows="8" required placeholder="id,name,price,stock,description,images,category,currency"></textarea></label>
+            <p class="settings-help">Required columns: id/SKU, name/title, price. Optional: stock, description, images (3+ HTTPS image URLs separated by |), category, currency (NGN). Maximum 2 MB / 1,000 products.</p>
+            <button class="primary-button" id="run-csv-import" type="submit">Import products</button>
+          </form>
+        </div>
+        <div class="content-card" style="margin-top:20px"><div class="section-heading"><h2>Connected supplier sources</h2><span id="import-source-count">Loading…</span></div><div id="import-source-list" class="record-list"><div class="loading-state">Loading supplier sources…</div></div></div>
+        <div class="content-card" style="margin-top:20px"><div class="section-heading"><h2>Incoming product review queue</h2><span id="import-queue-count">Loading…</span></div><div id="import-queue-list" class="record-list"><div class="loading-state">Loading imported products…</div></div></div>
       </section>
       <section id="page-categories" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">CATALOGUE STRUCTURE</div><h2>Categories &amp; subcategories</h2><p>Manage the category tree available to every seller when creating or editing products.</p></div><button id="refresh-categories" class="secondary-button" type="button">↻ Refresh</button></div>

@@ -19,6 +19,8 @@
   let customerPage = 1;
   let customerPages = 1;
   let products = [];
+  let importSources = [];
+  let importedProducts = [];
   let productCategories = [];
   let productVendors = [];
   let productOptionsLoaded = false;
@@ -121,11 +123,11 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','analytics','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance','environment-variables','nexamail','loyalty-rewards','coupons','carrier-settings'].includes(page)) page='overview';
+    if(!['overview','analytics','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','product-imports','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance','environment-variables','nexamail','loyalty-rewards','coupons','carrier-settings'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
     const activeGroups={
-      catalog:['products','categories','reviews'],
+      catalog:['products','product-imports','categories','reviews'],
       vendors:['vendors','business-verifications'],
       orders:['orders','fulfilment','disputes','returns'],
       payment:['payments','payouts','ledger'],
@@ -135,7 +137,7 @@
     const activeGroup=navGroups.find(group=>activeGroups[group.name].includes(page));
     closeAllNavGroups(activeGroup);
     if(activeGroup){activeGroup.menu.hidden=false;activeGroup.toggle.setAttribute('aria-expanded','true');activeGroup.toggle.classList.add('is-active');}
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='analytics'?'Analytics & reports':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='environment-variables'?'Environment variables':page==='nexamail'?'NexaMail management':page==='loyalty-rewards'?'Loyalty & referral rewards':page==='coupons'?'Coupons & discount codes':page==='carrier-settings'?'Carrier integration':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='analytics'?'Analytics & reports':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='product-imports'?'Product sources & auto-import':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='environment-variables'?'Environment variables':page==='nexamail'?'NexaMail management':page==='loyalty-rewards'?'Loyalty & referral rewards':page==='coupons'?'Coupons & discount codes':page==='carrier-settings'?'Carrier integration':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='analytics') loadAnalyticsReports();
     if(page==='launch-readiness') loadLaunchReadiness();
@@ -146,6 +148,7 @@
     if(page==='business-verifications') {businessVerificationPage=1;loadBusinessVerifications();}
     if(page==='customers') {customerPage=1;loadCustomers();}
     if(page==='products') {productPage=1;loadProducts();}
+    if(page==='product-imports') loadProductImports();
     if(page==='categories') loadCategories();
     if(page==='reviews') {reviewPage=1;loadReviews();productQuestionPage=1;loadAdminProductQuestions();}
     if(page==='orders') {orderPage=1;loadOrders();loadInventoryReconciliation();}
@@ -1046,6 +1049,41 @@
       showMessage('Product details and inventory updated.'); await loadProducts();
     } catch(error) { showMessage(error.message,true); if(button)button.disabled=false; }
   }
+  async function loadProductImports(){
+    await loadProductOptions();
+    $('import-source-vendor').innerHTML='<option value="">Select approved seller</option>'+productVendors.map(v=>'<option value="'+escapeHtml(v.id)+'">'+escapeHtml(v.name)+'</option>').join('');
+    try{
+      const [sources,queue]=await Promise.all([api('/admin/product-imports/sources'),api('/admin/product-imports/queue')]);
+      importSources=sources||[];importedProducts=queue||[];
+      $('csv-import-source').innerHTML='<option value="">Select supplier source</option>'+importSources.map(s=>'<option value="'+escapeHtml(s.id)+'">'+escapeHtml(s.name)+'</option>').join('');
+      $('import-source-count').textContent=importSources.length+' sources';
+      $('import-queue-count').textContent=importedProducts.filter(p=>p.status==='PENDING').length+' pending review · '+importedProducts.length+' total';
+      $('import-source-list').innerHTML=importSources.length?importSources.map(s=>'<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(s.name)+'</h3><p>Seller: '+escapeHtml(s.vendor?.name||'—')+' · '+(s._count?.imports||0)+' imported records</p></div><span class="status-pill '+(s.isActive?'status-active':'status-archived')+'">'+(s.isActive?'ACTIVE':'PAUSED')+'</span></div><div class="detail-grid"><div><span>Feed URL</span><strong>'+escapeHtml(s.feedUrl||'CSV upload only')+'</strong></div><div><span>Markup</span><strong>'+Number(s.markupPercent||0).toFixed(2)+'%</strong></div><div><span>Last imported</span><strong>'+date(s.lastImportedAt)+'</strong></div></div><div class="action-buttons"><button class="action-button" data-import-run="'+escapeHtml(s.id)+'" '+(!s.feedUrl||!s.isActive?'disabled':'')+'>Fetch feed now</button><button class="secondary-button" data-import-toggle="'+escapeHtml(s.id)+'" data-active="'+String(s.isActive)+'">'+(s.isActive?'Pause source':'Activate source')+'</button></div></article>').join(''):'<div class="empty-state"><strong>No supplier sources yet</strong>Add a source or import an authorised CSV feed.</div>';
+      $('import-queue-list').innerHTML=importedProducts.length?importedProducts.map(p=>'<article class="record-card"><div class="record-head"><div><h3>'+escapeHtml(p.name)+'</h3><p>'+escapeHtml(p.source?.name||'Supplier')+' · SKU '+escapeHtml(p.externalId)+'</p></div><span class="status-pill status-'+escapeHtml(String(p.status).toLowerCase())+'">'+escapeHtml(p.status)+'</span></div><div class="detail-grid"><div><span>Source price</span><strong>'+money(p.sourcePrice)+'</strong></div><div><span>Proposed price</span><strong>'+money(p.proposedPrice)+'</strong></div><div><span>Stock</span><strong>'+p.stock+'</strong></div><div><span>Images</span><strong>'+p.images.length+'</strong></div><div><span>Category hint</span><strong>'+escapeHtml(p.categoryHint||'—')+'</strong></div><div><span>Seller</span><strong>'+escapeHtml(p.source?.vendor?.name||'—')+'</strong></div></div>'+(p.status==='PENDING'?'<div class="record-actions"><label>Review note<textarea rows="2" data-import-note="'+escapeHtml(p.id)+'" placeholder="Optional review note"></textarea></label><label>Category<select data-import-category="'+escapeHtml(p.id)+'">'+productCategoryOptions('')+'</select></label><div class="action-buttons"><button class="action-button" data-import-review="approve" data-id="'+escapeHtml(p.id)+'">Approve &amp; publish</button><button class="action-button danger" data-import-review="reject" data-id="'+escapeHtml(p.id)+'">Reject</button></div></div>':'<p class="settings-help">'+escapeHtml(p.reviewNote||'Reviewed')+'</p>')+'</article>').join(''):'<div class="empty-state"><strong>No imported products yet</strong>Run a supplier feed or upload CSV to populate this queue.</div>';
+    }catch(error){$('import-source-list').innerHTML='<div class="empty-state">'+escapeHtml(error.message)+'</div>';$('import-queue-list').innerHTML='';}
+  }
+  $('product-source-form')?.addEventListener('submit',async event=>{
+    event.preventDefault();const b=$('save-import-source');b.disabled=true;
+    try{await api('/admin/product-imports/sources',{method:'POST',body:JSON.stringify({name:$('import-source-name').value.trim(),vendorId:$('import-source-vendor').value,feedUrl:$('import-source-url').value.trim()||undefined,markupPercent:Number($('import-source-markup').value)})});event.target.reset();$('import-source-markup').value='0';showMessage('Supplier source saved.');await loadProductImports();}
+    catch(error){showMessage(error.message,true);}finally{b.disabled=false;}
+  });
+  $('product-csv-form')?.addEventListener('submit',async event=>{
+    event.preventDefault();const b=$('run-csv-import');b.disabled=true;
+    try{const result=await api('/admin/product-imports/csv',{method:'POST',body:JSON.stringify({sourceId:$('csv-import-source').value,csv:$('csv-import-content').value})});showMessage('Import complete: '+result.created+' new, '+result.updated+' updated, '+result.skipped+' skipped.');$('csv-import-content').value='';await loadProductImports();}
+    catch(error){showMessage(error.message,true);}finally{b.disabled=false;}
+  });
+  $('refresh-product-imports')?.addEventListener('click',loadProductImports);
+  $('import-source-list')?.addEventListener('click',async event=>{
+    const run=event.target.closest('[data-import-run]'),toggle=event.target.closest('[data-import-toggle]');
+    try{if(run){run.disabled=true;const r=await api('/admin/product-imports/sources/'+encodeURIComponent(run.dataset.importRun)+'/import',{method:'POST'});showMessage('Feed import complete: '+r.created+' new, '+r.updated+' updated, '+r.skipped+' skipped.');}
+      if(toggle){toggle.disabled=true;await api('/admin/product-imports/sources/'+encodeURIComponent(toggle.dataset.importToggle),{method:'PATCH',body:JSON.stringify({isActive:toggle.dataset.active!=='true'})});showMessage('Supplier source updated.');}
+      await loadProductImports();}catch(error){showMessage(error.message,true);if(run)run.disabled=false;if(toggle)toggle.disabled=false;}
+  });
+  $('import-queue-list')?.addEventListener('click',async event=>{
+    const button=event.target.closest('[data-import-review]');if(!button)return;button.disabled=true;
+    try{const id=button.dataset.id;await api('/admin/product-imports/'+encodeURIComponent(id)+'/review',{method:'PATCH',body:JSON.stringify({decision:button.dataset.importReview,note:$('import-queue-list').querySelector('[data-import-note="'+CSS.escape(id)+'"]')?.value||'',categoryId:$('import-queue-list').querySelector('[data-import-category="'+CSS.escape(id)+'"]')?.value||undefined})});showMessage(button.dataset.importReview==='approve'?'Imported product approved and published.':'Imported product rejected.');await loadProductImports();}
+    catch(error){showMessage(error.message,true);button.disabled=false;}
+  });
   async function loadProducts() {
     await loadProductOptions();
     const list=$('product-list'); list.innerHTML='<div class="loading-state">Loading product listings…</div>';
