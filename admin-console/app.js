@@ -167,7 +167,7 @@
     if(page==='loyalty-rewards') loadRewardsProgram();
     if(page==='coupons') loadCoupons();
     if(page==='carrier-settings') {loadSendboxCarrierSettings();loadShipbubbleCarrierSettings();}
-    if(page==='plugins') loadMarketplacePlugins();
+    if(page==='plugins') { loadMarketplacePlugins(); loadPluginDeveloperSdk(); }
     if(['admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance'].includes(page)) loadAdminProfile();
   }
 
@@ -2455,6 +2455,25 @@
       renderMarketplacePlugins();
     }catch(error){target.innerHTML='<div class="notice error">'+escapeHtml(error.message)+'</div>';}
   }
+  async function loadPluginDeveloperSdk(){
+    const target=$('plugin-sdk-info');if(!target)return;
+    try{const sdk=await api('/admin/plugins/developer/sdk');target.textContent=(sdk.name||'NexaMarket Plugin SDK')+' · Manifest schema '+(sdk.manifestSchemaVersion||'1.0')+' · '+(sdk.compatibility||'');}
+    catch(error){target.textContent='SDK information unavailable: '+error.message;}
+  }
+  async function validatePluginManifest(){
+    const input=$('plugin-manifest-input'),status=$('plugin-manifest-status'),result=$('plugin-manifest-result'),button=$('plugin-validate-manifest');if(!input||!status||!result||!button)return;
+    let manifest;try{manifest=JSON.parse(input.value);}catch(error){status.textContent='Invalid JSON: '+error.message;status.className='plugin-validation-error';result.hidden=true;return;}
+    button.disabled=true;status.textContent='Validating…';status.className='';
+    try{const data=await api('/admin/plugins/developer/validate-manifest',{method:'POST',body:JSON.stringify({manifest})});result.hidden=false;result.textContent=JSON.stringify(data,null,2);status.textContent=data.valid?'Manifest is valid. Adapter review and registration are still required.':'Manifest has validation errors.';status.className=data.valid?'plugin-validation-success':'plugin-validation-error';}
+    catch(error){status.textContent=error.message;status.className='plugin-validation-error';result.hidden=true;}
+    finally{button.disabled=false;}
+  }
+  async function loadPluginExecutions(button){
+    const slug=button.dataset.pluginExecutions;if(!slug)return;button.disabled=true;const result=$('plugin-list')?.querySelector('[data-plugin-result="'+slug+'"]');
+    try{const data=await api('/admin/plugins/'+encodeURIComponent(slug)+'/executions');if(result){result.hidden=false;result.textContent=JSON.stringify(data,null,2);}showMessage('Plugin execution history loaded.');}
+    catch(error){showMessage(error.message,true);if(result){result.hidden=false;result.textContent=error.message;}}
+    finally{button.disabled=false;}
+  }
   function renderMarketplacePlugins(){
     const target=$('plugin-list');if(!target)return;
     const kind=$('plugin-kind-filter')?.value||'ALL',category=$('plugin-category-filter')?.value||'ALL';
@@ -2469,7 +2488,7 @@
       const runActions=state?.status==='ENABLED'?'<button class="secondary-button" data-plugin-health="'+escapeHtml(p.slug)+'" type="button">Check connection</button>'+(p.kind==='NATIVE'?(p.actions||[]).map(a=>'<button class="secondary-button" data-plugin-run="'+escapeHtml(p.slug)+'" data-plugin-action="'+escapeHtml(a)+'" type="button">'+(a==='process-due'?'Process due promotions':a==='low-stock'?'Run low-stock scan':'View seller overview')+'</button>').join(''):p.slug==='cj-dropshipping'?'<button class="secondary-button" data-plugin-run="cj-dropshipping" data-plugin-action="status" type="button">CJ status</button><button class="secondary-button" data-plugin-run="cj-dropshipping" data-plugin-action="search" type="button">Search CJ products</button>':p.slug==='printify'?'<button class="secondary-button" data-plugin-run="printify" data-plugin-action="shops" type="button">List Printify shops</button><button class="secondary-button" data-plugin-run="printify" data-plugin-action="blueprints" type="button">Browse Printify catalogue</button>':''):'';
       const pluginQuery=state?.status==='ENABLED'&&p.slug==='printify'?'<input class="plugin-query-input" data-plugin-query="printify" type="search" placeholder="Filter catalogue by name or brand">':state?.status==='ENABLED'&&p.slug==='cj-dropshipping'?'<input class="plugin-query-input" data-plugin-query="cj-dropshipping" type="search" placeholder="Search CJ products by keyword">':'';
       const config=state&&fields.length?'<form class="plugin-config-form" data-plugin-config="'+escapeHtml(p.slug)+'"><div class="plugin-config-fields">'+fields.map(f=>'<label>'+escapeHtml(f.replace(/([A-Z])/g,' $1').replace(/^./,x=>x.toUpperCase()))+'<input name="'+escapeHtml(f)+'" type="password" autocomplete="new-password" placeholder="Enter value" required></label>').join('')+'</div><button class="secondary-button" type="submit">Save encrypted configuration</button></form>':'';
-      return '<article class="content-card plugin-card"><div class="plugin-card-top"><div><div class="eyebrow">'+(p.kind==='NATIVE'?'NEXAMARKET-NATIVE':'EXTERNAL INTEGRATION')+' · '+escapeHtml(p.category)+'</div><h3>'+escapeHtml(p.name)+'</h3></div><span class="status-pill '+statusClass(status)+'">'+escapeHtml(status)+'</span></div><p>'+escapeHtml(p.description)+'</p><div class="plugin-capabilities">'+(p.capabilities||[]).map(c=>'<span>'+escapeHtml(c)+'</span>').join('')+'</div><div class="plugin-meta"><span>Version '+escapeHtml(state?.version||p.version||'1.0.0')+'</span><span>'+(adapterReady?'Adapter available':'Adapter pending')+'</span></div><div class="plugin-actions">'+action+runActions+(state?'<button class="text-action" data-plugin-uninstall="'+escapeHtml(p.slug)+'" type="button">Uninstall</button>':'')+'</div>'+pluginQuery+'<pre class="plugin-runtime-result" data-plugin-result="'+escapeHtml(p.slug)+'" hidden></pre>'+config+'</article>';
+      return '<article class="content-card plugin-card"><div class="plugin-card-top"><div><div class="eyebrow">'+(p.kind==='NATIVE'?'NEXAMARKET-NATIVE':'EXTERNAL INTEGRATION')+' · '+escapeHtml(p.category)+'</div><h3>'+escapeHtml(p.name)+'</h3></div><span class="status-pill '+statusClass(status)+'">'+escapeHtml(status)+'</span></div><p>'+escapeHtml(p.description)+'</p><div class="plugin-capabilities">'+(p.capabilities||[]).map(c=>'<span>'+escapeHtml(c)+'</span>').join('')+'</div><div class="plugin-meta"><span>Version '+escapeHtml(state?.version||p.version||'1.0.0')+'</span><span>'+(adapterReady?'Adapter available':'Adapter pending')+'</span></div><div class="plugin-actions">'+action+runActions+(state?'<button class="secondary-button" data-plugin-executions="'+escapeHtml(p.slug)+'" type="button">Execution history</button><button class="text-action" data-plugin-uninstall="'+escapeHtml(p.slug)+'" type="button">Uninstall</button>':'')+'</div>'+pluginQuery+'<pre class="plugin-runtime-result" data-plugin-result="'+escapeHtml(p.slug)+'" hidden></pre>'+config+'</article>';
     }).join('');
   }
   async function handlePluginAction(button,action){
@@ -2509,6 +2528,7 @@
     finally{button.disabled=false;}
   }
   $('plugin-list')?.addEventListener('click',event=>{
+    const executions=event.target.closest('[data-plugin-executions]');if(executions){loadPluginExecutions(executions);return;}
     const health=event.target.closest('[data-plugin-health]');
     if(health){checkMarketplacePluginHealth(health);return;}
     const run=event.target.closest('[data-plugin-run]');
@@ -2524,6 +2544,7 @@
     try{await api('/admin/plugins/'+encodeURIComponent(slug)+'/config',{method:'PATCH',body:JSON.stringify({config})});form.reset();showMessage('Plugin configuration encrypted and saved.');await loadMarketplacePlugins();}
     catch(error){showMessage(error.message,true);button.disabled=false;}
   });
+  $('plugin-validate-manifest')?.addEventListener('click',validatePluginManifest);
   $('refresh-plugins')?.addEventListener('click',loadMarketplacePlugins);
   $('plugin-kind-filter')?.addEventListener('change',renderMarketplacePlugins);
   $('plugin-category-filter')?.addEventListener('change',renderMarketplacePlugins);
