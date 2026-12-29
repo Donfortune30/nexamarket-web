@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -86,7 +87,7 @@ export default function CustomerPriceAlerts() {
         const isEditing = editing === p.id;
         return <article className="price-alert-card" key={item.id}>
           <Link className="price-alert-image" href={`/products/${p.id}`}>
-            {p.images?.[0] ? <img src={p.images[0]} alt={p.name} loading="lazy" /> : <span>Product image</span>}
+            {p.images?.[0] ? <Image src={p.images[0]} alt={p.name} width={240} height={240} loading="lazy" unoptimized /> : <span>Product image</span>}
           </Link>
           <div className="price-alert-info">
             <span className="product-category">{p.vendor?.name ?? 'NexaMarket seller'}</span>
