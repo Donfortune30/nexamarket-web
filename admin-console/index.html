@@ -129,6 +129,7 @@
             <button class="nav-link nav-sub-link" data-page="carrier-settings"><span class="nav-sub-dot"></span> Carrier integration</button>
             <button class="nav-link nav-sub-link" data-page="merchandising"><span class="nav-sub-dot"></span> Merchandising</button>
             <button class="nav-link nav-sub-link" data-page="coupons"><span class="nav-sub-dot"></span> Coupons &amp; discount codes</button>
+            <button class="nav-link nav-sub-link" data-page="plugins"><span class="nav-sub-dot"></span> Plugin Manager</button>
           </div>
         </div>
       </nav>
@@ -726,6 +727,12 @@
           <label>Interface density<select id="admin-density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
           <p class="settings-help">Appearance preferences are saved in this browser and do not affect customer storefronts.</p>
         </div>
+      </section>
+      <section id="page-plugins" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">EXTENSIBILITY &amp; INTEGRATIONS</div><h2>Plugin Manager</h2><p>Install NexaMarket-native features and manage approved external service integrations from one place.</p></div><button id="refresh-plugins" class="secondary-button" type="button">↻ Refresh catalogue</button></div>
+        <div class="security-banner"><strong>Two plugin ecosystems. One controlled platform.</strong><p>NexaMarket plugins are first-party modules built specifically for this marketplace. External plugins connect authorised third-party services. A plugin cannot run until its adapter is implemented and verified. API credentials are encrypted on the server and never displayed here.</p></div>
+        <div class="toolbar"><label>Plugin type<select id="plugin-kind-filter"><option value="ALL">All plugin types</option><option value="NATIVE">NexaMarket-native</option><option value="EXTERNAL">External integrations</option></select></label><label>Category<select id="plugin-category-filter"><option value="ALL">All categories</option><option value="suppliers">Suppliers</option><option value="payments">Payments</option><option value="communications">Communications</option><option value="inventory">Inventory</option><option value="marketing">Marketing</option><option value="marketplace">Marketplace</option></select></label></div>
+        <div id="plugin-list" class="record-list"><div class="loading-state">Loading approved plugins…</div></div>
       </section>
       <footer class="app-footer">NexaMarket Admin Console <span>·</span> Secure platform operations</footer>
     </main>
