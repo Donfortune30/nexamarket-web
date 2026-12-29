@@ -733,6 +733,26 @@
         <div class="security-banner"><strong>Two plugin ecosystems. One controlled platform.</strong><p>NexaMarket plugins are first-party modules built specifically for this marketplace. External plugins connect authorised third-party services. A plugin cannot run until its adapter is implemented and verified. API credentials are encrypted on the server and never displayed here.</p></div>
         <div class="toolbar"><label>Plugin type<select id="plugin-kind-filter"><option value="ALL">All plugin types</option><option value="NATIVE">NexaMarket-native</option><option value="EXTERNAL">External integrations</option></select></label><label>Category<select id="plugin-category-filter"><option value="ALL">All categories</option><option value="suppliers">Suppliers</option><option value="payments">Payments</option><option value="communications">Communications</option><option value="inventory">Inventory</option><option value="marketing">Marketing</option><option value="marketplace">Marketplace</option></select></label></div>
         <div id="plugin-list" class="record-list"><div class="loading-state">Loading approved plugins…</div></div>
+        <section class="content-card plugin-developer-card" aria-labelledby="plugin-developer-title">
+          <div class="eyebrow">DEVELOPER TOOLKIT · SDK 1.0</div><h3 id="plugin-developer-title">Plugin developer workspace</h3>
+          <p>Validate a plugin manifest before submitting an adapter for review. A manifest is metadata only; it never installs or executes plugin code.</p>
+          <div id="plugin-sdk-info" class="plugin-sdk-info" role="status">Loading SDK compatibility information…</div>
+          <label class="plugin-manifest-label" for="plugin-manifest-input">Plugin manifest (JSON)</label>
+          <textarea id="plugin-manifest-input" class="plugin-manifest-input" rows="16" spellcheck="false">{
+  "schemaVersion": "1.0",
+  "id": "sample-catalog-plugin",
+  "name": "Sample Catalog Plugin",
+  "version": "1.0.0",
+  "description": "A sample external catalogue connector manifest for validation.",
+  "kind": "EXTERNAL",
+  "category": "suppliers",
+  "capabilities": ["supplier.search"],
+  "actions": ["search"],
+  "configFields": [{ "key": "apiToken", "type": "string", "required": true, "secret": true }]
+}</textarea>
+          <div class="plugin-developer-actions"><button id="plugin-validate-manifest" class="primary-button" type="button">Validate manifest</button><span id="plugin-manifest-status" role="status"></span></div>
+          <pre id="plugin-manifest-result" class="plugin-runtime-result" hidden></pre>
+        </section>
       </section>
       <footer class="app-footer">NexaMarket Admin Console <span>·</span> Secure platform operations</footer>
     </main>
