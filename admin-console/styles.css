@@ -370,3 +370,6 @@ body[data-theme="dark"] .nav-group-toggle:hover,body[data-theme="dark"] .nav-gro
 .plugin-config-fields label{display:grid;gap:6px;font-size:13px}
 .plugin-config-fields input{width:100%;min-width:0}
 @media(max-width:600px){.plugin-card{padding:15px}.plugin-card-top{align-items:flex-start}.plugin-card-top h3{font-size:16px}}
+
+.plugin-runtime-result{white-space:pre-wrap;overflow:auto;max-height:280px;padding:12px;margin:14px 0 0;border:1px solid var(--border,#e2e8f0);border-radius:10px;background:var(--surface-muted,#f8fafc);font:12px/1.5 ui-monospace,SFMono-Regular,monospace;color:var(--text,#1e293b)}
+.plugin-run-actions{display:flex;flex-wrap:wrap;gap:8px}
