@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useCart } from '../components/cart-context';
 import MoneyDisplay from '../components/money-display';
@@ -27,7 +28,7 @@ export default function CartPage() {
       <section className="cart-lines" aria-label="Cart items">
         {items.map(({ product, quantity }) => <article className="cart-line" key={product.id}>
           <Link href={`/products/${encodeURIComponent(product.id)}`} className="cart-line-image">
-            {product.image ? <img src={product.image} alt={product.name} /> : <span>Product image</span>}
+            {product.image ? <Image src={product.image} alt={product.name} width={256} height={256} unoptimized /> : <span>Product image</span>}
           </Link>
           <div className="cart-line-info">
             <Link href={`/products/${encodeURIComponent(product.id)}`} className="cart-line-name">{product.name}</Link>

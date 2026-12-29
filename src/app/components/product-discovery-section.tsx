@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import AddToCartButton from './add-to-cart-button';
 import WishlistToggle from './wishlist-toggle';
@@ -66,7 +67,7 @@ export default function ProductDiscoverySection({
         return <article className="product-card home-product-card" key={product.id}>
           <Link className="product-card-main" href={`/products/${product.id}`} aria-label={`View ${product.name}`}>
             <div className="product-image home-product-image">
-              {product.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" /> : <span>Image coming soon</span>}
+              {product.images?.[0] ? <Image src={product.images[0]} alt={product.name} width={320} height={320} loading="lazy" unoptimized /> : <span>Image coming soon</span>}
               {discount > 0 && <span className="home-product-discount">{discount}% OFF</span>}
             </div>
             <div className="product-card-body home-product-card-body">

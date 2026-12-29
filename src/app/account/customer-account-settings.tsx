@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import './customer-account-settings.css';
 import { ChangeEvent, FormEvent, useState } from 'react';
 
@@ -92,7 +93,7 @@ export default function CustomerAccountSettings({ firstName, lastName, avatarUrl
 
       <div className="customer-profile-photo-card">
         <div className="customer-profile-photo-preview">
-          {photoUrl ? <img src={photoUrl} alt="Your profile" /> : <span>{(profile.firstName[0] || 'N').toUpperCase()}{(profile.lastName[0] || '').toUpperCase()}</span>}
+          {photoUrl ? <Image src={photoUrl} alt="Your profile" width={96} height={96} unoptimized /> : <span>{(profile.firstName[0] || 'N').toUpperCase()}{(profile.lastName[0] || '').toUpperCase()}</span>}
         </div>
         <div className="customer-profile-photo-copy">
           <p className="eyebrow">PROFILE PHOTO</p>

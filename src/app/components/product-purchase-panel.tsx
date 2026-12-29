@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart, type CartProduct } from './cart-context';
@@ -26,13 +27,13 @@ export default function ProductPurchasePanel({ product, images }: { product: Car
     <section className="nexa-product-gallery" aria-label="Product images">
       <div className="nexa-product-main-image">
         {gallery[activeImage]
-          ? <img src={gallery[activeImage]} alt={product.name} />
+          ? <Image src={gallery[activeImage]} alt={product.name} width={800} height={800} unoptimized />
           : <span>Product image</span>}
         <span className="nexa-gallery-count">{gallery.length ? activeImage + 1 : 0}/{gallery.length}</span>
       </div>
       {gallery.length > 1 && <div className="nexa-product-thumbnails" aria-label="Choose product image">
         {gallery.map((image, index) => <button type="button" key={image + index} className={activeImage === index ? 'is-active' : ''} onClick={() => setActiveImage(index)} aria-label={`View product image ${index + 1}`} aria-pressed={activeImage === index}>
-          <img src={image} alt="" />
+          <Image src={image} alt="" width={96} height={96} loading="lazy" unoptimized />
         </button>)}
       </div>}
     </section>
