@@ -18,7 +18,9 @@
   let customers = [];
   let customerPage = 1;
   let customerPages = 1;
-  let products = [];\n  let importSources = [];\n  let importedProducts = [];
+  let products = [];
+  let importSources = [];
+  let importedProducts = [];
   let productCategories = [];
   let productVendors = [];
   let productOptionsLoaded = false;
