@@ -25,7 +25,7 @@ services:
     branch: main
     buildCommand: npm install --include=dev --no-audit --no-fund && npm run build
     startCommand: npm start
-    healthCheckPath: /
+    healthCheckPath: /healthz
     autoDeployTrigger: commit
     envVars:
       - key: API_URL
