@@ -631,3 +631,6 @@ body[data-theme="dark"] .nav-group-toggle:hover,body[data-theme="dark"] .nav-gro
 
 /* Plugin ecosystem expansion metadata */
 .plugin-surfaces{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.plugin-surfaces span{display:inline-flex;align-items:center;border:1px solid var(--border,#d9dee8);border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;color:var(--muted,#64748b);background:var(--surface-soft,#f7f8fa)}.plugin-coming-soon{display:inline-flex;align-items:center;border:1px solid var(--border,#d9dee8);border-radius:8px;padding:9px 12px;font-size:12px;font-weight:700;color:var(--muted,#64748b);background:var(--surface-soft,#f7f8fa)}
+
+
+.plugin-content-json{display:block;width:100%;min-height:112px;resize:vertical;white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.45}
