@@ -24,7 +24,7 @@ type Product = {
   vendor: { name: string; slug: string };
   category?: { name: string; slug: string } | null;
 };
-type Result = { items: Product[]; page: number; pages: number; total: number };
+type Result = { items: Product[]; page: number; pages: number; total: number; searchMode?: 'EXACT' | 'FUZZY_FALLBACK' };
 
 
 export default function ProductCatalog() {
@@ -47,6 +47,7 @@ export default function ProductCatalog() {
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [total, setTotal] = useState(0);
+  const [searchMode, setSearchMode] = useState<'EXACT' | 'FUZZY_FALLBACK'>('EXACT');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -164,6 +165,7 @@ export default function ProductCatalog() {
         setProducts(data.items ?? []);
         setPages(data.pages ?? 1);
         setTotal(data.total ?? 0);
+        setSearchMode(data.searchMode === 'FUZZY_FALLBACK' ? 'FUZZY_FALLBACK' : 'EXACT');
       } catch (err) {
         if (!controller.signal.aborted) {
           setError(err instanceof Error ? err.message : 'Unable to load products.');
@@ -276,6 +278,7 @@ export default function ProductCatalog() {
     </div>
 
     {error && <p className="catalog-error" role="alert">{error}</p>}
+    {searchMode === 'FUZZY_FALLBACK' && <p className="catalog-search-fallback" role="status">No exact matches found. Showing the closest product matches instead.</p>}
     {loading ? <div className="catalog-state" role="status">{t('loadingProducts')}</div> : products.length === 0 ? (
       <div className="catalog-state"><h2>{t('noProducts')}</h2><p>{t('tryAnotherSearch')}</p></div>
     ) : (
