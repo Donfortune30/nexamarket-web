@@ -441,3 +441,189 @@ body[data-theme="dark"] .nav-group-toggle:hover,body[data-theme="dark"] .nav-gro
   }
   #sidebar.sidebar .side-nav{overflow:visible}
 }
+
+/* Draft: mobile-first Plugin Manager card and control arrangement */
+@media (max-width: 640px) {
+  #page-plugins .page-intro {
+    align-items: flex-start;
+    gap: 12px;
+  }
+  #page-plugins .page-intro > div {
+    min-width: 0;
+    width: 100%;
+  }
+  #page-plugins .page-intro > button {
+    width: 100%;
+    justify-content: center;
+  }
+  #page-plugins .toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    width: 100%;
+  }
+  #page-plugins .toolbar label,
+  #page-plugins .toolbar select {
+    width: 100%;
+    min-width: 0;
+  }
+  #plugin-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+  }
+  #plugin-list .plugin-card {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 16px;
+    border-radius: 14px;
+  }
+  #plugin-list .plugin-card-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 8px 10px;
+  }
+  #plugin-list .plugin-card-top > div {
+    min-width: 0;
+  }
+  #plugin-list .plugin-card-top .eyebrow {
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  #plugin-list .plugin-card-top h3 {
+    margin: 5px 0 2px;
+    font-size: 16px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  #plugin-list .plugin-card-top .status-pill {
+    justify-self: end;
+    max-width: 112px;
+    white-space: normal;
+    text-align: center;
+  }
+  #plugin-list .plugin-card > p {
+    margin: 10px 0 12px;
+    font-size: 13px;
+  }
+  #plugin-list .plugin-capabilities {
+    gap: 6px;
+    margin: 10px 0;
+  }
+  #plugin-list .plugin-capabilities span {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  #plugin-list .plugin-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border, #e2e8f0);
+    font-size: 11px;
+  }
+  #plugin-list .plugin-actions,
+  #plugin-list .plugin-run-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+  }
+  #plugin-list .plugin-actions button,
+  #plugin-list .plugin-run-actions button {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 9px 10px;
+    white-space: normal;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  #plugin-list .plugin-actions button:first-child:nth-last-child(1) {
+    grid-column: 1 / -1;
+  }
+  #plugin-list .plugin-query-input {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    min-height: 44px;
+    margin-top: 12px;
+  }
+  #plugin-list .plugin-config-form {
+    margin-top: 14px;
+    padding-top: 14px;
+  }
+  #plugin-list .plugin-config-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  #plugin-list .plugin-config-fields input {
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+  #plugin-list .plugin-config-form > button {
+    width: 100%;
+    min-height: 44px;
+  }
+  #plugin-list .plugin-runtime-result {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    max-height: 240px;
+    overflow-wrap: anywhere;
+  }
+  #page-plugins .plugin-developer-card {
+    margin-top: 18px;
+    padding: 16px;
+    border-radius: 14px;
+  }
+  #page-plugins .plugin-developer-actions {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+  #page-plugins .plugin-developer-actions button {
+    width: 100%;
+    min-height: 44px;
+  }
+  #page-plugins .plugin-sdk-info {
+    overflow-wrap: anywhere;
+  }
+  #page-plugins .plugin-review-heading button,
+  #page-plugins .plugin-review-controls button {
+    width: 100%;
+    min-height: 42px;
+  }
+  #page-plugins .plugin-submission-item {
+    padding: 13px;
+    overflow-wrap: anywhere;
+  }
+  #page-plugins .plugin-submission-meta {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+}
+
+@media (max-width: 380px) {
+  #plugin-list .plugin-card {
+    padding: 13px;
+  }
+  #plugin-list .plugin-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #plugin-list .plugin-actions button:first-child:nth-last-child(1) {
+    grid-column: auto;
+  }
+  #plugin-list .plugin-meta {
+    flex-direction: column;
+  }
+}
+
