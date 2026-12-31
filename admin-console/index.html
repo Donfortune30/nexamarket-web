@@ -503,6 +503,10 @@
       </section>
       <section id="page-payments" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">PAYMENT OPERATIONS</div><h2>Manual payment verification</h2><p>Review customer bank transfer references and confirm cash collected for delivered COD orders. Only confirm after independently checking funds received.</p></div><button id="refresh-manual-payments" class="secondary-button" type="button">↻ Refresh</button></div>
+        <section class="content-card" id="international-card-readiness" style="margin:14px 0">
+          <div class="page-intro"><div><div class="eyebrow">INTERNATIONAL CHECKOUT</div><h2>Foreign card acceptance</h2><p>Readiness guidance for customers paying from outside Nigeria through Paystack.</p></div><button id="refresh-international-cards" class="secondary-button" type="button">↻ Refresh</button></div>
+          <div id="international-card-readiness-content" class="detail-grid"><div class="loading-state">Checking international card requirements…</div></div>
+        </section>
         <div id="manual-payment-list" class="record-list"><div class="loading-state">Loading manual payments…</div></div>
         <div class="page-intro refund-section-heading"><div><div class="eyebrow">PAYMENT EXCEPTION REVIEW</div><h2>Stale Paystack payments</h2><p>Check unresolved Paystack payments older than 24 hours directly with the provider. A verified success updates payment/order records and the seller ledger; no bank transfer is initiated.</p></div><button id="refresh-stale-paystack" class="secondary-button" type="button">↻ Refresh stale payments</button></div>
         <div id="stale-paystack-list" class="record-list"><div class="loading-state">Checking stale Paystack payments…</div></div>
