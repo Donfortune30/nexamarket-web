@@ -810,6 +810,11 @@
           <div class="gateway-section-heading"><div><h3>Delivery history</h3><p>Inspect delivery attempts, response codes and retry failed events.</p></div><button id="refresh-gateway-deliveries" class="secondary-button" type="button">Refresh history</button></div>
           <div id="gateway-delivery-list" class="record-list"><div class="loading-state">Loading delivery history…</div></div>
         </section>
+        <section class="content-card gateway-card">
+          <div class="gateway-section-heading"><div><h3>Event dispatch queue</h3><p>Track durable marketplace events before they are fanned out to subscribed endpoints.</p></div><div class="gateway-section-actions"><span class="gateway-count" id="gateway-outbox-count">0 events</span><button id="refresh-gateway-outbox" class="secondary-button" type="button">Refresh queue</button></div></div>
+          <div id="gateway-outbox-stats" class="gateway-stats gateway-outbox-stats"><div class="loading-state">Loading dispatch queue…</div></div>
+          <div id="gateway-outbox-list" class="record-list"><div class="loading-state">Loading outbox events…</div></div>
+        </section>
       </section>
       <footer class="app-footer">NexaMarket Admin Console <span>·</span> Secure platform operations</footer>
     </main>
