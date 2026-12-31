@@ -788,7 +788,7 @@
             <div id="gateway-key-secret" class="gateway-secret" hidden></div>
           </section>
           <section class="content-card gateway-card">
-            <div class="eyebrow">EVENT SUBSCRIPTIONS</div><h3>Register webhook</h3><p>Subscribe an HTTPS endpoint to NexaMarket events. The signing secret is displayed only once.</p>
+            <div class="eyebrow">EVENT SUBSCRIPTIONS</div><h3>Register webhook</h3><p>Subscribe an HTTPS endpoint to NexaMarket events. The signing secret is displayed only once. `order.created` is the currently active marketplace event.</p>
             <form id="gateway-webhook-form" class="gateway-form">
               <label>Subscription name<input id="gateway-webhook-name" maxlength="100" required placeholder="e.g. ERP order sync"></label>
               <label>HTTPS endpoint<input id="gateway-webhook-url" type="url" maxlength="500" required placeholder="https://example.com/nexa/webhooks"></label>
