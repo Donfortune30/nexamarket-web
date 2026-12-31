@@ -157,7 +157,7 @@
     if(page==='categories') loadCategories();
     if(page==='reviews') {reviewPage=1;loadReviews();productQuestionPage=1;loadAdminProductQuestions();}
     if(page==='orders') {orderPage=1;loadOrders();loadInventoryReconciliation();}
-    if(page==='payments') {loadManualPayments();loadStalePaystackPayments();loadSettlementReconciliation();loadRefundRequests();}
+    if(page==='payments') {loadInternationalCardReadiness();loadManualPayments();loadStalePaystackPayments();loadSettlementReconciliation();loadRefundRequests();}
     if(page==='payouts') loadPayoutRequests();
     if(page==='ledger') {ledgerPage=1;loadAdminLedger();}
     if(page==='support') {supportPage=1;loadSupport();}
@@ -1702,6 +1702,19 @@
     } catch(error) {
       showMessage(error.message||'Unable to reconcile seller ledger entries.',true);
       if(button)button.disabled=false;
+    }
+  }
+
+  async function loadInternationalCardReadiness() {
+    const panel=$('international-card-readiness-content');
+    if(!panel)return;
+    panel.innerHTML='<div class="loading-state">Checking international card requirements…</div>';
+    try {
+      const readiness=await api('/payments/admin/international-card-readiness');
+      const networks=Array.isArray(readiness.supportedInternationalCardNetworks)?readiness.supportedInternationalCardNetworks.join(', '):'Visa and Mastercard';
+      panel.innerHTML='<div><span class="status-pill status-pending">Merchant approval must be checked</span><strong>Provider: '+escapeHtml(readiness.provider||'PAYSTACK')+'</strong><p class="settings-help">Supported foreign-issued cards: '+escapeHtml(networks)+'. NexaMarket currently charges orders in '+escapeHtml(readiness.checkoutCurrency||'NGN')+'. The cardholder bank converts the charge into its local currency.</p></div><div><strong>Required administrator action</strong><p class="settings-help">'+escapeHtml(readiness.adminAction||'Check the Paystack Dashboard to confirm international payments are enabled for this merchant account.')+'</p><p class="settings-help">NexaMarket cannot verify the merchant approval flag through the payment API. Do not treat this as enabled until the Paystack Dashboard confirms it.</p></div>';
+    } catch(error) {
+      panel.innerHTML='<div class="empty-state"><strong>Unable to load international card guidance</strong>'+escapeHtml(error.message||'Retry shortly.')+'</div>';
     }
   }
 
