@@ -2502,7 +2502,7 @@
     finally{button.disabled=false;}
   }
   async function createGatewayWebhook(event){
-    event.preventDefault();const button=event.submitter||event.target.querySelector('button[type=submit');button.disabled=true;
+    event.preventDefault();const button=event.submitter||event.target.querySelector('button[type=submit]');button.disabled=true;
     try{
       const events=$('gateway-webhook-events').value.split(',').map(x=>x.trim()).filter(Boolean);
       const result=await api('/admin/api-gateway/webhooks',{method:'POST',body:JSON.stringify({name:$('gateway-webhook-name').value,targetUrl:$('gateway-webhook-url').value,events})});
