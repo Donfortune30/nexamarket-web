@@ -81,3 +81,11 @@ test('order detail exposes payment attempt history and only offers retry for a t
   assert.match(order, /Try payment again/);
   assert.doesNotMatch(order, /Contact marketplace support before another attempt so the existing payment reference can be reconciled safely/);
 });
+
+
+test('checkout explains international card availability and issuer currency conversion', () => {
+  assert.match(checkout, /Customers outside Nigeria can pay by international Visa, Mastercard or Verve/);
+  assert.match(checkout, /when NexaMarket’s Paystack account has international payments enabled/);
+  assert.match(checkout, /your bank converts the NGN charge/);
+  assert.match(checkout, /secure Paystack surface/);
+});

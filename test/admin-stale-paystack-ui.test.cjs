@@ -11,6 +11,15 @@ test('payments workspace exposes stale Paystack payment verification', () => {
   assert.match(html, /id="refresh-stale-paystack"/);
   assert.match(app, /api\('\/payments\/admin\/stale-paystack'\)/);
   assert.match(app, /api\('\/payments\/admin\/stale-paystack\/'\+encodeURIComponent\(id\)\+'\/verify'/);
-  assert.match(app, /if\(page==='payments'\) \{loadManualPayments\(\);loadStalePaystackPayments\(\);/);
+  assert.match(app, /if\(page==='payments'\) \{loadInternationalCardReadiness\(\);loadManualPayments\(\);loadStalePaystackPayments\(\);/);
   assert.match(app, /Paystack confirms success, NexaMarket will reconcile the payment, order and seller ledger/);
+});
+
+
+test('payments workspace explains international card support and merchant approval requirements', () => {
+  assert.match(html, /id="international-card-readiness-content"/);
+  assert.match(html, /Foreign card acceptance/);
+  assert.match(app, /api\('\/payments\/admin\/international-card-readiness'\)/);
+  assert.match(app, /NexaMarket cannot verify the merchant approval flag/);
+  assert.match(app, /loadInternationalCardReadiness\(\)/);
 });
