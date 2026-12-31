@@ -11,7 +11,7 @@ test('payments workspace exposes stale Paystack payment verification', () => {
   assert.match(html, /id="refresh-stale-paystack"/);
   assert.match(app, /api\('\/payments\/admin\/stale-paystack'\)/);
   assert.match(app, /api\('\/payments\/admin\/stale-paystack\/'\+encodeURIComponent\(id\)\+'\/verify'/);
-  assert.match(app, /if\(page==='payments'\) \{loadInternationalCardReadiness\(\);loadManualPayments\(\);loadStalePaystackPayments\(\);/);
+  assert.match(app, /if\(page==='payments'\) \{loadInternationalCardReadiness\(\);loadAlternativeGatewayReadiness\(\);loadManualPayments\(\);loadStalePaystackPayments\(\);/);
   assert.match(app, /Paystack confirms success, NexaMarket will reconcile the payment, order and seller ledger/);
 });
 

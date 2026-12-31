@@ -157,7 +157,7 @@
     if(page==='categories') loadCategories();
     if(page==='reviews') {reviewPage=1;loadReviews();productQuestionPage=1;loadAdminProductQuestions();}
     if(page==='orders') {orderPage=1;loadOrders();loadInventoryReconciliation();}
-    if(page==='payments') {loadInternationalCardReadiness();loadManualPayments();loadStalePaystackPayments();loadSettlementReconciliation();loadRefundRequests();}
+    if(page==='payments') {loadInternationalCardReadiness();loadAlternativeGatewayReadiness();loadManualPayments();loadStalePaystackPayments();loadSettlementReconciliation();loadRefundRequests();}
     if(page==='payouts') loadPayoutRequests();
     if(page==='ledger') {ledgerPage=1;loadAdminLedger();}
     if(page==='support') {supportPage=1;loadSupport();}
@@ -1718,6 +1718,21 @@
     }
   }
 
+  async function loadAlternativeGatewayReadiness() {
+    const panel=$('alternative-gateway-readiness-content');
+    if(!panel)return;
+    panel.innerHTML='<div class="loading-state">Checking merchant gateway eligibility…</div>';
+    try {
+      const result=await api('/payments/admin/gateway-eligibility');
+      const stripe=result.gateways?.stripe||{};
+      const paypal=result.gateways?.paypal||{};
+      const card=(title,item)=>'<div><span class="status-pill status-pending">'+escapeHtml(item.status||'UNKNOWN')+'</span><strong>'+escapeHtml(title)+'</strong><p class="settings-help">'+escapeHtml(item.merchantEligibility||'Merchant eligibility is not confirmed.')+'</p><p class="settings-help"><strong>Next:</strong> '+escapeHtml(item.nextAction||'Review provider eligibility.')+'</p><p><a href="'+escapeHtml(item.documentationUrl||'#')+'" target="_blank" rel="noopener noreferrer">Official provider requirements</a></p></div>';
+      panel.innerHTML=card('Stripe',stripe)+card('PayPal',paypal)+'<div><strong>Current international checkout</strong><p class="settings-help">Paystack remains the active route for eligible international cards. Stripe and PayPal are not offered to customers while these checks remain blocked.</p></div>';
+    } catch(error) {
+      panel.innerHTML='<div class="empty-state"><strong>Unable to load gateway eligibility</strong>'+escapeHtml(error.message||'Retry shortly.')+'</div>';
+    }
+  }
+
   async function loadStalePaystackPayments() {
     const list=$('stale-paystack-list');
     if(!list)return;
@@ -2254,6 +2269,7 @@
   $('refresh-support-contacts').addEventListener('click',loadSupportContactSettings);
   $('refresh-manual-payments').addEventListener('click',()=>{loadManualPayments();loadSettlementReconciliation();});
   $('refresh-stale-paystack')?.addEventListener('click',loadStalePaystackPayments);
+  $('refresh-alternative-gateways')?.addEventListener('click',loadAlternativeGatewayReadiness);
   $('stale-paystack-list')?.addEventListener('click',event=>{const button=event.target.closest('[data-stale-paystack-verify]');if(button)verifyStalePaystackPayment(button.dataset.stalePaystackVerify);});
   $('refresh-ledger-reconciliation')?.addEventListener('click',loadSettlementReconciliation);
   $('refresh-payouts')?.addEventListener('click',loadPayoutRequests);
