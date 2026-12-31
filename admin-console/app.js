@@ -2491,7 +2491,7 @@
     target.querySelector('[data-copy-gateway-secret]').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(secret);showMessage('Secret copied. Store it securely; it cannot be retrieved later.');}catch{showMessage('Clipboard unavailable. Select and copy the secret manually.',true);}});
   }
   async function createGatewayKey(event){
-    event.preventDefault();const button=event.submitter||event.target.querySelector('button[type=submit');button.disabled=true;
+    event.preventDefault();const button=event.submitter||event.target.querySelector('button[type=submit]');button.disabled=true;
     try{
       const scopes=$('gateway-key-scopes').value.split(',').map(x=>x.trim()).filter(Boolean);
       const result=await api('/admin/api-gateway/keys',{method:'POST',body:JSON.stringify({name:$('gateway-key-name').value,scopes,rateLimitPerMinute:Number($('gateway-key-rate').value),monthlyQuota:$('gateway-key-quota').value||null})});
