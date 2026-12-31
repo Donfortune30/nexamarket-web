@@ -130,6 +130,7 @@
             <button class="nav-link nav-sub-link" data-page="merchandising"><span class="nav-sub-dot"></span> Merchandising</button>
             <button class="nav-link nav-sub-link" data-page="coupons"><span class="nav-sub-dot"></span> Coupons &amp; discount codes</button>
             <button class="nav-link nav-sub-link" data-page="plugins"><span class="nav-sub-dot"></span> Plugin Manager</button>
+            <button class="nav-link nav-sub-link" data-page="api-gateway"><span class="nav-sub-dot"></span> Nexa API Gateway</button>
           </div>
         </div>
       </nav>
@@ -769,6 +770,45 @@
             <div class="plugin-review-heading"><div><h4>External adapter review queue</h4><p>Review proposals and record an internal adapter reference after implementation and security checks.</p></div><button id="plugin-refresh-submissions" class="secondary-button" type="button">Refresh queue</button></div>
             <div id="plugin-submission-list" class="plugin-submission-list"><div class="loading-state">Loading submissions…</div></div>
           </div>
+        </section>
+      </section>
+      <section id="page-api-gateway" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">DEVELOPER PLATFORM · API &amp; WEBHOOKS</div><h2>Nexa API Gateway</h2><p>Manage developer API credentials, subscribed events and signed webhook delivery from the Admin Console.</p></div><button id="refresh-api-gateway" class="secondary-button" type="button">↻ Refresh gateway</button></div>
+        <div class="security-banner"><strong>Credentials stay protected.</strong><p>API secrets are shown once at creation. Webhook signing secrets are encrypted at rest and also shown once. Delivery targets must use HTTPS and resolve to public IP addresses.</p></div>
+        <div class="gateway-stats" id="gateway-stats"><div class="loading-state">Loading gateway status…</div></div>
+        <div class="gateway-grid">
+          <section class="content-card gateway-card">
+            <div class="eyebrow">API ACCESS</div><h3>Create API key</h3><p>Issue a scoped key for an approved external integration.</p>
+            <form id="gateway-key-form" class="gateway-form">
+              <label>Key name<input id="gateway-key-name" maxlength="100" required placeholder="e.g. Warehouse integration"></label>
+              <label>Scopes (comma separated)<input id="gateway-key-scopes" value="catalog.read" required></label>
+              <div class="gateway-form-row"><label>Requests per minute<input id="gateway-key-rate" type="number" min="1" max="10000" value="60" required></label><label>Monthly quota (optional)<input id="gateway-key-quota" type="number" min="1" max="100000000" placeholder="Unlimited"></label></div>
+              <button class="primary-button" type="submit">Generate API key</button><p id="gateway-key-status" class="settings-help" role="status"></p>
+            </form>
+            <div id="gateway-key-secret" class="gateway-secret" hidden></div>
+          </section>
+          <section class="content-card gateway-card">
+            <div class="eyebrow">EVENT SUBSCRIPTIONS</div><h3>Register webhook</h3><p>Subscribe an HTTPS endpoint to NexaMarket events. The signing secret is displayed only once. `order.created` is the currently active marketplace event.</p>
+            <form id="gateway-webhook-form" class="gateway-form">
+              <label>Subscription name<input id="gateway-webhook-name" maxlength="100" required placeholder="e.g. ERP order sync"></label>
+              <label>HTTPS endpoint<input id="gateway-webhook-url" type="url" maxlength="500" required placeholder="https://example.com/nexa/webhooks"></label>
+              <label>Events (comma separated)<input id="gateway-webhook-events" value="order.created" required></label>
+              <button class="primary-button" type="submit">Create webhook</button><p id="gateway-webhook-status" class="settings-help" role="status"></p>
+            </form>
+            <div id="gateway-webhook-secret" class="gateway-secret" hidden></div>
+          </section>
+        </div>
+        <section class="content-card gateway-card">
+          <div class="gateway-section-heading"><div><h3>API keys</h3><p>Revoke compromised credentials or rotate an active key.</p></div><span class="gateway-count" id="gateway-key-count">0 keys</span></div>
+          <div id="gateway-key-list" class="record-list"><div class="loading-state">Loading API keys…</div></div>
+        </section>
+        <section class="content-card gateway-card">
+          <div class="gateway-section-heading"><div><h3>Webhook subscriptions</h3><p>Pause, resume, test or remove an endpoint.</p></div><span class="gateway-count" id="gateway-webhook-count">0 subscriptions</span></div>
+          <div id="gateway-webhook-list" class="record-list"><div class="loading-state">Loading webhook subscriptions…</div></div>
+        </section>
+        <section class="content-card gateway-card">
+          <div class="gateway-section-heading"><div><h3>Delivery history</h3><p>Inspect delivery attempts, response codes and retry failed events.</p></div><button id="refresh-gateway-deliveries" class="secondary-button" type="button">Refresh history</button></div>
+          <div id="gateway-delivery-list" class="record-list"><div class="loading-state">Loading delivery history…</div></div>
         </section>
       </section>
       <footer class="app-footer">NexaMarket Admin Console <span>·</span> Secure platform operations</footer>

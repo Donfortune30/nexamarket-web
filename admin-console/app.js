@@ -68,6 +68,9 @@
   let agreementPage = 1;
   let agreementPages = 1;
   let analyticsData = null;
+  let gatewayKeys = [];
+  let gatewayWebhooks = [];
+  let gatewayDeliveries = [];
 
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const money = (value) => new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:2}).format(Number(value || 0));
@@ -123,7 +126,7 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','analytics','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','product-imports','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance','environment-variables','nexamail','loyalty-rewards','coupons','carrier-settings','plugins'].includes(page)) page='overview';
+    if(!['overview','analytics','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','product-imports','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance','environment-variables','nexamail','loyalty-rewards','coupons','carrier-settings','plugins','api-gateway'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
     const activeGroups={
@@ -132,12 +135,12 @@
       orders:['orders','fulfilment','disputes','returns'],
       payment:['payments','payouts','ledger'],
       support:['support','support-contacts'],
-      growth:['newsletter','agreements','store-settings','shipping-rates','merchandising','environment-variables','nexamail','loyalty-rewards','coupons','carrier-settings','plugins']
+      growth:['newsletter','agreements','store-settings','shipping-rates','merchandising','environment-variables','nexamail','loyalty-rewards','coupons','carrier-settings','plugins','api-gateway']
     };
     const activeGroup=navGroups.find(group=>activeGroups[group.name].includes(page));
     closeAllNavGroups(activeGroup);
     if(activeGroup){activeGroup.menu.hidden=false;activeGroup.toggle.setAttribute('aria-expanded','true');activeGroup.toggle.classList.add('is-active');}
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='analytics'?'Analytics & reports':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='product-imports'?'Product sources & auto-import':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='environment-variables'?'Environment variables':page==='nexamail'?'NexaMail management':page==='loyalty-rewards'?'Loyalty & referral rewards':page==='coupons'?'Coupons & discount codes':page==='carrier-settings'?'Carrier integration':page==='plugins'?'Plugin Manager':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='analytics'?'Analytics & reports':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='product-imports'?'Product sources & auto-import':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='environment-variables'?'Environment variables':page==='nexamail'?'NexaMail management':page==='loyalty-rewards'?'Loyalty & referral rewards':page==='coupons'?'Coupons & discount codes':page==='carrier-settings'?'Carrier integration':page==='plugins'?'Plugin Manager':page==='api-gateway'?'Nexa API Gateway':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='analytics') loadAnalyticsReports();
     if(page==='launch-readiness') loadLaunchReadiness();
@@ -168,6 +171,7 @@
     if(page==='coupons') loadCoupons();
     if(page==='carrier-settings') {loadSendboxCarrierSettings();loadShipbubbleCarrierSettings();}
     if(page==='plugins') { loadMarketplacePlugins(); loadPluginDeveloperSdk(); loadPluginSubmissions(); }
+    if(page==='api-gateway') loadApiGateway();
     if(['admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance'].includes(page)) loadAdminProfile();
   }
 
@@ -2443,6 +2447,96 @@
   $('vendor-list').addEventListener('submit',saveVendorProfile);
   $('menu-button').addEventListener('click',()=>$('sidebar').classList.toggle('open'));
 
+
+  async function loadApiGateway(){
+    const targets=['gateway-stats','gateway-key-list','gateway-webhook-list','gateway-delivery-list'];
+    targets.forEach(id=>{if($(id))$(id).innerHTML='<div class="loading-state">Loading…</div>';});
+    try{
+      const [overview,keys,webhooks,deliveries]=await Promise.all([
+        api('/admin/api-gateway/overview'),api('/admin/api-gateway/keys'),api('/admin/api-gateway/webhooks'),api('/admin/api-gateway/webhook-deliveries')
+      ]);
+      gatewayKeys=Array.isArray(keys)?keys:[];
+      gatewayWebhooks=Array.isArray(webhooks)?webhooks:[];
+      gatewayDeliveries=Array.isArray(deliveries)?deliveries:[];
+      $('gateway-stats').innerHTML=[
+        ['Active API keys',overview.activeKeys??0],['Revoked keys',overview.revokedKeys??0],['Active webhooks',overview.activeWebhooks??0],['Recent deliveries',gatewayDeliveries.length]
+      ].map(([label,value])=>'<article class="gateway-stat"><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value)+'</strong></article>').join('');
+      renderGatewayKeys();renderGatewayWebhooks();renderGatewayDeliveries();
+    }catch(error){
+      $('gateway-stats').innerHTML='<div class="notice error">'+escapeHtml(error.message)+'</div>';
+      targets.slice(1).forEach(id=>{if($(id))$(id).innerHTML='<div class="empty-state">Gateway data is unavailable.</div>';});
+    }
+  }
+  function renderGatewayKeys(){
+    $('gateway-key-count').textContent=gatewayKeys.length+' keys';
+    if(!gatewayKeys.length){$('gateway-key-list').innerHTML='<div class="empty-state">No API keys created yet.</div>';return;}
+    $('gateway-key-list').innerHTML=gatewayKeys.map(key=>{
+      const revoked=Boolean(key.revokedAt),expired=Boolean(key.expiresAt&&new Date(key.expiresAt)<new Date());
+      const status=revoked?'REVOKED':expired?'EXPIRED':'ACTIVE';
+      return '<article class="gateway-record"><div class="gateway-record-main"><div class="gateway-record-title"><strong>'+escapeHtml(key.name)+'</strong><span class="gateway-status '+(status==='ACTIVE'?'is-active':'is-inactive')+'">'+status+'</span></div><code>'+escapeHtml(key.keyPrefix)+'…</code><p>Scopes: '+escapeHtml((key.scopes||[]).join(', '))+'</p><small>'+Number(key.rateLimitPerMinute||0)+' requests/min · '+Number(key.usageCount||0)+' total requests · '+(key.monthlyQuota?Number(key.monthlyQuota).toLocaleString()+' monthly quota':'No monthly quota')+'</small><small>Created '+date(key.createdAt)+(key.lastUsedAt?' · Last used '+date(key.lastUsedAt):' · Never used')+'</small></div><div class="gateway-actions">'+(!revoked&&!expired?'<button class="secondary-button" type="button" data-gateway-key-action="rotate" data-id="'+escapeHtml(key.id)+'">Rotate</button><button class="danger-button" type="button" data-gateway-key-action="revoke" data-id="'+escapeHtml(key.id)+'">Revoke</button>':'')+'</div></article>';
+    }).join('');
+  }
+  function renderGatewayWebhooks(){
+    $('gateway-webhook-count').textContent=gatewayWebhooks.length+' subscriptions';
+    if(!gatewayWebhooks.length){$('gateway-webhook-list').innerHTML='<div class="empty-state">No webhook subscriptions created yet.</div>';return;}
+    $('gateway-webhook-list').innerHTML=gatewayWebhooks.map(hook=>'<article class="gateway-record"><div class="gateway-record-main"><div class="gateway-record-title"><strong>'+escapeHtml(hook.name)+'</strong><span class="gateway-status '+(hook.isActive?'is-active':'is-inactive')+'">'+(hook.isActive?'ACTIVE':'PAUSED')+'</span></div><code>'+escapeHtml(hook.targetUrl)+'</code><p>Events: '+escapeHtml((hook.events||[]).join(', '))+'</p><small>Created '+date(hook.createdAt)+'</small></div><div class="gateway-actions"><button class="secondary-button" type="button" data-gateway-webhook-action="test" data-id="'+escapeHtml(hook.id)+'">Send test</button><button class="secondary-button" type="button" data-gateway-webhook-action="toggle" data-id="'+escapeHtml(hook.id)+'">'+(hook.isActive?'Pause':'Resume')+'</button><button class="danger-button" type="button" data-gateway-webhook-action="delete" data-id="'+escapeHtml(hook.id)+'">Delete</button></div></article>').join('');
+  }
+  function renderGatewayDeliveries(){
+    if(!gatewayDeliveries.length){$('gateway-delivery-list').innerHTML='<div class="empty-state">No webhook deliveries recorded yet. Send a test event to verify an endpoint.</div>';return;}
+    $('gateway-delivery-list').innerHTML=gatewayDeliveries.map(item=>'<article class="gateway-record"><div class="gateway-record-main"><div class="gateway-record-title"><strong>'+escapeHtml(item.eventType)+'</strong><span class="gateway-status '+(item.status==='DELIVERED'?'is-active':'is-inactive')+'">'+escapeHtml(item.status)+'</span></div><code>'+escapeHtml(item.eventId)+'</code><p>HTTP '+escapeHtml(item.responseStatus??'—')+' · '+Number(item.attempts||0)+' attempt(s)'+(item.deliveredAt?' · Delivered '+date(item.deliveredAt):'')+'</p>'+(item.lastError?'<small class="gateway-error">'+escapeHtml(item.lastError)+'</small>':'')+'<small>Created '+date(item.createdAt)+'</small></div><div class="gateway-actions">'+(['FAILED','RETRYING'].includes(item.status)?'<button class="secondary-button" type="button" data-gateway-delivery-retry="'+escapeHtml(item.id)+'">Retry now</button>':'')+'</div></article>').join('');
+  }
+  function showGatewaySecret(targetId,label,secret,warning){
+    const target=$(targetId);target.hidden=false;
+    target.innerHTML='<strong>'+escapeHtml(label)+'</strong><p>'+escapeHtml(warning||'Copy this value now. It will not be shown again.')+'</p><div class="gateway-secret-row"><code>'+escapeHtml(secret)+'</code><button class="secondary-button" type="button" data-copy-gateway-secret>Copy secret</button></div>';
+    target.querySelector('[data-copy-gateway-secret]').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(secret);showMessage('Secret copied. Store it securely; it cannot be retrieved later.');}catch{showMessage('Clipboard unavailable. Select and copy the secret manually.',true);}});
+  }
+  async function createGatewayKey(event){
+    event.preventDefault();const button=event.submitter||event.target.querySelector('button[type=submit]');button.disabled=true;
+    try{
+      const scopes=$('gateway-key-scopes').value.split(',').map(x=>x.trim()).filter(Boolean);
+      const result=await api('/admin/api-gateway/keys',{method:'POST',body:JSON.stringify({name:$('gateway-key-name').value,scopes,rateLimitPerMinute:Number($('gateway-key-rate').value),monthlyQuota:$('gateway-key-quota').value||null})});
+      showGatewaySecret('gateway-key-secret','New API key',result.secret,result.warning);
+      $('gateway-key-form').reset();$('gateway-key-scopes').value='catalog.read';$('gateway-key-rate').value='60';
+      showMessage('API key created. Copy the secret now.');await loadApiGateway();
+    }catch(error){$('gateway-key-status').textContent=error.message;showMessage(error.message,true);}
+    finally{button.disabled=false;}
+  }
+  async function createGatewayWebhook(event){
+    event.preventDefault();const button=event.submitter||event.target.querySelector('button[type=submit]');button.disabled=true;
+    try{
+      const events=$('gateway-webhook-events').value.split(',').map(x=>x.trim()).filter(Boolean);
+      const result=await api('/admin/api-gateway/webhooks',{method:'POST',body:JSON.stringify({name:$('gateway-webhook-name').value,targetUrl:$('gateway-webhook-url').value,events})});
+      if(result.signingSecret)showGatewaySecret('gateway-webhook-secret','Webhook signing secret',result.signingSecret,result.warning);
+      $('gateway-webhook-form').reset();$('gateway-webhook-events').value='order.created';
+      showMessage('Webhook subscription created. Copy its signing secret now.');await loadApiGateway();
+    }catch(error){$('gateway-webhook-status').textContent=error.message;showMessage(error.message,true);}
+    finally{button.disabled=false;}
+  }
+  async function gatewayKeyAction(button){
+    const id=button.dataset.id,action=button.dataset.gatewayKeyAction;
+    if(action==='revoke'&&!confirm('Revoke this API key immediately? Applications using it will stop authenticating.'))return;
+    button.disabled=true;
+    try{
+      const result=await api('/admin/api-gateway/keys/'+encodeURIComponent(id)+'/'+action,{method:'POST',body:JSON.stringify({})});
+      if(action==='rotate'&&result.secret)showGatewaySecret('gateway-key-secret','Rotated API key',result.secret,result.warning);
+      showMessage(action==='rotate'?'Key rotated. The old key has been revoked.':'API key revoked.');await loadApiGateway();
+    }catch(error){showMessage(error.message,true);button.disabled=false;}
+  }
+  async function gatewayWebhookAction(button){
+    const id=button.dataset.id,action=button.dataset.gatewayWebhookAction,hook=gatewayWebhooks.find(x=>x.id===id);if(!hook)return;
+    if(action==='delete'&&!confirm('Delete this webhook subscription and its delivery history?'))return;
+    button.disabled=true;
+    try{
+      if(action==='test')await api('/admin/api-gateway/webhooks/'+encodeURIComponent(id)+'/test',{method:'POST',body:JSON.stringify({})});
+      if(action==='toggle')await api('/admin/api-gateway/webhooks/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify({id,name:hook.name,targetUrl:hook.targetUrl,events:hook.events,isActive:!hook.isActive})});
+      if(action==='delete')await api('/admin/api-gateway/webhooks/'+encodeURIComponent(id),{method:'DELETE'});
+      showMessage(action==='test'?'Test event queued. Check delivery history for the result.':action==='toggle'?'Webhook subscription updated.':'Webhook subscription deleted.');await loadApiGateway();
+    }catch(error){showMessage(error.message,true);button.disabled=false;}
+  }
+  async function retryGatewayDelivery(button){
+    button.disabled=true;try{await api('/admin/api-gateway/webhook-deliveries/'+encodeURIComponent(button.dataset.gatewayDeliveryRetry)+'/retry',{method:'POST',body:JSON.stringify({})});showMessage('Delivery queued for retry.');await loadApiGateway();}catch(error){showMessage(error.message,true);button.disabled=false;}
+  }
+
   let marketplacePluginCatalog=[];
   let marketplacePluginInstalled=[];
   async function loadMarketplacePlugins(){
@@ -2577,6 +2671,15 @@
   $('refresh-plugins')?.addEventListener('click',loadMarketplacePlugins);
   $('plugin-kind-filter')?.addEventListener('change',renderMarketplacePlugins);
   $('plugin-category-filter')?.addEventListener('change',renderMarketplacePlugins);
+
+
+  $('refresh-api-gateway')?.addEventListener('click',loadApiGateway);
+  $('refresh-gateway-deliveries')?.addEventListener('click',loadApiGateway);
+  $('gateway-key-form')?.addEventListener('submit',createGatewayKey);
+  $('gateway-webhook-form')?.addEventListener('submit',createGatewayWebhook);
+  $('gateway-key-list')?.addEventListener('click',event=>{const button=event.target.closest('[data-gateway-key-action]');if(button)gatewayKeyAction(button);});
+  $('gateway-webhook-list')?.addEventListener('click',event=>{const button=event.target.closest('[data-gateway-webhook-action]');if(button)gatewayWebhookAction(button);});
+  $('gateway-delivery-list')?.addEventListener('click',event=>{const button=event.target.closest('[data-gateway-delivery-retry]');if(button)retryGatewayDelivery(button);});
 
   restoreSession();
 })();
