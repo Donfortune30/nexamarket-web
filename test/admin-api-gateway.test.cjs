@@ -9,7 +9,7 @@ const css = fs.readFileSync('admin-console/styles.css', 'utf8');
 test('Admin Console exposes the Nexa API Gateway page in Marketplace settings', () => {
   assert.match(html, /data-page="api-gateway"/);
   assert.match(html, /id="page-api-gateway"/);
-  assert.match(app, /'api-gateway'\.includes\(page\)/);
+  assert.match(app, /'api-gateway'\]\.includes\(page\)/);
   assert.match(app, /if\(page==='api-gateway'\) loadApiGateway\(\)/);
 });
 
