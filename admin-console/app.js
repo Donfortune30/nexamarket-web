@@ -128,21 +128,21 @@
     navigate('overview'); loadOverview();
   }
   function navigate(page) {
-    if(!['overview','analytics','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','product-imports','categories','reviews','orders','payments','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance','environment-variables','nexamail','loyalty-rewards','coupons','carrier-settings','plugins','api-gateway'].includes(page)) page='overview';
+    if(!['overview','analytics','launch-readiness','disputes','returns','fulfilment','vendors','business-verifications','customers','products','product-imports','categories','reviews','orders','payments','payment-gateways','payouts','ledger','support','support-contacts','newsletter','store-settings','agreements','shipping-rates','merchandising','admin-profile','admin-edit-profile','admin-password','admin-security','admin-appearance','environment-variables','nexamail','loyalty-rewards','coupons','carrier-settings','plugins','api-gateway'].includes(page)) page='overview';
     document.querySelectorAll('.page-section').forEach(section=>section.hidden=section.id!=='page-'+page);
     document.querySelectorAll('.nav-link').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
     const activeGroups={
       catalog:['products','product-imports','categories','reviews'],
       vendors:['vendors','business-verifications'],
       orders:['orders','fulfilment','disputes','returns'],
-      payment:['payments','payouts','ledger'],
+      payment:['payments','payment-gateways','payouts','ledger'],
       support:['support','support-contacts'],
       growth:['newsletter','agreements','store-settings','shipping-rates','merchandising','environment-variables','nexamail','loyalty-rewards','coupons','carrier-settings','plugins','api-gateway']
     };
     const activeGroup=navGroups.find(group=>activeGroups[group.name].includes(page));
     closeAllNavGroups(activeGroup);
     if(activeGroup){activeGroup.menu.hidden=false;activeGroup.toggle.setAttribute('aria-expanded','true');activeGroup.toggle.classList.add('is-active');}
-    $('page-title').textContent=page==='overview'?'Platform overview':page==='analytics'?'Analytics & reports':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='product-imports'?'Product sources & auto-import':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='environment-variables'?'Environment variables':page==='nexamail'?'NexaMail management':page==='loyalty-rewards'?'Loyalty & referral rewards':page==='coupons'?'Coupons & discount codes':page==='carrier-settings'?'Carrier integration':page==='plugins'?'Plugin Manager':page==='api-gateway'?'Nexa API Gateway':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
+    $('page-title').textContent=page==='overview'?'Platform overview':page==='analytics'?'Analytics & reports':page==='launch-readiness'?'Marketplace launch readiness':page==='disputes'?'Order disputes':page==='returns'?'Returns & exchanges':page==='fulfilment'?'Fulfilment monitoring':page==='vendors'?'Vendor management':page==='business-verifications'?'Business verification':page==='customers'?'Customer accounts':page==='products'?'Product catalogue':page==='product-imports'?'Product sources & auto-import':page==='categories'?'Categories & subcategories':page==='reviews'?'Product reviews':page==='support'?'Support inbox':page==='support-contacts'?'Support contact settings':page==='newsletter'?'Newsletter subscriptions':page==='store-settings'?'Storefront settings':page==='agreements'?'Agreement acceptance audit':page==='shipping-rates'?'Shipping zones & rates':page==='merchandising'?'Merchandising campaigns':page==='environment-variables'?'Environment variables':page==='nexamail'?'NexaMail management':page==='loyalty-rewards'?'Loyalty & referral rewards':page==='coupons'?'Coupons & discount codes':page==='carrier-settings'?'Carrier integration':page==='plugins'?'Plugin Manager':page==='api-gateway'?'Nexa API Gateway':page==='admin-profile'?'Admin profile settings':page==='admin-edit-profile'?'Edit / update profile':page==='admin-password'?'Reset / change admin password':page==='admin-security'?'Admin settings & security':page==='admin-appearance'?'Appearance settings':page==='payments'?'Manual payment verification':page==='payment-gateways'?'Payment gateways':page==='payouts'?'Seller payout requests':page==='ledger'?'Financial ledger':'Order oversight';
     $('sidebar').classList.remove('open');
     if(page==='analytics') loadAnalyticsReports();
     if(page==='launch-readiness') loadLaunchReadiness();
@@ -157,7 +157,8 @@
     if(page==='categories') loadCategories();
     if(page==='reviews') {reviewPage=1;loadReviews();productQuestionPage=1;loadAdminProductQuestions();}
     if(page==='orders') {orderPage=1;loadOrders();loadInventoryReconciliation();}
-    if(page==='payments') {loadInternationalCardReadiness();loadAlternativeGatewayReadiness();loadManualPayments();loadStalePaystackPayments();loadSettlementReconciliation();loadRefundRequests();}
+    if(page==='payments') {loadInternationalCardReadiness();loadManualPayments();loadStalePaystackPayments();loadSettlementReconciliation();loadRefundRequests();}
+    if(page==='payment-gateways') loadAlternativeGatewayReadiness();
     if(page==='payouts') loadPayoutRequests();
     if(page==='ledger') {ledgerPage=1;loadAdminLedger();}
     if(page==='support') {supportPage=1;loadSupport();}
