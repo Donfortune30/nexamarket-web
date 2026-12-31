@@ -23,3 +23,9 @@ test('payments workspace explains international card support and merchant approv
   assert.match(app, /NexaMarket cannot verify the merchant approval flag/);
   assert.match(app, /loadInternationalCardReadiness\(\)/);
 });
+
+test('payments workspace distinguishes international card acceptance from USD settlement', () => {
+  assert.match(app, /Merchant currency and settlement/);
+  assert.match(app, /USD settlement status/);
+  assert.match(app, /Do not treat this as enabled until the Paystack Dashboard confirms it/);
+});
