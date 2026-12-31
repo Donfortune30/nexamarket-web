@@ -30,7 +30,7 @@ test('API Gateway UI uses authenticated API endpoints for keys and webhook deliv
 test('one-time API and webhook secrets are displayed with copy controls', () => {
   assert.match(app, /showGatewaySecret\(/);
   assert.match(app, /navigator\.clipboard\.writeText\(secret\)/);
-  assert.match(html, /Copy the signing secret/);
+  assert.match(html, /signing secret is displayed only once/);
 });
 
 test('API Gateway dashboard remains responsive on mobile layouts', () => {
