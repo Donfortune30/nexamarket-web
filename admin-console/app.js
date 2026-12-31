@@ -71,6 +71,8 @@
   let gatewayKeys = [];
   let gatewayWebhooks = [];
   let gatewayDeliveries = [];
+  let gatewayOutboxEvents = [];
+  let gatewayOutboxOverview = null;
 
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const money = (value) => new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:2}).format(Number(value || 0));
@@ -2449,19 +2451,22 @@
 
 
   async function loadApiGateway(){
-    const targets=['gateway-stats','gateway-key-list','gateway-webhook-list','gateway-delivery-list'];
+    const targets=['gateway-stats','gateway-key-list','gateway-webhook-list','gateway-delivery-list','gateway-outbox-stats','gateway-outbox-list'];
     targets.forEach(id=>{if($(id))$(id).innerHTML='<div class="loading-state">Loading…</div>';});
     try{
-      const [overview,keys,webhooks,deliveries]=await Promise.all([
-        api('/admin/api-gateway/overview'),api('/admin/api-gateway/keys'),api('/admin/api-gateway/webhooks'),api('/admin/api-gateway/webhook-deliveries')
+      const [overview,keys,webhooks,deliveries,outboxOverview,outboxEvents]=await Promise.all([
+        api('/admin/api-gateway/overview'),api('/admin/api-gateway/keys'),api('/admin/api-gateway/webhooks'),api('/admin/api-gateway/webhook-deliveries'),
+        api('/admin/api-gateway/webhook-outbox/overview'),api('/admin/api-gateway/webhook-outbox')
       ]);
       gatewayKeys=Array.isArray(keys)?keys:[];
       gatewayWebhooks=Array.isArray(webhooks)?webhooks:[];
       gatewayDeliveries=Array.isArray(deliveries)?deliveries:[];
+      gatewayOutboxOverview=outboxOverview||{};
+      gatewayOutboxEvents=Array.isArray(outboxEvents)?outboxEvents:[];
       $('gateway-stats').innerHTML=[
         ['Active API keys',overview.activeKeys??0],['Revoked keys',overview.revokedKeys??0],['Active webhooks',overview.activeWebhooks??0],['Recent deliveries',gatewayDeliveries.length]
       ].map(([label,value])=>'<article class="gateway-stat"><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value)+'</strong></article>').join('');
-      renderGatewayKeys();renderGatewayWebhooks();renderGatewayDeliveries();
+      renderGatewayKeys();renderGatewayWebhooks();renderGatewayDeliveries();renderGatewayOutbox();
     }catch(error){
       $('gateway-stats').innerHTML='<div class="notice error">'+escapeHtml(error.message)+'</div>';
       targets.slice(1).forEach(id=>{if($(id))$(id).innerHTML='<div class="empty-state">Gateway data is unavailable.</div>';});
@@ -2484,6 +2489,26 @@
   function renderGatewayDeliveries(){
     if(!gatewayDeliveries.length){$('gateway-delivery-list').innerHTML='<div class="empty-state">No webhook deliveries recorded yet. Send a test event to verify an endpoint.</div>';return;}
     $('gateway-delivery-list').innerHTML=gatewayDeliveries.map(item=>'<article class="gateway-record"><div class="gateway-record-main"><div class="gateway-record-title"><strong>'+escapeHtml(item.eventType)+'</strong><span class="gateway-status '+(item.status==='DELIVERED'?'is-active':'is-inactive')+'">'+escapeHtml(item.status)+'</span></div><code>'+escapeHtml(item.eventId)+'</code><p>HTTP '+escapeHtml(item.responseStatus??'—')+' · '+Number(item.attempts||0)+' attempt(s)'+(item.deliveredAt?' · Delivered '+date(item.deliveredAt):'')+'</p>'+(item.lastError?'<small class="gateway-error">'+escapeHtml(item.lastError)+'</small>':'')+'<small>Created '+date(item.createdAt)+'</small></div><div class="gateway-actions">'+(['FAILED','RETRYING'].includes(item.status)?'<button class="secondary-button" type="button" data-gateway-delivery-retry="'+escapeHtml(item.id)+'">Retry now</button>':'')+'</div></article>').join('');
+  }
+  function renderGatewayOutbox(){
+    $('gateway-outbox-count').textContent=gatewayOutboxEvents.length+' events';
+    const overview=gatewayOutboxOverview||{};
+    $('gateway-outbox-stats').innerHTML=[
+      ['Pending',overview.pending??0],['Processing',overview.processing??0],['Failed dispatches',overview.failed??0],['Dispatched · 24h',overview.dispatchedLast24Hours??0]
+    ].map(([label,value])=>'<article class="gateway-stat"><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value)+'</strong></article>').join('');
+    if(!gatewayOutboxEvents.length){$('gateway-outbox-list').innerHTML='<div class="empty-state">No marketplace events have entered the dispatch queue yet.</div>';return;}
+    $('gateway-outbox-list').innerHTML=gatewayOutboxEvents.map(item=>{
+      const status=String(item.status||'UNKNOWN');
+      const style=status==='DISPATCHED'?'is-active':status==='FAILED'?'is-inactive':'is-pending';
+      return '<article class="gateway-record"><div class="gateway-record-main"><div class="gateway-record-title"><strong>'+escapeHtml(item.eventType)+'</strong><span class="gateway-status '+style+'">'+escapeHtml(status)+'</span></div><code>'+escapeHtml(item.eventId)+'</code><p>'+Number(item.attempts||0)+' dispatch attempt(s) · Created '+date(item.createdAt)+(item.dispatchedAt?' · Dispatched '+date(item.dispatchedAt):'')+'</p>'+(item.lastError?'<small class="gateway-error">'+escapeHtml(item.lastError)+'</small>':'')+(item.nextAttemptAt&&status==='PENDING'?'<small>Next dispatch attempt '+date(item.nextAttemptAt)+'</small>':'')+'</div><div class="gateway-actions">'+(status==='FAILED'?'<button class="secondary-button" type="button" data-gateway-outbox-retry="'+escapeHtml(item.id)+'">Retry dispatch</button>':'')+'</div></article>';
+    }).join('');
+  }
+  async function retryGatewayOutbox(button){
+    button.disabled=true;
+    try{
+      await api('/admin/api-gateway/webhook-outbox/'+encodeURIComponent(button.dataset.gatewayOutboxRetry)+'/retry',{method:'POST',body:JSON.stringify({})});
+      showMessage('Outbox event queued for dispatch again.');await loadApiGateway();
+    }catch(error){showMessage(error.message,true);button.disabled=false;}
   }
   function showGatewaySecret(targetId,label,secret,warning){
     const target=$(targetId);target.hidden=false;
@@ -2675,11 +2700,13 @@
 
   $('refresh-api-gateway')?.addEventListener('click',loadApiGateway);
   $('refresh-gateway-deliveries')?.addEventListener('click',loadApiGateway);
+  $('refresh-gateway-outbox')?.addEventListener('click',loadApiGateway);
   $('gateway-key-form')?.addEventListener('submit',createGatewayKey);
   $('gateway-webhook-form')?.addEventListener('submit',createGatewayWebhook);
   $('gateway-key-list')?.addEventListener('click',event=>{const button=event.target.closest('[data-gateway-key-action]');if(button)gatewayKeyAction(button);});
   $('gateway-webhook-list')?.addEventListener('click',event=>{const button=event.target.closest('[data-gateway-webhook-action]');if(button)gatewayWebhookAction(button);});
   $('gateway-delivery-list')?.addEventListener('click',event=>{const button=event.target.closest('[data-gateway-delivery-retry]');if(button)retryGatewayDelivery(button);});
+  $('gateway-outbox-list')?.addEventListener('click',event=>{const button=event.target.closest('[data-gateway-outbox-retry]');if(button)retryGatewayOutbox(button);});
 
   restoreSession();
 })();
