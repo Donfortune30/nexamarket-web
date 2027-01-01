@@ -105,6 +105,7 @@
           <button class="nav-group-toggle" id="payment-nav-toggle" type="button" aria-expanded="false" aria-controls="payment-nav-menu"><span class="nav-icon">₦</span><span>Payment</span><span class="nav-group-chevron" aria-hidden="true">▾</span></button>
           <div class="nav-submenu" id="payment-nav-menu" hidden>
             <button class="nav-link nav-sub-link" data-page="payments"><span class="nav-sub-dot"></span> Manual payments</button>
+            <button class="nav-link nav-sub-link" data-page="payment-gateways"><span class="nav-sub-dot"></span> Payment gateways</button>
             <button class="nav-link nav-sub-link" data-page="payouts"><span class="nav-sub-dot"></span> Seller payouts</button>
             <button class="nav-link nav-sub-link" data-page="ledger"><span class="nav-sub-dot"></span> Financial ledger</button>
           </div>
@@ -501,15 +502,19 @@
         </form>
         <p class="settings-help">The points ledger is append-only and award operations are idempotent. Disabling the programme does not erase customer balances. Checkout redemption can be activated after saving valid conversion settings.</p>
       </section>
+      <section id="page-payment-gateways" class="page-section" hidden>
+        <div class="page-intro"><div><div class="eyebrow">GATEWAY MANAGEMENT</div><h2>Payment gateways</h2><p>Review provider eligibility and activation readiness. A gateway is not customer-enabled until its production adapter and merchant requirements are verified.</p></div></div>
+        <section class="content-card" id="alternative-gateway-readiness">
+          <div class="page-intro"><div><div class="eyebrow">ALTERNATIVE PAYMENT GATEWAYS</div><h2>Stripe &amp; PayPal eligibility</h2><p>These options stay unavailable until merchant eligibility and a production-tested adapter are confirmed.</p></div><button id="refresh-alternative-gateways" class="secondary-button" type="button">↻ Refresh</button></div>
+          <div id="alternative-gateway-readiness-content" class="detail-grid"><div class="loading-state">Checking merchant gateway eligibility…</div></div>
+        </section>
+
+      </section>
       <section id="page-payments" class="page-section" hidden>
         <div class="page-intro"><div><div class="eyebrow">PAYMENT OPERATIONS</div><h2>Manual payment verification</h2><p>Review customer bank transfer references and confirm cash collected for delivered COD orders. Only confirm after independently checking funds received.</p></div><button id="refresh-manual-payments" class="secondary-button" type="button">↻ Refresh</button></div>
         <section class="content-card" id="international-card-readiness" style="margin:14px 0">
           <div class="page-intro"><div><div class="eyebrow">INTERNATIONAL CHECKOUT</div><h2>Foreign card acceptance</h2><p>Readiness guidance for customers paying from outside Nigeria through Paystack.</p></div><button id="refresh-international-cards" class="secondary-button" type="button">↻ Refresh</button></div>
           <div id="international-card-readiness-content" class="detail-grid"><div class="loading-state">Checking international card requirements…</div></div>
-        </section>
-        <section class="content-card" id="alternative-gateway-readiness" style="margin:14px 0">
-          <div class="page-intro"><div><div class="eyebrow">ALTERNATIVE PAYMENT GATEWAYS</div><h2>Stripe &amp; PayPal eligibility</h2><p>These options stay unavailable until merchant eligibility and a production-tested adapter are confirmed.</p></div><button id="refresh-alternative-gateways" class="secondary-button" type="button">↻ Refresh</button></div>
-          <div id="alternative-gateway-readiness-content" class="detail-grid"><div class="loading-state">Checking merchant gateway eligibility…</div></div>
         </section>
         <div id="manual-payment-list" class="record-list"><div class="loading-state">Loading manual payments…</div></div>
         <div class="page-intro refund-section-heading"><div><div class="eyebrow">PAYMENT EXCEPTION REVIEW</div><h2>Stale Paystack payments</h2><p>Check unresolved Paystack payments older than 24 hours directly with the provider. A verified success updates payment/order records and the seller ledger; no bank transfer is initiated.</p></div><button id="refresh-stale-paystack" class="secondary-button" type="button">↻ Refresh stale payments</button></div>
