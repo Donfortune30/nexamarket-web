@@ -20,10 +20,10 @@ test('single product review section has independent rating, form and review-card
 test('admin payment workspaces are grouped under an expandable Payment section', () => {
   const html = read('admin-console/index.html');
   const app = read('admin-console/app.js');
-  for (const page of ['payments', 'payouts', 'ledger']) assert.match(html, new RegExp('data-page="' + page + '"'));
+  for (const page of ['payments', 'payment-gateways', 'payouts', 'ledger']) assert.match(html, new RegExp('data-page="' + page + '"'));
   assert.match(html, /id="payment-nav-toggle"[^>]*aria-controls="payment-nav-menu"/);
   assert.match(html, /id="payment-nav-menu" hidden/);
-  assert.match(app, /payment:\['payments','payouts','ledger'\]/);
+  assert.match(app, /payment:\['payments','payment-gateways','payouts','ledger'\]/);
   assert.match(app, /navGroups\.forEach\(group=>group\.toggle\.addEventListener/);
 });
 
